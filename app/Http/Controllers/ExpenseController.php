@@ -30,8 +30,9 @@ class ExpenseController extends Controller
 
         // Today Cash Closing Summary
         $today = Carbon::today()->toDateString();
-        $todayCashIn = Payment::whereDate('payment_date', $today)->where('payment_method', 'cash')->sum('amount');
-        $todayCashOut = Expense::whereDate('expense_date', $today)->where('payment_method', 'cash')->sum('amount');
+        $branchId = BranchContext::active()?->id;
+        $todayCashIn = Payment::where('branch_id', $branchId)->whereDate('payment_date', $today)->where('payment_method', 'cash')->sum('amount');
+        $todayCashOut = Expense::where('branch_id', $branchId)->whereDate('expense_date', $today)->where('payment_method', 'cash')->sum('amount');
         $closings = CashClosing::latest('closing_date')->take(10)->get();
 
         return view('expenses.index', compact('expenses', 'totalExpenses', 'today', 'todayCashIn', 'todayCashOut', 'closings'));
@@ -73,8 +74,14 @@ class ExpenseController extends Controller
         ]);
 
         $date = $validated['closing_date'];
-        $cashReceived = (float) Payment::whereDate('payment_date', $date)->where('payment_method', 'cash')->sum('amount');
-        $cashExpenses = (float) Expense::whereDate('expense_date', $date)->where('payment_method', 'cash')->sum('amount');
+        $branchId = BranchContext::active()?->id;
+
+        if (CashClosing::where('branch_id', $branchId)->whereDate('closing_date', $date)->exists()) {
+            return back()->with('error', 'Cash closing for this date already exists for the active branch.');
+        }
+
+        $cashReceived = (float) Payment::where('branch_id', $branchId)->whereDate('payment_date', $date)->where('payment_method', 'cash')->sum('amount');
+        $cashExpenses = (float) Expense::where('branch_id', $branchId)->whereDate('expense_date', $date)->where('payment_method', 'cash')->sum('amount');
         $expected = (float) $validated['opening_cash'] + $cashReceived - $cashExpenses;
         $difference = (float) $validated['actual_cash'] - $expected;
 
@@ -97,8 +104,9 @@ class ExpenseController extends Controller
     public function cashClosing()
     {
         $today = Carbon::today()->toDateString();
-        $todayCashIn = Payment::whereDate('payment_date', $today)->where('payment_method', 'cash')->sum('amount');
-        $todayCashOut = Expense::whereDate('expense_date', $today)->where('payment_method', 'cash')->sum('amount');
+        $branchId = BranchContext::active()?->id;
+        $todayCashIn = Payment::where('branch_id', $branchId)->whereDate('payment_date', $today)->where('payment_method', 'cash')->sum('amount');
+        $todayCashOut = Expense::where('branch_id', $branchId)->whereDate('expense_date', $today)->where('payment_method', 'cash')->sum('amount');
         $closings = CashClosing::latest('closing_date')->paginate(15);
 
         return view('expenses.cash-closing', compact('today', 'todayCashIn', 'todayCashOut', 'closings'));

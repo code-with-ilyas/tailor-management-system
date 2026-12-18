@@ -2,17 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
+use App\Models\Design;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\Measurement;
+use App\Services\BranchContext;
+use App\Services\StripeGateway;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    /**
-     * Checkout page
-     */
+    public function __construct(private StripeGateway $stripe)
+    {
+    }
+
     public function index()
     {
         $cart = session()->get('cart', []);
@@ -29,8 +35,9 @@ class CheckoutController extends Controller
 
         $customer = auth()->guard('customer')->user();
         $measurements = $customer ? $customer->measurements : collect();
+        $stripeEnabled = $this->stripe->isConfigured();
 
-        return view('ecommerce.checkout', compact('cart', 'total', 'customer', 'measurements'));
+        return view('ecommerce.checkout', compact('cart', 'total', 'customer', 'measurements', 'stripeEnabled'));
     }
 
     public function process(Request $request)
@@ -42,104 +49,155 @@ class CheckoutController extends Controller
                 ->with('error', 'Your cart is empty!');
         }
 
-        // If not logged in, validate customer info
-        if (!auth()->guard('customer')->check()) {
+        $branch = BranchContext::active();
+        $customer = auth()->guard('customer')->user();
+
+        if (!$customer) {
             $request->validate([
                 'name' => 'required|string|max:255',
                 'email' => 'required|email',
                 'phone' => 'required|string|max:20',
             ]);
 
-            $customer = \App\Models\Customer::updateOrCreate(
-                ['email' => $request->email],
-                [
-                    'name' => $request->name,
-                    'phone' => $request->phone,
-                    'address' => $request->address,
-                    'city' => $request->city,
-                ]
-            );
-        } else {
-            $customer = auth()->guard('customer')->user();
+            $customer = $this->resolveGuestCustomer($request, $branch);
         }
 
-        DB::beginTransaction();
-
-        try {
-            // Calculate totals
-            $subtotal = 0;
-            foreach ($cart as $item) {
-                $subtotal += $item['price'] * $item['quantity'];
+        // A measurement may only be attached by its owner.
+        $measurementId = $request->measurement_id ?: null;
+        if ($measurementId) {
+            $owns = $customer->measurements()->where('id', $measurementId)->exists();
+            if (!$owns) {
+                throw ValidationException::withMessages([
+                    'measurement_id' => 'The selected measurement does not belong to your account.',
+                ]);
             }
+        }
 
-            $discount = 0;
-            $tax = $subtotal * 0.05; // 5% VAT
-            $totalAmount = $subtotal + $tax - $discount;
+        $order = DB::transaction(function () use ($request, $cart, $customer, $branch, $measurementId) {
+            $subtotalPaisa = 0;
+            foreach ($cart as $item) {
+                $subtotalPaisa += Money::toPaisa(Money::lineTotal((int) $item['quantity'], $item['price']));
+            }
+            $taxPaisa = (int) round($subtotalPaisa * 0.05);
+            $totalPaisa = $subtotalPaisa + $taxPaisa;
 
-            // Generate guaranteed unique order number
-            $orderNumber = Order::generateUniqueOrderNumber();
-
-            // Create order
             $order = Order::create([
-                'branch_id' => \App\Services\BranchContext::active()?->id,
-                'order_number' => $orderNumber,
+                'tenant_id' => $branch?->tenant_id,
+                'branch_id' => $branch?->id,
+                'order_number' => Order::generateUniqueOrderNumber(),
                 'customer_id' => $customer->id,
-                'measurement_id' => $request->measurement_id,
+                'measurement_id' => $measurementId,
                 'order_date' => now(),
                 'delivery_date' => $request->delivery_date,
-                'status' => 'pending',
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'tax' => $tax,
-                'total_amount' => $totalAmount,
-                'paid_amount' => 0,
-                'remaining_amount' => $totalAmount,
+                'status' => Order::STATUS_PENDING,
+                'subtotal' => Money::fromPaisa($subtotalPaisa),
+                'discount' => '0.00',
+                'tax' => Money::fromPaisa($taxPaisa),
+                'total_amount' => Money::fromPaisa($totalPaisa),
+                'paid_amount' => '0.00',
+                'remaining_amount' => Money::fromPaisa($totalPaisa),
                 'notes' => $request->notes,
                 'delivery_address' => $request->delivery_address ?? $customer->address,
                 'payment_method' => $request->payment_method ?? 'cash',
+                // Snapshot of who placed the order; the customer record itself
+                // is never rewritten by a guest checkout.
+                'guest_name' => $request->name ?? $customer->name,
+                'guest_email' => $request->email ?? $customer->email,
+                'guest_phone' => $request->phone ?? $customer->phone,
             ]);
 
-            // Create order items
             foreach ($cart as $item) {
-                $design = \App\Models\Design::find($item['id']);
-
+                $design = Design::find($item['id']);
+                if (!$design) {
+                    continue;
+                }
                 OrderItem::create([
+                    'tenant_id' => $order->tenant_id,
                     'order_id' => $order->id,
-                    'design_id' => $item['id'],
-                    'design_name' => $item['name'],
+                    'design_id' => $design->id,
+                    'design_name' => $design->name,
                     'category' => $design->category,
-                    'quantity' => $item['quantity'],
-                    'unit_price' => $item['price'],
-                    'total' => $item['price'] * $item['quantity'],
+                    'quantity' => (int) $item['quantity'],
+                    'unit_price' => Money::fromPaisa(Money::toPaisa($design->price)),
+                    'total' => Money::lineTotal((int) $item['quantity'], $design->price),
                     'customization_notes' => $request->customization_notes,
                 ]);
             }
 
-            DB::commit();
+            $order->statusLogs()->create([
+                'tenant_id' => $order->tenant_id,
+                'status' => Order::STATUS_PENDING,
+                'notes' => 'Order placed online',
+                'changed_by' => null,
+            ]);
 
-            // Clear cart
-            session()->forget('cart');
+            return $order;
+        });
 
-            // Check if payment method is card (Stripe)
-            if ($request->payment_method == 'card') {
-                return redirect()->route('stripe.checkout', $order->id);
-            }
+        session()->forget('cart');
+        session(['last_order_id' => $order->id]);
 
-            return redirect()->route('ecommerce.order-success', $order)
-                ->with('success', 'Order placed successfully! Your order number is ' . $orderNumber);
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Error processing order: ' . $e->getMessage());
+        if ($request->payment_method == 'card' && $this->stripe->isConfigured()) {
+            return redirect()->route('stripe.checkout', $order->id);
         }
+
+        return redirect()->route('ecommerce.order-success', $order)
+            ->with('success', 'Order placed successfully! Your order number is ' . $order->order_number);
     }
 
     /**
-     * Order success page
+     * Guest checkout identity rules:
+     * - An email belonging to a registered (password) account requires login.
+     * - An existing guest record is reused but NEVER overwritten; only blank
+     *   fields are filled.
+     * - Otherwise a fresh guest customer is created for this shop.
      */
-    public function success(Order $order)
+    private function resolveGuestCustomer(Request $request, $branch): Customer
     {
-        return view('ecommerce.order-success', compact('order'));
+        $existing = Customer::withoutGlobalScopes()
+            ->where('email', $request->email)
+            ->when($branch?->tenant_id, fn ($q) => $q->where('tenant_id', $branch->tenant_id))
+            ->first();
+
+        if ($existing && $existing->password) {
+            throw ValidationException::withMessages([
+                'email' => 'An account with this email already exists. Please log in to place your order.',
+            ]);
+        }
+
+        if ($existing) {
+            $existing->fill(array_filter([
+                'phone' => $existing->phone ?: $request->phone,
+                'address' => $existing->address ?: $request->address,
+                'city' => $existing->city ?: $request->city,
+            ]))->save();
+
+            return $existing;
+        }
+
+        return Customer::create([
+            'tenant_id' => $branch?->tenant_id,
+            'branch_id' => $branch?->id,
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'address' => $request->address,
+            'city' => $request->city,
+            'is_active' => true,
+        ]);
     }
 
-    
+    public function success(Order $order)
+    {
+        $customer = auth()->guard('customer')->user();
+        $owns = ($customer && $customer->id === $order->customer_id)
+            || (int) session('last_order_id') === $order->id
+            || auth()->check();
+
+        if (!$owns) {
+            abort(403, 'This order confirmation is not available for your session.');
+        }
+
+        return view('ecommerce.order-success', compact('order'));
+    }
 }

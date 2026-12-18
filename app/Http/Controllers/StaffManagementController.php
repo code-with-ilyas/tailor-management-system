@@ -14,6 +14,8 @@ class StaffManagementController extends Controller
 {
     public function index()
     {
+        User::findOrFail($validated['user_id']); // tenant-scoped staff only
+
         $today = Carbon::today()->toDateString();
 
         $staff = User::whereIn('role', [
@@ -45,7 +47,7 @@ class StaffManagementController extends Controller
     public function markAttendance(Request $request)
     {
         $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
+            'user_id' => 'required|integer',
             'status' => 'required|in:present,absent,late,half_day',
             'action_type' => 'nullable|in:check_in,check_out',
         ]);
@@ -74,7 +76,7 @@ class StaffManagementController extends Controller
     public function storePayout(Request $request)
     {
         $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
+            'user_id' => 'required|integer',
             'payout_type' => 'required|in:salary,commission,advance',
             'suits_completed' => 'nullable|integer|min:0',
             'amount' => 'required|numeric|min:1',
@@ -82,6 +84,7 @@ class StaffManagementController extends Controller
             'notes' => 'nullable|string|max:255',
         ]);
 
+        User::findOrFail($validated['user_id']); // tenant-scoped staff only
         $validated['branch_id'] = BranchContext::active()?->id;
         $validated['suits_completed'] = $validated['suits_completed'] ?? 0;
         $validated['created_by'] = auth()->id();

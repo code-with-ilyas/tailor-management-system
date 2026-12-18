@@ -37,6 +37,7 @@ class BranchController extends Controller
             'currency_symbol' => 'required|string|max:10',
             'opening_hours' => 'nullable|string|max:255',
             'map_url' => 'nullable|url|max:255',
+            'tenant_id' => 'nullable|integer|exists:tenants,id',
             'display_order' => 'nullable|integer|min:0',
             'is_main' => 'nullable|boolean',
             'is_active' => 'nullable|boolean',
@@ -50,8 +51,14 @@ class BranchController extends Controller
         $validated['is_main'] = $request->boolean('is_main');
         $validated['is_active'] = $request->boolean('is_active', true);
 
+        $validated['tenant_id'] = $validated['tenant_id']
+            ?? \App\Services\TenantContext::active()?->id
+            ?? \App\Models\Tenant::orderBy('id')->value('id');
+
         if ($validated['is_main']) {
-            Branch::where('is_main', true)->update(['is_main' => false]);
+            Branch::withoutGlobalScopes()
+                ->where('tenant_id', $validated['tenant_id'])
+                ->where('is_main', true)->update(['is_main' => false]);
         }
 
         Branch::create($validated);
@@ -81,6 +88,7 @@ class BranchController extends Controller
             'currency_symbol' => 'required|string|max:10',
             'opening_hours' => 'nullable|string|max:255',
             'map_url' => 'nullable|url|max:255',
+            'tenant_id' => 'nullable|integer|exists:tenants,id',
             'display_order' => 'nullable|integer|min:0',
             'is_main' => 'nullable|boolean',
             'is_active' => 'nullable|boolean',

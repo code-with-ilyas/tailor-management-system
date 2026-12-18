@@ -18,12 +18,7 @@ class HomeController extends Controller
         $branches = BranchContext::allActive();
 
         $designQuery = Design::where('is_active', true)
-            ->when($activeBranch, function ($q) use ($activeBranch) {
-                $q->where(function ($sub) use ($activeBranch) {
-                    $sub->where('branch_id', $activeBranch->id)
-                        ->orWhereNull('branch_id');
-                });
-            });
+            ->when($activeBranch?->tenant_id, fn ($q) => $q->where('tenant_id', $activeBranch->tenant_id));
 
         $featuredDesigns = (clone $designQuery)
             ->orderBy('display_order')
@@ -43,8 +38,8 @@ class HomeController extends Controller
         $stats = [
             'branches' => $branches->count(),
             'designs' => (clone $designQuery)->count(),
-            'customers' => Customer::when($activeBranch, fn ($q) => $q->where(fn ($s) => $s->where('branch_id', $activeBranch->id)->orWhereNull('branch_id')))->count(),
-            'orders' => Order::when($activeBranch, fn ($q) => $q->where(fn ($s) => $s->where('branch_id', $activeBranch->id)->orWhereNull('branch_id')))->count(),
+            'customers' => Customer::when($activeBranch, fn ($q) => $q->where('branch_id', $activeBranch->id))->count(),
+            'orders' => Order::when($activeBranch, fn ($q) => $q->where('branch_id', $activeBranch->id))->count(),
         ];
 
         $settings = [

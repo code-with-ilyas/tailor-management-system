@@ -22,16 +22,7 @@ return new class extends Migration
             if (!Schema::hasColumn('users', 'commission_rate')) {
                 $table->decimal('commission_rate', 10, 2)->default(0)->after('salary');
             }
-            $table->enum('role', [
-                'admin',
-                'manager',
-                'receptionist',
-                'cutting_master',
-                'tailor',
-                'accountant',
-                'cashier',
-                'customer',
-            ])->default('customer')->change();
+            // role is a string column (see base users migration); no DBAL change needed
         });
 
         // 2. Customers: branch_id, whatsapp_number, notes, opening_balance + indexes

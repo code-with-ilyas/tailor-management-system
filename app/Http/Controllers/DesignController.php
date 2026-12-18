@@ -31,7 +31,9 @@ class DesignController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255',
+                \Illuminate\Validation\Rule::unique('designs', 'name')
+                    ->where(fn ($q) => $q->where('tenant_id', auth()->user()->tenant_id))],
             'category' => 'required|string',
             'gender' => 'required|string',
             'price' => 'required|numeric|min:0',
@@ -39,8 +41,9 @@ class DesignController extends Controller
         ]);
 
         $data = [
+            'branch_id' => \App\Services\BranchContext::active()?->id,
             'name' => $request->name,
-            'slug' => Str::slug($request->name),
+            'slug' => $this->uniqueSlug($request->name),
             'description' => $request->description,
             'category' => $request->category,
             'gender' => $request->gender,
@@ -60,6 +63,22 @@ class DesignController extends Controller
 
         return redirect()->route('designs.index')
             ->with('success', 'Design created successfully!');
+    }
+
+    /** Slugs are unique per tenant; collisions get a numeric suffix instead of a 500. */
+    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'design';
+        $slug = $base;
+        $i = 2;
+        while (Design::withoutGlobalScopes()
+            ->where('slug', $slug)
+            ->where('tenant_id', auth()->user()?->tenant_id)
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+        return $slug;
     }
 
     /**
@@ -84,7 +103,9 @@ class DesignController extends Controller
     public function update(Request $request, Design $design)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255',
+                \Illuminate\Validation\Rule::unique('designs', 'name')
+                    ->where(fn ($q) => $q->where('tenant_id', auth()->user()->tenant_id))],
             'category' => 'required|string',
             'gender' => 'required|string',
             'price' => 'required|numeric|min:0',
@@ -92,8 +113,9 @@ class DesignController extends Controller
         ]);
 
         $data = [
+            'branch_id' => \App\Services\BranchContext::active()?->id,
             'name' => $request->name,
-            'slug' => Str::slug($request->name),
+            'slug' => $this->uniqueSlug($request->name),
             'description' => $request->description,
             'category' => $request->category,
             'gender' => $request->gender,

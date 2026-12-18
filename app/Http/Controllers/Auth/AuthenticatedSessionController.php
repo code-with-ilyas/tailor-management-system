@@ -58,7 +58,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect()->route('home'); // This will go to /home page
+        return redirect('/');
     }
 
     public function authenticated(Request $request, $user)

@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
     use HasFactory;
+    use BelongsToTenant;
 
     protected $fillable = [
+        'tenant_id',
         'branch_id',
         'order_number',
         'customer_id',
@@ -38,6 +42,10 @@ class Order extends Model
         'style_options',
         'delivery_address',
         'payment_method',
+        'stripe_session_id',
+        'guest_name',
+        'guest_email',
+        'guest_phone',
         'created_by',
     ];
 
@@ -74,13 +82,15 @@ class Order extends Model
     // Generate guaranteed unique order number
     public static function generateUniqueOrderNumber(): string
     {
-        $maxId = (int) static::max('id');
+        // Order numbers are globally unique, so generation must ignore
+        // tenant scoping (a scoped max/exists would collide across shops).
+        $maxId = (int) static::withoutGlobalScopes()->max('id');
         $next = $maxId + 1;
 
         do {
             $number = 'ORD-' . str_pad((string) $next, 5, '0', STR_PAD_LEFT);
             $next++;
-        } while (static::where('order_number', $number)->exists());
+        } while (static::withoutGlobalScopes()->where('order_number', $number)->exists());
 
         return $number;
     }
@@ -163,18 +173,121 @@ class Order extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    // Update status with log
+    /** Allowed status transitions (forward flow + one-step rework + cancel). */
+    public const TRANSITIONS = [
+        self::STATUS_PENDING => [self::STATUS_CONFIRMED, self::STATUS_CUTTING, self::STATUS_CANCELLED],
+        self::STATUS_CONFIRMED => [self::STATUS_CUTTING, self::STATUS_PENDING, self::STATUS_CANCELLED],
+        self::STATUS_CUTTING => [self::STATUS_STITCHING, self::STATUS_CONFIRMED, self::STATUS_CANCELLED],
+        self::STATUS_STITCHING => [self::STATUS_QUALITY_CHECK, self::STATUS_CUTTING, self::STATUS_CANCELLED],
+        self::STATUS_QUALITY_CHECK => [self::STATUS_READY, self::STATUS_STITCHING, self::STATUS_CANCELLED],
+        self::STATUS_READY => [self::STATUS_DELIVERED, self::STATUS_QUALITY_CHECK, self::STATUS_CANCELLED],
+        self::STATUS_DELIVERED => [],
+        self::STATUS_CANCELLED => [],
+    ];
+
+    public function canTransitionTo(string $newStatus): bool
+    {
+        if ($newStatus === $this->status) {
+            return true; // assignment-only updates keep the same status
+        }
+        return in_array($newStatus, self::TRANSITIONS[$this->status] ?? [], true);
+    }
+
+    /**
+     * Move the order to a new status, enforcing transition rules, stamping
+     * stage dates, and writing the audit log with the acting user.
+     *
+     * @throws \Illuminate\Validation\ValidationException on an illegal jump
+     */
+    public function transitionTo(string $newStatus, ?string $notes = null, array $extra = []): void
+    {
+        if (!array_key_exists($newStatus, self::getStatuses())) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'status' => 'Invalid order status.',
+            ]);
+        }
+
+        if (!$this->canTransitionTo($newStatus)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'status' => "Order cannot move from {$this->status} to {$newStatus}.",
+            ]);
+        }
+
+        $updates = array_merge($extra, ['status' => $newStatus]);
+        $today = now()->toDateString();
+        if ($newStatus === self::STATUS_CUTTING && empty($this->cutting_date)) {
+            $updates['cutting_date'] = $today;
+        }
+        if ($newStatus === self::STATUS_STITCHING && empty($this->tailor_assigned_date)) {
+            $updates['tailor_assigned_date'] = $today;
+        }
+        if ($newStatus === self::STATUS_READY) {
+            $updates['ready_date'] = $today;
+        }
+        if ($newStatus === self::STATUS_DELIVERED) {
+            $updates['delivered_date'] = $today;
+        }
+
+        $changed = $newStatus !== $this->status;
+        $this->update($updates);
+
+        if ($changed) {
+            OrderStatusLog::create([
+                'tenant_id' => $this->tenant_id,
+                'order_id' => $this->id,
+                'status' => $newStatus,
+                'notes' => $notes,
+                'changed_by' => auth()->id(),
+            ]);
+        }
+    }
+
+    // Backwards-compatible wrapper.
     public function updateStatus($newStatus, $notes = null)
     {
-        $oldStatus = $this->status;
-        
-        $this->update(['status' => $newStatus]);
-        
-        OrderStatusLog::create([
-            'order_id' => $this->id,
-            'status' => $newStatus,
-            'notes' => $notes,
-            'changed_by' => auth()->id(),
-        ]);
+        $this->transitionTo($newStatus, $notes);
+    }
+
+    /** Recompute total from components in integer paisa. */
+    public function recalculateTotal(): string
+    {
+        $paisa = \App\Support\Money::toPaisa($this->subtotal)
+            - \App\Support\Money::toPaisa($this->discount)
+            + \App\Support\Money::toPaisa($this->tax)
+            + \App\Support\Money::toPaisa($this->urgent_charges)
+            + \App\Support\Money::toPaisa($this->extra_charges);
+
+        return \App\Support\Money::fromPaisa(max($paisa, 0));
+    }
+
+    /**
+     * Single source of truth for money: paid = SUM(payments),
+     * remaining = max(total - paid, 0). Overpayment stays as advance credit.
+     */
+    public function syncPaymentTotals(): void
+    {
+        $paidPaisa = 0;
+        foreach ($this->payments()->pluck('amount') as $amount) {
+            $paidPaisa += \App\Support\Money::toPaisa($amount);
+        }
+        $totalPaisa = \App\Support\Money::toPaisa($this->total_amount);
+
+        $this->forceFill([
+            'paid_amount' => \App\Support\Money::fromPaisa($paidPaisa),
+            'remaining_amount' => \App\Support\Money::fromPaisa(max($totalPaisa - $paidPaisa, 0)),
+        ])->saveQuietly();
+    }
+
+    public function getAdvanceAmountAttribute(): string
+    {
+        return \App\Support\Money::advance($this->total_amount, $this->paid_amount);
+    }
+
+    public function getPaymentStatusAttribute(): string
+    {
+        if (\App\Support\Money::toPaisa($this->remaining_amount) <= 0) {
+            return 'paid';
+        }
+        return \App\Support\Money::toPaisa($this->paid_amount) > 0 ? 'partial' : 'unpaid';
     }
 }

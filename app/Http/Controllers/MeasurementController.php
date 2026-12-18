@@ -33,9 +33,10 @@ class MeasurementController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'customer_id' => 'required|exists:customers,id',
+            'customer_id' => 'required|integer',
             'name' => 'nullable|string|max:255',
         ]);
+        $customer = Customer::findOrFail($request->customer_id);
 
         if ($request->has('is_default')) {
             Measurement::where('customer_id', $request->customer_id)->update(['is_default' => false]);
@@ -100,9 +101,10 @@ class MeasurementController extends Controller
     public function update(Request $request, Measurement $measurement)
     {
         $request->validate([
-            'customer_id' => 'required|exists:customers,id',
+            'customer_id' => 'required|integer',
             'name' => 'nullable|string|max:255',
         ]);
+        $customer = Customer::findOrFail($request->customer_id);
 
         if ($request->has('is_default')) {
             Measurement::where('customer_id', $request->customer_id)

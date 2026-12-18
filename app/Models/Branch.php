@@ -42,6 +42,13 @@ class Branch extends Model
 
     protected static function booted(): void
     {
+        static::addGlobalScope('tenant_branches', function ($query) {
+            $user = auth()->user();
+            if ($user && !$user->isMasterAdmin() && $user->tenant_id) {
+                $query->where('branches.tenant_id', $user->tenant_id);
+            }
+        });
+
         static::creating(function (Branch $branch) {
             if (empty($branch->slug)) {
                 $branch->slug = Str::slug($branch->name);

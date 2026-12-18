@@ -17,5 +17,8 @@ test('new users can register', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(RouteServiceProvider::HOME);
+    // Public registration creates a customer-role account, which lands on
+    // the storefront home — never the staff dashboard.
+    $response->assertRedirect(route('home'));
+    $this->assertDatabaseHas('users', ['email' => 'test@example.com', 'role' => 'customer']);
 });

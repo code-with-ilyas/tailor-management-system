@@ -5,23 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\Payment;
 use App\Models\Order;
 use App\Models\Customer;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
-    /**
-     * Display a listing of payments.
-     */
     public function index()
     {
         $payments = Payment::with(['order', 'customer', 'creator'])->latest()->paginate(10);
         return view('payments.index', compact('payments'));
     }
 
-    /**
-     * Show the form for creating a new payment.
-     */
     public function create(Request $request)
     {
         $order_id = $request->order_id;
@@ -41,156 +37,100 @@ class PaymentController extends Controller
         return view('payments.create', compact('orders', 'customers', 'order', 'remainingAmount'));
     }
 
-    /**
-     * Store a newly created payment in storage.
-     */
     public function store(Request $request)
     {
-        $request->validate([
-            'order_id' => 'required|exists:orders,id',
+        $validated = $request->validate([
+            'order_id' => 'required|integer',
             'amount' => 'required|numeric|min:0.01',
             'payment_date' => 'required|date',
-            'payment_method' => 'required|string',
+            'payment_method' => 'required|in:cash,card,online,bank',
+            'transaction_id' => 'nullable|string|max:100',
+            'notes' => 'nullable|string|max:500',
         ]);
 
-        $order = Order::find($request->order_id);
+        // Scoped lookup: a foreign tenant's order is simply not found.
+        $order = Order::findOrFail($validated['order_id']);
 
-        if ($request->amount > $order->remaining_amount) {
-            return back()->with('error', 'Payment amount cannot exceed remaining balance of AED ' . number_format($order->remaining_amount, 2));
+        if ($order->status === Order::STATUS_CANCELLED) {
+            throw ValidationException::withMessages(['order_id' => 'Payments cannot be recorded against a cancelled order.']);
         }
 
-        DB::beginTransaction();
-
-        try {
-            // Create payment
+        // Overpayment is allowed and held as advance credit; remaining floors at 0.
+        $payment = DB::transaction(function () use ($validated, $order) {
             $payment = Payment::create([
-                'order_id' => $request->order_id,
+                'tenant_id' => $order->tenant_id,
+                'branch_id' => $order->branch_id,
+                'order_id' => $order->id,
                 'customer_id' => $order->customer_id,
-                'amount' => $request->amount,
-                'payment_date' => $request->payment_date,
-                'payment_method' => $request->payment_method,
-                'transaction_id' => $request->transaction_id,
-                'notes' => $request->notes,
+                'amount' => Money::fromPaisa(Money::toPaisa($validated['amount'])),
+                'payment_date' => $validated['payment_date'],
+                'payment_method' => $validated['payment_method'],
+                'payment_type' => Money::toPaisa($validated['amount']) >= Money::toPaisa($order->remaining_amount) ? 'full' : 'partial',
+                'transaction_id' => $validated['transaction_id'] ?? null,
+                'notes' => $validated['notes'] ?? null,
                 'created_by' => auth()->id(),
             ]);
 
-            // Update order paid amount
-            $newPaidAmount = $order->paid_amount + $request->amount;
-            $newRemainingAmount = $order->total_amount - $newPaidAmount;
+            $order->syncPaymentTotals();
 
-            $order->update([
-                'paid_amount' => $newPaidAmount,
-                'remaining_amount' => $newRemainingAmount,
-            ]);
+            return $payment;
+        });
 
-            DB::commit();
+        $advanceNote = Money::toPaisa($order->advance_amount) > 0
+            ? ' Advance credit held: Rs. ' . number_format((float) $order->advance_amount, 2) . '.'
+            : '';
 
-            return redirect()->route('orders.show', $order)
-                ->with('success', 'Payment of AED ' . number_format($request->amount, 2) . ' recorded successfully!');
-
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Error recording payment: ' . $e->getMessage());
-        }
+        return redirect()->route('orders.show', $order)
+            ->with('success', 'Payment of Rs. ' . number_format((float) $payment->amount, 2) . ' recorded successfully!' . $advanceNote);
     }
 
-    /**
-     * Display the specified payment.
-     */
     public function show(Payment $payment)
     {
         $payment->load(['order', 'customer', 'creator']);
         return view('payments.show', compact('payment'));
     }
 
-    /**
-     * Show the form for editing the specified payment.
-     */
     public function edit(Payment $payment)
     {
         return view('payments.edit', compact('payment'));
     }
 
-    /**
-     * Update the specified payment in storage.
-     */
     public function update(Request $request, Payment $payment)
     {
-        $request->validate([
+        $validated = $request->validate([
             'amount' => 'required|numeric|min:0.01',
             'payment_date' => 'required|date',
-            'payment_method' => 'required|string',
+            'payment_method' => 'required|in:cash,card,online,bank',
+            'transaction_id' => 'nullable|string|max:100',
+            'notes' => 'nullable|string|max:500',
         ]);
 
-        $order = $payment->order;
-        $otherPaymentsTotal = $order->payments()->where('id', '!=', $payment->id)->sum('amount');
-
-        if ($request->amount + $otherPaymentsTotal > $order->total_amount) {
-            return back()->with('error', 'Total payments cannot exceed order amount!');
-        }
-
-        DB::beginTransaction();
-
-        try {
-            $oldAmount = $payment->amount;
-            
+        DB::transaction(function () use ($validated, $payment) {
             $payment->update([
-                'amount' => $request->amount,
-                'payment_date' => $request->payment_date,
-                'payment_method' => $request->payment_method,
-                'transaction_id' => $request->transaction_id,
-                'notes' => $request->notes,
+                'amount' => Money::fromPaisa(Money::toPaisa($validated['amount'])),
+                'payment_date' => $validated['payment_date'],
+                'payment_method' => $validated['payment_method'],
+                'transaction_id' => $validated['transaction_id'] ?? $payment->transaction_id,
+                'notes' => $validated['notes'] ?? null,
             ]);
 
-            // Update order paid amount
-            $newPaidAmount = $order->paid_amount - $oldAmount + $request->amount;
-            $newRemainingAmount = $order->total_amount - $newPaidAmount;
+            $payment->order->syncPaymentTotals();
+        });
 
-            $order->update([
-                'paid_amount' => $newPaidAmount,
-                'remaining_amount' => $newRemainingAmount,
-            ]);
-
-            DB::commit();
-
-            return redirect()->route('payments.show', $payment)
-                ->with('success', 'Payment updated successfully!');
-
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Error updating payment: ' . $e->getMessage());
-        }
+        return redirect()->route('payments.show', $payment)
+            ->with('success', 'Payment updated successfully!');
     }
 
-    /**
-     * Remove the specified payment from storage.
-     */
     public function destroy(Payment $payment)
     {
         $order = $payment->order;
 
-        DB::beginTransaction();
-
-        try {
-            // Update order paid amount
-            $newPaidAmount = $order->paid_amount - $payment->amount;
-            $newRemainingAmount = $order->total_amount - $newPaidAmount;
-
-            $order->update([
-                'paid_amount' => $newPaidAmount,
-                'remaining_amount' => $newRemainingAmount,
-            ]);
-
+        DB::transaction(function () use ($payment, $order) {
             $payment->delete();
+            $order->syncPaymentTotals();
+        });
 
-            DB::commit();
-
-            return redirect()->route('orders.show', $order)
-                ->with('success', 'Payment deleted successfully!');
-
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Error deleting payment: ' . $e->getMessage());
-        }
+        return redirect()->route('orders.show', $order)
+            ->with('success', 'Payment deleted successfully!');
     }
 }

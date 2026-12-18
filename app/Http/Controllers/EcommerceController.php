@@ -13,12 +13,15 @@ class EcommerceController extends Controller
      */
     public function home()
     {
+        $tenantId = \App\Services\BranchContext::active()?->tenant_id;
         $featuredDesigns = Design::where('is_active', true)
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
             ->orderBy('display_order')
             ->take(8)
             ->get();
 
         $newArrivals = Design::where('is_active', true)
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
             ->latest()
             ->take(4)
             ->get();
@@ -31,7 +34,9 @@ class EcommerceController extends Controller
      */
     public function shop(Request $request)
     {
-        $designs = Design::where('is_active', true);
+        $tenantId = \App\Services\BranchContext::active()?->tenant_id;
+        $designs = Design::where('is_active', true)
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId));
 
         if ($request->category) {
             $designs->where('category', $request->category);
@@ -58,7 +63,10 @@ class EcommerceController extends Controller
      */
     public function design($slug)
     {
-        $design = Design::where('slug', $slug)->firstOrFail();
+        $tenantId = \App\Services\BranchContext::active()?->tenant_id;
+        $design = Design::where('slug', $slug)
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->firstOrFail();
 
         $relatedDesigns = Design::where('category', $design->category)
             ->where('id', '!=', $design->id)
@@ -138,10 +146,11 @@ class EcommerceController extends Controller
      */
     public function measurements()
     {
-        $user = auth()->user();
-        $measurements = $user->measurements ?? [];
+        $user = auth()->guard('customer')->user();
+        $customer = $user;
+        $measurements = $user?->measurements ?? collect();
 
-        return view('ecommerce.measurements', compact('measurements', 'user'));
+        return view('ecommerce.measurements', compact('measurements', 'user', 'customer'));
     }
 
     /**
@@ -149,7 +158,7 @@ class EcommerceController extends Controller
      */
     public function profile()
     {
-        $user = auth()->user();
+        $user = auth()->guard('customer')->user();
 
         return view('ecommerce.profile', compact('user'));
     }
@@ -159,72 +168,122 @@ class EcommerceController extends Controller
      */
     public function updateProfile(Request $request)
     {
-        $user = auth()->user();
+        $user = auth()->guard('customer')->user();
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
+            'address' => 'nullable|string|max:500',
+            'city' => 'nullable|string|max:100',
+            'password' => 'nullable|string|min:8|confirmed',
         ]);
 
         $user->update([
-            'name' => $request->name,
-            'phone' => $request->phone,
+            'name' => $validated['name'],
+            'phone' => $validated['phone'],
+            'address' => $validated['address'] ?? $user->address,
+            'city' => $validated['city'] ?? $user->city,
         ]);
 
-        if ($request->password) {
-            $request->validate([
-                'password' => 'min:6|confirmed',
-            ]);
-
-            $user->update([
-                'password' => bcrypt($request->password),
-            ]);
+        if (!empty($validated['password'])) {
+            $user->update(['password' => $validated['password']]); // hashed cast
         }
 
         return redirect()->route('ecommerce.profile')
             ->with('success', 'Profile updated successfully!');
     }
 
-    // ========== ADD THESE MISSING METHODS ==========
+    // ========== CUSTOMER AUTH (customer guard) ==========
 
-    /**
-     * Show login form (redirect to Laravel auth)
-     */
     public function loginForm()
     {
-        return redirect()->route('login');
+        if (auth()->guard('customer')->check()) {
+            return redirect()->route('ecommerce.account');
+        }
+        return view('ecommerce.login');
     }
 
-    /**
-     * Show register form (redirect to Laravel auth)
-     */
     public function registerForm()
     {
-        return redirect()->route('register');
+        if (auth()->guard('customer')->check()) {
+            return redirect()->route('ecommerce.account');
+        }
+        return view('ecommerce.register');
     }
 
-    /**
-     * Handle login (redirect to Laravel auth)
-     */
     public function login(Request $request)
     {
-        return redirect()->route('login');
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        $branch = \App\Services\BranchContext::active();
+        $customer = \App\Models\Customer::withoutGlobalScopes()
+            ->where('email', $credentials['email'])
+            ->when($branch?->tenant_id, fn ($q) => $q->where('tenant_id', $branch->tenant_id))
+            ->first();
+
+        if (!$customer || !$customer->password
+            || !\Illuminate\Support\Facades\Hash::check($credentials['password'], $customer->password)) {
+            return back()->withErrors(['email' => 'These credentials do not match our records.'])->onlyInput('email');
+        }
+
+        if (!$customer->is_active) {
+            return back()->withErrors(['email' => 'Your account is inactive. Please contact the shop.'])->onlyInput('email');
+        }
+
+        auth()->guard('customer')->login($customer);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('ecommerce.account'))
+            ->with('success', 'Welcome back, ' . $customer->name . '!');
     }
 
-    /**
-     * Handle registration (redirect to Laravel auth)
-     */
     public function register(Request $request)
     {
-        return redirect()->route('register');
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => 'required|string|max:20',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $branch = \App\Services\BranchContext::active();
+
+        $existing = \App\Models\Customer::withoutGlobalScopes()
+            ->where('email', $validated['email'])
+            ->when($branch?->tenant_id, fn ($q) => $q->where('tenant_id', $branch->tenant_id))
+            ->first();
+
+        if ($existing && $existing->password) {
+            return back()->withErrors(['email' => 'An account with this email already exists. Please log in.'])->onlyInput('email');
+        }
+
+        // Claim a previous guest record instead of duplicating it.
+        $customer = $existing ?: new \App\Models\Customer();
+        $customer->fill([
+            'tenant_id' => $branch?->tenant_id,
+            'branch_id' => $branch?->id,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+            'password' => $validated['password'],
+            'is_active' => true,
+        ])->save();
+
+        auth()->guard('customer')->login($customer);
+        $request->session()->regenerate();
+
+        return redirect()->route('ecommerce.account')
+            ->with('success', 'Account created. Welcome to Bespoke Tailor!');
     }
 
-    /**
-     * Handle logout
-     */
-    public function logout()
+    public function logout(Request $request)
     {
-        auth()->logout();
-        return redirect()->route('home');
+        auth()->guard('customer')->logout();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('ecommerce.home')->with('success', 'You have been logged out.');
     }
 }

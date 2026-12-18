@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('phone')->nullable();
             $table->text('address')->nullable();
             $table->string('profile_image')->nullable();
-            $table->enum('role', ['admin', 'manager', 'tailor', 'cashier'])->default('cashier');
+            $table->string('role', 32)->default('customer');
             $table->boolean('is_active')->default(true);
             $table->rememberToken();
             $table->timestamps();

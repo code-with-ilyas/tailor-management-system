@@ -14,7 +14,9 @@ class SetActiveBranch
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->filled('client')) {
+        // Storefront tenant selection is for guests (and master admin preview);
+        // a logged-in tenant user can never switch into another tenant.
+        if ($request->filled('client') && (!auth()->check() || auth()->user()->isMasterAdmin())) {
             TenantContext::setActiveBySlug($request->query('client'));
         }
 
