@@ -43,6 +43,38 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope('tenant_users', function ($query) {
+            // Re-entrancy guard: resolving auth()->user() itself queries the
+            // users table (session provider), which would recurse forever.
+            static $resolving = false;
+            if ($resolving) {
+                return;
+            }
+            $resolving = true;
+            try {
+                $user = auth()->user();
+            } finally {
+                $resolving = false;
+            }
+            if ($user && !$user->isMasterAdmin() && $user->tenant_id) {
+                $query->where('users.tenant_id', $user->tenant_id)
+                      ->where('users.role', '!=', self::ROLE_MASTER_ADMIN);
+            }
+        });
+    }
+
+    /** Roles a tenant admin may assign (never master_admin). */
+    public static function assignableRolesFor(User $actor): array
+    {
+        $roles = self::getRoles();
+        if ($actor->isMasterAdmin()) {
+            return [self::ROLE_MASTER_ADMIN => 'Master Admin'] + $roles;
+        }
+        return $roles;
+    }
+
     protected function casts(): array
     {
         return [

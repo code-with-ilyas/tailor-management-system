@@ -8,6 +8,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -37,27 +39,20 @@ class UserController extends Controller
     public function create(): View
     {
         $branches = Branch::active()->get();
-        $roles = User::getRoles();
+        $roles = User::assignableRolesFor(auth()->user());
 
         return view('users.create', compact('branches', 'roles'));
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'phone' => 'nullable|string|max:50',
-            'role' => 'required|string',
-            'branch_id' => 'nullable|exists:branches,id',
-            'specialty' => 'nullable|string|max:255',
-            'salary' => 'nullable|numeric|min:0',
-            'commission_rate' => 'nullable|numeric|min:0',
-            'password' => 'required|string|min:6|confirmed',
-        ]);
+        $actor = auth()->user();
+        $validated = $this->validateUser($request, $actor);
 
         $validated['password'] = Hash::make($validated['password']);
         $validated['is_active'] = $request->boolean('is_active', true);
+        $validated['tenant_id'] = $this->resolveTenantId($actor, $validated);
+        $validated['current_branch_id'] = $validated['branch_id'] ?? null;
 
         User::create($validated);
 
@@ -66,6 +61,7 @@ class UserController extends Controller
 
     public function show(User $user): View
     {
+        $this->guardTarget($user);
         $user->load(['branch', 'orders', 'payments', 'statusLogs.order']);
 
         return view('users.show', compact('user'));
@@ -73,25 +69,25 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
+        $this->guardTarget($user);
         $branches = Branch::active()->get();
-        $roles = User::getRoles();
+        $roles = User::assignableRolesFor(auth()->user());
 
         return view('users.edit', compact('user', 'branches', 'roles'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'phone' => 'nullable|string|max:50',
-            'role' => 'required|string',
-            'branch_id' => 'nullable|exists:branches,id',
-            'specialty' => 'nullable|string|max:255',
-            'salary' => 'nullable|numeric|min:0',
-            'commission_rate' => 'nullable|numeric|min:0',
-            'password' => 'nullable|string|min:6|confirmed',
-        ]);
+        $actor = auth()->user();
+        $this->guardTarget($user);
+        $validated = $this->validateUser($request, $actor, $user);
+
+        if ($user->isMasterAdmin() && $this->isLastMasterAdmin($user)
+            && ($validated['role'] !== User::ROLE_MASTER_ADMIN || !$request->boolean('is_active', true))) {
+            throw ValidationException::withMessages([
+                'role' => 'The last Master Admin account cannot be demoted or deactivated.',
+            ]);
+        }
 
         if (!empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
@@ -100,6 +96,8 @@ class UserController extends Controller
         }
 
         $validated['is_active'] = $request->boolean('is_active');
+        $validated['tenant_id'] = $this->resolveTenantId($actor, $validated, $user);
+        $validated['current_branch_id'] = $validated['branch_id'] ?? $user->current_branch_id;
 
         $user->update($validated);
 
@@ -108,12 +106,83 @@ class UserController extends Controller
 
     public function destroy(User $user): RedirectResponse
     {
+        $this->guardTarget($user);
+
         if ($user->id === auth()->id()) {
             return back()->with('error', 'You cannot delete your own account.');
+        }
+
+        if ($user->isMasterAdmin() && $this->isLastMasterAdmin($user)) {
+            return back()->with('error', 'The last Master Admin account cannot be deleted.');
         }
 
         $user->delete();
 
         return redirect()->route('users.index')->with('success', 'User deleted successfully!');
+    }
+
+    /** A tenant admin can never view or modify a master admin account. */
+    private function guardTarget(User $user): void
+    {
+        if ($user->isMasterAdmin() && !auth()->user()->isMasterAdmin()) {
+            abort(403, 'You cannot manage a Master Admin account.');
+        }
+    }
+
+    private function isLastMasterAdmin(User $user): bool
+    {
+        return User::withoutGlobalScopes()
+            ->where('role', User::ROLE_MASTER_ADMIN)
+            ->where('id', '!=', $user->id)
+            ->doesntExist();
+    }
+
+    private function validateUser(Request $request, User $actor, ?User $existing = null): array
+    {
+        $allowedRoles = array_keys(User::assignableRolesFor($actor));
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($existing?->id)],
+            'phone' => 'nullable|string|max:50',
+            'role' => ['required', Rule::in($allowedRoles)],
+            'branch_id' => 'nullable|integer',
+            'specialty' => 'nullable|string|max:255',
+            'salary' => 'nullable|numeric|min:0',
+            'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'password' => [$existing ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        // Branch must be visible to the actor (tenant-scoped query).
+        if (!empty($validated['branch_id']) && !Branch::where('id', $validated['branch_id'])->exists()) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'The selected branch is not available.',
+            ]);
+        }
+
+        return $validated;
+    }
+
+    /**
+     * Tenant admins always create inside their own tenant. Master admin
+     * derives the tenant from the chosen branch (master_admin accounts
+     * themselves stay tenant-less).
+     */
+    private function resolveTenantId(User $actor, array $validated, ?User $existing = null): ?int
+    {
+        if (($validated['role'] ?? null) === User::ROLE_MASTER_ADMIN) {
+            return null;
+        }
+
+        if (!$actor->isMasterAdmin()) {
+            return $actor->tenant_id;
+        }
+
+        if (!empty($validated['branch_id'])) {
+            $branch = Branch::withoutGlobalScopes()->find($validated['branch_id']);
+            return $branch?->tenant_id ?? $existing?->tenant_id;
+        }
+
+        return $existing?->tenant_id;
     }
 }

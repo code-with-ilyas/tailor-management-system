@@ -70,5 +70,6 @@ class Kernel extends HttpKernel
         'role' => \App\Http\Middleware\CheckRole::class,
         'tenant.active' => \App\Http\Middleware\EnsureTenantActive::class,
         'branch.access' => \App\Http\Middleware\EnsureBranchAccess::class,
+        'module' => \App\Http\Middleware\EnsureModuleAccess::class,
     ];
 }

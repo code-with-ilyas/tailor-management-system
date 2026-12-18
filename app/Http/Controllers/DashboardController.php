@@ -19,9 +19,7 @@ class DashboardController extends Controller
         $activeBranch = BranchContext::active();
         $branchScope = function ($query) use ($activeBranch) {
             if ($activeBranch) {
-                $query->where(function ($q) use ($activeBranch) {
-                    $q->where('branch_id', $activeBranch->id)->orWhereNull('branch_id');
-                });
+                $query->where('branch_id', $activeBranch->id);
             }
         };
 
@@ -47,9 +45,9 @@ class DashboardController extends Controller
             })->count();
 
         $totalIncome = Payment::where($branchScope)->sum('amount');
-        $totalPendingAmount = Order::where($branchScope)->sum('remaining_amount');
+        $totalPendingAmount = Order::where($branchScope)->where('status', '!=', Order::STATUS_CANCELLED)->sum('remaining_amount');
         $totalExpenses = Schema::hasTable('expenses')
-            ? DB::table('expenses')->when($activeBranch, fn ($q) => $q->where(fn ($s) => $s->where('branch_id', $activeBranch->id)->orWhereNull('branch_id')))->sum('amount')
+            ? \App\Models\Expense::where($branchScope)->sum('amount')
             : 0;
 
         $totalCustomers = Customer::where($branchScope)->count();

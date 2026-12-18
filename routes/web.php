@@ -94,7 +94,7 @@ Route::post('/stripe/webhook', [StripePaymentController::class, 'webhook'])->nam
 
 // ========== ADMIN ROUTES (Staff Only - Customers Blocked) ==========
 Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,admin,manager,receptionist,cutting_master,tailor,accountant,cashier'])->group(function () {
-    // Profile
+    // Profile (also reachable by customer-role web users via the group below)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -103,66 +103,119 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Customers
-    Route::resource('customers', CustomerController::class);
-    Route::get('/customers/{customer}/ledger', [CustomerController::class, 'ledger'])->name('customers.ledger');
-    Route::get('/customers/{customer}/measurements-json', [CustomerController::class, 'measurementsJson'])->name('customers.measurements.json');
+    Route::middleware('module:customers')->group(function () {
+        Route::resource('customers', CustomerController::class)->except(['destroy']);
+        Route::get('/customers/{customer}/ledger', [CustomerController::class, 'ledger'])->name('customers.ledger');
+        Route::get('/customers/{customer}/measurements-json', [CustomerController::class, 'measurementsJson'])->name('customers.measurements.json');
+    });
+    Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])
+        ->middleware('role:master_admin,admin,manager')->name('customers.destroy');
 
     // Designs
-    Route::resource('designs', DesignController::class);
+    Route::middleware('module:designs')->group(function () {
+        Route::resource('designs', DesignController::class)->except(['store', 'update', 'destroy']);
+    });
+    Route::middleware('role:master_admin,admin,manager')->group(function () {
+        Route::post('/designs', [DesignController::class, 'store'])->name('designs.store');
+        Route::put('/designs/{design}', [DesignController::class, 'update'])->name('designs.update');
+        Route::patch('/designs/{design}', [DesignController::class, 'update']);
+        Route::delete('/designs/{design}', [DesignController::class, 'destroy'])->name('designs.destroy');
+    });
 
     // Measurements
-    Route::resource('measurements', MeasurementController::class);
-    Route::get('/measurements/{measurement}/print', [MeasurementController::class, 'printSlip'])->name('measurements.print');
+    Route::middleware('module:measurements')->group(function () {
+        Route::resource('measurements', MeasurementController::class)->except(['destroy']);
+        Route::get('/measurements/{measurement}/print', [MeasurementController::class, 'printSlip'])->name('measurements.print');
+    });
+    Route::delete('/measurements/{measurement}', [MeasurementController::class, 'destroy'])
+        ->middleware('role:master_admin,admin,manager')->name('measurements.destroy');
 
     // Main Tracking (A to F Workflow Views)
-    Route::get('/tracking', [TrackingController::class, 'index'])->name('tracking.index');
-    Route::post('/tracking/{order}/assign', [TrackingController::class, 'assignStage'])->name('tracking.assign');
+    Route::middleware('module:tracking')->group(function () {
+        Route::get('/tracking', [TrackingController::class, 'index'])->name('tracking.index');
+        Route::post('/tracking/{order}/assign', [TrackingController::class, 'assignStage'])->name('tracking.assign');
+    });
 
     // Orders
-    Route::resource('orders', OrderController::class);
-    Route::post('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.update-status');
+    Route::middleware('module:orders')->group(function () {
+        Route::resource('orders', OrderController::class)->except(['destroy']);
+        Route::post('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.update-status');
+    });
+    Route::delete('/orders/{order}', [OrderController::class, 'destroy'])
+        ->middleware('role:master_admin,admin,manager')->name('orders.destroy');
 
-    // Payments
-    Route::resource('payments', PaymentController::class);
+    // Payments (financial module; deletes are admin-only)
+    Route::middleware('module:payments')->group(function () {
+        Route::resource('payments', PaymentController::class)->except(['update', 'destroy']);
+    });
+    Route::middleware('role:master_admin,admin,accountant')->group(function () {
+        Route::put('/payments/{payment}', [PaymentController::class, 'update'])->name('payments.update');
+        Route::patch('/payments/{payment}', [PaymentController::class, 'update']);
+    });
+    Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])
+        ->middleware('role:master_admin,admin')->name('payments.destroy');
 
-    // Staff Attendance & Payouts (Separate)
-    Route::get('/staff', [StaffManagementController::class, 'index'])->name('staff.index');
-    Route::post('/staff/attendance', [StaffManagementController::class, 'markAttendance'])->name('staff.attendance');
-    Route::get('/staff/payouts', [StaffManagementController::class, 'payouts'])->name('staff.payouts');
-    Route::post('/staff/payout', [StaffManagementController::class, 'storePayout'])->name('staff.payout');
+    // Staff Attendance & Payouts
+    Route::middleware('module:staff')->group(function () {
+        Route::get('/staff', [StaffManagementController::class, 'index'])->name('staff.index');
+        Route::get('/staff/payouts', [StaffManagementController::class, 'payouts'])->name('staff.payouts');
+    });
+    Route::middleware('role:master_admin,admin,manager,receptionist')->group(function () {
+        Route::post('/staff/attendance', [StaffManagementController::class, 'markAttendance'])->name('staff.attendance');
+    });
+    Route::middleware('role:master_admin,admin,manager,accountant')->group(function () {
+        Route::post('/staff/payout', [StaffManagementController::class, 'storePayout'])->name('staff.payout');
+    });
 
-    // Inventory & Suppliers (Separate)
-    Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
-    Route::post('/inventory/items', [InventoryController::class, 'storeItem'])->name('inventory.items.store');
-    Route::post('/inventory/items/{item}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
-    Route::get('/suppliers', [InventoryController::class, 'suppliers'])->name('suppliers.index');
-    Route::post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'])->name('inventory.suppliers.store');
+    // Inventory & Suppliers
+    Route::middleware('module:inventory')->group(function () {
+        Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('/suppliers', [InventoryController::class, 'suppliers'])->name('suppliers.index');
+    });
+    Route::middleware('role:master_admin,admin,manager')->group(function () {
+        Route::post('/inventory/items', [InventoryController::class, 'storeItem'])->name('inventory.items.store');
+        Route::post('/inventory/items/{item}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
+        Route::post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'])->name('inventory.suppliers.store');
+    });
 
-    // Expenses & Daily Cash Closing (Separate)
-    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
-    Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
-    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
-    Route::get('/cash-closing', [ExpenseController::class, 'cashClosing'])->name('cash-closing.index');
-    Route::post('/expenses/cash-closing', [ExpenseController::class, 'storeCashClosing'])->name('expenses.cash-closing');
+    // Expenses & Daily Cash Closing
+    Route::middleware('module:expenses')->group(function () {
+        Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+        Route::get('/cash-closing', [ExpenseController::class, 'cashClosing'])->name('cash-closing.index');
+    });
+    Route::middleware('role:master_admin,admin,manager,accountant')->group(function () {
+        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::post('/expenses/cash-closing', [ExpenseController::class, 'storeCashClosing'])->name('expenses.cash-closing');
+    });
+    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])
+        ->middleware('role:master_admin,admin,accountant')->name('expenses.destroy');
 
-    // Online Bookings Approval Queue & Notification Logs (Separate)
-    Route::get('/bookings', [OnlineBookingController::class, 'index'])->name('bookings.index');
-    Route::post('/bookings/{booking}/approve', [OnlineBookingController::class, 'approveAndConvert'])->name('bookings.approve');
-    Route::post('/bookings/{booking}/reject', [OnlineBookingController::class, 'reject'])->name('bookings.reject');
-    Route::get('/notifications', [OnlineBookingController::class, 'notifications'])->name('notifications.index');
-    Route::post('/notifications/send/{order}', [OnlineBookingController::class, 'logOrderNotification'])->name('notifications.send');
+    // Online Bookings Approval Queue & Notification Logs
+    Route::middleware('module:bookings')->group(function () {
+        Route::get('/bookings', [OnlineBookingController::class, 'index'])->name('bookings.index');
+        Route::get('/notifications', [OnlineBookingController::class, 'notifications'])->name('notifications.index');
+    });
+    Route::middleware('role:master_admin,admin,manager,receptionist')->group(function () {
+        Route::post('/bookings/{booking}/approve', [OnlineBookingController::class, 'approveAndConvert'])->name('bookings.approve');
+        Route::post('/bookings/{booking}/reject', [OnlineBookingController::class, 'reject'])->name('bookings.reject');
+        Route::post('/notifications/send/{order}', [OnlineBookingController::class, 'logOrderNotification'])->name('notifications.send');
+    });
 
     // Invoice Printing
-    Route::get('/invoices/a4/{order}', [InvoiceController::class, 'printA4'])->name('invoices.a4');
-    Route::get('/invoices/thermal/{order}', [InvoiceController::class, 'printThermal'])->name('invoices.thermal');
-    Route::get('/invoices/pdf/{order}', [InvoiceController::class, 'downloadPDF'])->name('invoices.pdf');
+    Route::middleware('module:invoices')->group(function () {
+        Route::get('/invoices/a4/{order}', [InvoiceController::class, 'printA4'])->name('invoices.a4');
+        Route::get('/invoices/thermal/{order}', [InvoiceController::class, 'printThermal'])->name('invoices.thermal');
+        Route::get('/invoices/pdf/{order}', [InvoiceController::class, 'downloadPDF'])->name('invoices.pdf');
+    });
 
     // Reports
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
-    Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
-    Route::get('/reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
-    Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
+    Route::middleware('module:reports')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
+        Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
+        Route::get('/reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
+        Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
+    });
 
     // Multi-Tenant Master Admin Control (/admin/*)
     Route::middleware('role:master_admin')->group(function () {
@@ -188,6 +241,13 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
 
     // Users Resource (Master Admin & Admin)
     Route::resource('users', UserController::class)->middleware('role:master_admin,admin');
+});
+
+// Profile for any authenticated web user (incl. customer-role accounts).
+Route::middleware('auth')->group(function () {
+    Route::get('/account/profile', [ProfileController::class, 'edit'])->name('account.profile.edit');
+    Route::patch('/account/profile', [ProfileController::class, 'update'])->name('account.profile.update');
+    Route::delete('/account/profile', [ProfileController::class, 'destroy'])->name('account.profile.destroy');
 });
 
 require __DIR__ . '/auth.php';

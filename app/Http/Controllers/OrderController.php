@@ -6,14 +6,16 @@ use App\Models\Order;
 use App\Models\Customer;
 use App\Models\Design;
 use App\Models\Measurement;
+use App\Models\Payment;
+use App\Models\User;
+use App\Services\BranchContext;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    /**
-     * Display a listing of orders.
-     */
     public function index(Request $request)
     {
         $query = Order::with(['customer', 'items', 'tailor', 'cuttingMaster']);
@@ -41,7 +43,7 @@ class OrderController extends Controller
             } elseif ($request->payment_status === 'partial') {
                 $query->where('paid_amount', '>', 0)->where('remaining_amount', '>', 0);
             } elseif ($request->payment_status === 'unpaid') {
-                $query->where('remaining_amount', '>', 0);
+                $query->where('paid_amount', '<=', 0)->where('remaining_amount', '>', 0);
             }
         }
 
@@ -63,9 +65,6 @@ class OrderController extends Controller
         return view('orders.index', compact('orders'));
     }
 
-    /**
-     * Show the form for creating a new order.
-     */
     public function create()
     {
         $customers = Customer::where('is_active', true)->get();
@@ -73,114 +72,82 @@ class OrderController extends Controller
         return view('orders.create', compact('customers', 'designs'));
     }
 
-    /**
-     * Store a newly created order in storage.
-     */
     public function store(Request $request)
     {
-        $request->validate([
-            'customer_id' => 'required|exists:customers,id',
-            'order_date' => 'required|date',
-            'items' => 'required|array|min:1',
-            'items.*.design_id' => 'required|exists:designs,id',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.unit_price' => 'required|numeric|min:0',
-        ]);
+        $validated = $this->validateOrder($request);
+        $totals = $this->computeTotals($validated, $request);
 
-        DB::beginTransaction();
-
-        try {
-            // Generate guaranteed unique order number
-            $orderNumber = Order::generateUniqueOrderNumber();
-
-            // Calculate totals
-            $subtotal = 0;
-            foreach ($request->items as $item) {
-                $subtotal += $item['quantity'] * $item['unit_price'];
-            }
-
-            $discount = $request->discount ?? 0;
-            $tax = $request->tax ?? 0;
-            $urgentCharges = $request->boolean('is_urgent') ? ($request->urgent_charges ?? 0) : 0;
-            $extraCharges = $request->extra_charges ?? 0;
-            $totalAmount = $subtotal - $discount + $tax + $urgentCharges + $extraCharges;
-
-            // Create order
+        $order = DB::transaction(function () use ($request, $validated, $totals) {
             $order = Order::create([
-                'branch_id' => \App\Services\BranchContext::active()?->id,
-                'order_number' => $orderNumber,
-                'customer_id' => $request->customer_id,
-                'measurement_id' => $request->measurement_id,
-                'cutting_master_id' => $request->cutting_master_id ?: null,
-                'tailor_id' => $request->tailor_id ?: null,
-                'order_date' => $request->order_date,
-                'delivery_date' => $request->delivery_date,
-                'status' => 'pending',
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'tax' => $tax,
-                'urgent_charges' => $urgentCharges,
-                'extra_charges' => $extraCharges,
+                'branch_id' => BranchContext::active()?->id,
+                'order_number' => Order::generateUniqueOrderNumber(),
+                'customer_id' => $validated['customer_id'],
+                'measurement_id' => $validated['measurement_id'] ?? null,
+                'cutting_master_id' => $validated['cutting_master_id'] ?? null,
+                'tailor_id' => $validated['tailor_id'] ?? null,
+                'order_date' => $validated['order_date'],
+                'delivery_date' => $validated['delivery_date'] ?? null,
+                'status' => Order::STATUS_PENDING,
+                'subtotal' => $totals['subtotal'],
+                'discount' => $totals['discount'],
+                'tax' => $totals['tax'],
+                'urgent_charges' => $totals['urgent_charges'],
+                'extra_charges' => $totals['extra_charges'],
                 'is_urgent' => $request->boolean('is_urgent'),
-                'total_amount' => $totalAmount,
-                'paid_amount' => $request->paid_amount ?? 0,
-                'remaining_amount' => $totalAmount - ($request->paid_amount ?? 0),
-                'notes' => $request->notes,
+                'total_amount' => $totals['total'],
+                'paid_amount' => '0.00',
+                'remaining_amount' => $totals['total'],
+                'notes' => $validated['notes'] ?? null,
                 'style_options' => $request->input('style_options', []),
-                'delivery_address' => $request->delivery_address,
-                'payment_method' => $request->payment_method ?? 'cash',
+                'delivery_address' => $validated['delivery_address'] ?? null,
+                'payment_method' => $validated['payment_method'] ?? 'cash',
                 'created_by' => auth()->id(),
             ]);
 
-            // Create order items
-            foreach ($request->items as $item) {
-                $design = Design::find($item['design_id']);
-                $total = $item['quantity'] * $item['unit_price'];
+            $this->syncItems($order, $validated['items']);
 
-                $order->items()->create([
-                    'design_id' => $item['design_id'],
-                    'design_name' => $design->name,
-                    'category' => $design->category,
-                    'quantity' => $item['quantity'],
-                    'unit_price' => $item['unit_price'],
-                    'total' => $total,
-                    'customization_notes' => $item['customization_notes'] ?? null,
-                ]);
-            }
-
-            // Create status log
             $order->statusLogs()->create([
-                'status' => 'pending',
+                'tenant_id' => $order->tenant_id,
+                'status' => Order::STATUS_PENDING,
                 'notes' => 'Order created',
                 'changed_by' => auth()->id(),
             ]);
 
-            DB::commit();
+            // Advance paid at creation is a real Payment row, so the order,
+            // the customer ledger and reports always agree.
+            $advancePaisa = Money::toPaisa($validated['paid_amount'] ?? 0);
+            if ($advancePaisa > 0) {
+                Payment::create([
+                    'tenant_id' => $order->tenant_id,
+                    'branch_id' => $order->branch_id,
+                    'order_id' => $order->id,
+                    'customer_id' => $order->customer_id,
+                    'amount' => Money::fromPaisa($advancePaisa),
+                    'payment_date' => $validated['order_date'],
+                    'payment_method' => $validated['payment_method'] ?? 'cash',
+                    'payment_type' => 'advance',
+                    'notes' => 'Advance paid at order creation',
+                    'created_by' => auth()->id(),
+                ]);
+                $order->syncPaymentTotals();
+            }
 
-            return redirect()->route('orders.show', $order)
-                ->with('success', 'Order created successfully! Order #: ' . $orderNumber);
+            return $order;
+        });
 
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Error creating order: ' . $e->getMessage());
-        }
+        return redirect()->route('orders.show', $order)
+            ->with('success', 'Order created successfully! Order #: ' . $order->order_number);
     }
 
-    /**
-     * Display the specified order.
-     */
     public function show(Order $order)
     {
         $order->load(['customer', 'measurement', 'items.design', 'payments', 'statusLogs.changer']);
         return view('orders.show', compact('order'));
     }
 
-    /**
-     * Show the form for editing the specified order.
-     */
     public function edit(Order $order)
     {
-        if ($order->status == 'delivered' || $order->status == 'cancelled') {
+        if (in_array($order->status, [Order::STATUS_DELIVERED, Order::STATUS_CANCELLED], true)) {
             return redirect()->route('orders.index')
                 ->with('error', 'Cannot edit delivered or cancelled orders!');
         }
@@ -190,100 +157,62 @@ class OrderController extends Controller
         return view('orders.edit', compact('order', 'customers', 'designs'));
     }
 
-    /**
-     * Update the specified order in storage.
-     */
     public function update(Request $request, Order $order)
     {
-        if ($order->status == 'delivered' || $order->status == 'cancelled') {
+        if (in_array($order->status, [Order::STATUS_DELIVERED, Order::STATUS_CANCELLED], true)) {
             return back()->with('error', 'Cannot update delivered or cancelled orders!');
         }
 
-        $request->validate([
-            'customer_id' => 'required|exists:customers,id',
-            'order_date' => 'required|date',
-            'items' => 'required|array|min:1',
-        ]);
+        $validated = $this->validateOrder($request);
+        $totals = $this->computeTotals($validated, $request);
 
-        DB::beginTransaction();
-
-        try {
-            // Calculate totals
-            $subtotal = 0;
-            foreach ($request->items as $item) {
-                $subtotal += $item['quantity'] * $item['unit_price'];
-            }
-
-            $discount = $request->discount ?? 0;
-            $tax = $request->tax ?? 0;
-            $totalAmount = $subtotal - $discount + $tax;
-
-            // Update order
+        DB::transaction(function () use ($request, $order, $validated, $totals) {
             $order->update([
-                'customer_id' => $request->customer_id,
-                'measurement_id' => $request->measurement_id,
-                'order_date' => $request->order_date,
-                'delivery_date' => $request->delivery_date,
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'tax' => $tax,
-                'total_amount' => $totalAmount,
-                'remaining_amount' => $totalAmount - $order->paid_amount,
-                'notes' => $request->notes,
-                'delivery_address' => $request->delivery_address,
-                'payment_method' => $request->payment_method ?? 'cash',
+                'customer_id' => $validated['customer_id'],
+                'measurement_id' => $validated['measurement_id'] ?? null,
+                'cutting_master_id' => $validated['cutting_master_id'] ?? $order->cutting_master_id,
+                'tailor_id' => $validated['tailor_id'] ?? $order->tailor_id,
+                'order_date' => $validated['order_date'],
+                'delivery_date' => $validated['delivery_date'] ?? null,
+                'subtotal' => $totals['subtotal'],
+                'discount' => $totals['discount'],
+                'tax' => $totals['tax'],
+                'urgent_charges' => $totals['urgent_charges'],
+                'extra_charges' => $totals['extra_charges'],
+                'is_urgent' => $request->boolean('is_urgent'),
+                'total_amount' => $totals['total'],
+                'notes' => $validated['notes'] ?? null,
+                'style_options' => $request->input('style_options', $order->style_options ?? []),
+                'delivery_address' => $validated['delivery_address'] ?? null,
+                'payment_method' => $validated['payment_method'] ?? $order->payment_method,
             ]);
 
-            // Delete old items and create new
-            $order->items()->delete();
+            $this->syncItems($order, $validated['items'], replace: true);
 
-            foreach ($request->items as $item) {
-                $design = Design::find($item['design_id']);
-                $total = $item['quantity'] * $item['unit_price'];
+            // Paid/remaining always re-derive from Payment rows.
+            $order->syncPaymentTotals();
+        });
 
-                $order->items()->create([
-                    'design_id' => $item['design_id'],
-                    'design_name' => $design->name,
-                    'category' => $design->category,
-                    'quantity' => $item['quantity'],
-                    'unit_price' => $item['unit_price'],
-                    'total' => $total,
-                    'customization_notes' => $item['customization_notes'] ?? null,
-                ]);
-            }
-
-            DB::commit();
-
-            return redirect()->route('orders.show', $order)
-                ->with('success', 'Order updated successfully!');
-
-        } catch (\Exception $e) {
-            DB::rollback();
-            return back()->with('error', 'Error updating order: ' . $e->getMessage());
-        }
+        return redirect()->route('orders.show', $order)
+            ->with('success', 'Order updated successfully!');
     }
 
-    /**
-     * Update order status.
-     */
     public function updateStatus(Request $request, Order $order)
     {
         $request->validate([
-            'status' => 'required|in:pending,confirmed,cutting,stitching,quality_check,ready,delivered,cancelled',
+            'status' => 'required|in:' . implode(',', array_keys(Order::getStatuses())),
+            'notes' => 'nullable|string|max:500',
         ]);
 
-        $order->updateStatus($request->status, $request->notes);
+        $order->transitionTo($request->status, $request->notes);
 
         return redirect()->route('orders.show', $order)
             ->with('success', 'Order status updated to: ' . ucfirst(str_replace('_', ' ', $request->status)));
     }
 
-    /**
-     * Remove the specified order from storage.
-     */
     public function destroy(Order $order)
     {
-        if ($order->status != 'pending') {
+        if ($order->status != Order::STATUS_PENDING) {
             return back()->with('error', 'Cannot delete orders that are not pending!');
         }
 
@@ -291,5 +220,110 @@ class OrderController extends Controller
 
         return redirect()->route('orders.index')
             ->with('success', 'Order deleted successfully!');
+    }
+
+    private function validateOrder(Request $request): array
+    {
+        $validated = $request->validate([
+            'customer_id' => 'required|integer',
+            'measurement_id' => 'nullable|integer',
+            'cutting_master_id' => 'nullable|integer',
+            'tailor_id' => 'nullable|integer',
+            'order_date' => 'required|date',
+            'delivery_date' => 'nullable|date|after_or_equal:order_date',
+            'items' => 'required|array|min:1',
+            'items.*.design_id' => 'required|integer',
+            'items.*.quantity' => 'required|integer|min:1|max:1000',
+            'items.*.unit_price' => 'required|numeric|min:0',
+            'items.*.customization_notes' => 'nullable|string|max:500',
+            'discount' => 'nullable|numeric|min:0',
+            'tax' => 'nullable|numeric|min:0',
+            'urgent_charges' => 'nullable|numeric|min:0',
+            'extra_charges' => 'nullable|numeric|min:0',
+            'paid_amount' => 'nullable|numeric|min:0',
+            'payment_method' => 'nullable|in:cash,card,online,bank',
+            'notes' => 'nullable|string|max:1000',
+            'delivery_address' => 'nullable|string|max:500',
+        ]);
+
+        // Tenant-scoped existence (global scopes make foreign IDs invisible).
+        if (!Customer::where('id', $validated['customer_id'])->exists()) {
+            throw ValidationException::withMessages(['customer_id' => 'The selected customer is not available.']);
+        }
+
+        $designIds = collect($validated['items'])->pluck('design_id')->unique();
+        if (Design::whereIn('id', $designIds)->count() !== $designIds->count()) {
+            throw ValidationException::withMessages(['items' => 'One or more selected designs are not available.']);
+        }
+
+        if (!empty($validated['measurement_id'])) {
+            $owns = Measurement::where('id', $validated['measurement_id'])
+                ->where('customer_id', $validated['customer_id'])->exists();
+            if (!$owns) {
+                throw ValidationException::withMessages(['measurement_id' => 'The selected measurement does not belong to this customer.']);
+            }
+        }
+
+        foreach (['cutting_master_id' => User::ROLE_CUTTING_MASTER, 'tailor_id' => User::ROLE_TAILOR] as $field => $role) {
+            if (!empty($validated[$field])) {
+                $ok = User::where('id', $validated[$field])->where('role', $role)->exists();
+                if (!$ok) {
+                    throw ValidationException::withMessages([$field => 'The selected staff member is not available for this role.']);
+                }
+            }
+        }
+
+        return $validated;
+    }
+
+    /** Paisa-exact totals; discount can never push the bill below zero. */
+    private function computeTotals(array $validated, Request $request): array
+    {
+        $subtotalPaisa = 0;
+        foreach ($validated['items'] as $item) {
+            $subtotalPaisa += Money::toPaisa(Money::lineTotal((int) $item['quantity'], $item['unit_price']));
+        }
+
+        $discountPaisa = Money::toPaisa($validated['discount'] ?? 0);
+        $taxPaisa = Money::toPaisa($validated['tax'] ?? 0);
+        $urgentPaisa = $request->boolean('is_urgent') ? Money::toPaisa($validated['urgent_charges'] ?? 0) : 0;
+        $extraPaisa = Money::toPaisa($validated['extra_charges'] ?? 0);
+
+        $grossPaisa = $subtotalPaisa + $taxPaisa + $urgentPaisa + $extraPaisa;
+        if ($discountPaisa > $grossPaisa) {
+            throw ValidationException::withMessages([
+                'discount' => 'Discount cannot exceed the order subtotal and charges.',
+            ]);
+        }
+
+        return [
+            'subtotal' => Money::fromPaisa($subtotalPaisa),
+            'discount' => Money::fromPaisa($discountPaisa),
+            'tax' => Money::fromPaisa($taxPaisa),
+            'urgent_charges' => Money::fromPaisa($urgentPaisa),
+            'extra_charges' => Money::fromPaisa($extraPaisa),
+            'total' => Money::fromPaisa($grossPaisa - $discountPaisa),
+        ];
+    }
+
+    private function syncItems(Order $order, array $items, bool $replace = false): void
+    {
+        if ($replace) {
+            $order->items()->delete();
+        }
+
+        foreach ($items as $item) {
+            $design = Design::findOrFail($item['design_id']);
+            $order->items()->create([
+                'tenant_id' => $order->tenant_id,
+                'design_id' => $design->id,
+                'design_name' => $design->name,
+                'category' => $design->category,
+                'quantity' => (int) $item['quantity'],
+                'unit_price' => Money::fromPaisa(Money::toPaisa($item['unit_price'])),
+                'total' => Money::lineTotal((int) $item['quantity'], $item['unit_price']),
+                'customization_notes' => $item['customization_notes'] ?? null,
+            ]);
+        }
     }
 }

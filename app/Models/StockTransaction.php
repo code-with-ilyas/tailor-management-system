@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class StockTransaction extends Model
 {
     use HasFactory;
+    use BelongsToTenant;
 
     protected $fillable = [
+        'tenant_id',
         'branch_id', 'inventory_item_id', 'supplier_id', 'type', 'quantity', 'unit_cost', 'total_cost', 'transaction_date', 'notes', 'created_by',
     ];
 

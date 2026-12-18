@@ -19,11 +19,7 @@ class TrackingController extends Controller
         $today = Carbon::today();
 
         $baseQuery = Order::with(['customer', 'items', 'cuttingMaster', 'tailor', 'statusLogs.changer'])
-            ->when($activeBranch, function ($q) use ($activeBranch) {
-                $q->where(function ($sub) use ($activeBranch) {
-                    $sub->where('branch_id', $activeBranch->id)->orWhereNull('branch_id');
-                });
-            });
+            ->when($activeBranch, fn ($q) => $q->where('branch_id', $activeBranch->id));
 
         if ($search !== '') {
             $baseQuery->where(function ($q) use ($search) {
@@ -99,9 +95,9 @@ class TrackingController extends Controller
     public function assignStage(Request $request, Order $order)
     {
         $validated = $request->validate([
-            'status' => 'required|string',
-            'cutting_master_id' => 'nullable|exists:users,id',
-            'tailor_id' => 'nullable|exists:users,id',
+            'status' => 'required|in:' . implode(',', array_keys(Order::getStatuses())),
+            'cutting_master_id' => 'nullable|integer',
+            'tailor_id' => 'nullable|integer',
             'cutting_date' => 'nullable|date',
             'tailor_assigned_date' => 'nullable|date',
             'expected_return_date' => 'nullable|date',
@@ -109,8 +105,16 @@ class TrackingController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        $updates = [
-            'status' => $validated['status'],
+        foreach (['cutting_master_id' => User::ROLE_CUTTING_MASTER, 'tailor_id' => User::ROLE_TAILOR] as $field => $role) {
+            if (!empty($validated[$field])
+                && !User::where('id', $validated[$field])->where('role', $role)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    $field => 'The selected staff member is not available for this role.',
+                ]);
+            }
+        }
+
+        $extra = [
             'cutting_master_id' => $validated['cutting_master_id'] ?? $order->cutting_master_id,
             'tailor_id' => $validated['tailor_id'] ?? $order->tailor_id,
             'cutting_date' => $validated['cutting_date'] ?? $order->cutting_date,
@@ -119,27 +123,11 @@ class TrackingController extends Controller
             'delay_reason' => $validated['delay_reason'] ?? $order->delay_reason,
         ];
 
-        if ($validated['status'] === Order::STATUS_CUTTING && empty($updates['cutting_date'])) {
-            $updates['cutting_date'] = now()->toDateString();
-        }
-        if ($validated['status'] === Order::STATUS_STITCHING && empty($updates['tailor_assigned_date'])) {
-            $updates['tailor_assigned_date'] = now()->toDateString();
-        }
-        if ($validated['status'] === Order::STATUS_READY) {
-            $updates['ready_date'] = now()->toDateString();
-        }
-        if ($validated['status'] === Order::STATUS_DELIVERED) {
-            $updates['delivered_date'] = now()->toDateString();
-        }
-
-        $order->update($updates);
-
-        OrderStatusLog::create([
-            'order_id' => $order->id,
-            'status' => $validated['status'],
-            'notes' => $validated['notes'] ?? 'Stage updated from Main Tracking',
-            'changed_by' => auth()->id(),
-        ]);
+        $order->transitionTo(
+            $validated['status'],
+            $validated['notes'] ?? 'Stage updated from Main Tracking',
+            $extra
+        );
 
         return back()->with('success', "Order {$order->order_number} updated to " . ucfirst(str_replace('_', ' ', $validated['status'])) . '.');
     }

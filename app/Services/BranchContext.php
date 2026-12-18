@@ -20,7 +20,7 @@ class BranchContext
             return;
         }
 
-        if (Branch::count() === 0) {
+        if (Branch::withoutGlobalScopes()->count() === 0) {
             Branch::create([
                 'name' => 'Bespoke Tailor',
                 'slug' => 'main-branch',
@@ -42,7 +42,7 @@ class BranchContext
             ]);
         }
 
-        if (Schema::hasTable('shop_settings') && ShopSetting::count() === 0) {
+        if (Schema::hasTable('shop_settings') && ShopSetting::withoutGlobalScopes()->count() === 0) {
             $defaults = [
                 ['key' => 'hero_badge', 'value' => 'Bespoke Tailoring & Stitching Studio', 'group' => 'hero', 'type' => 'text'],
                 ['key' => 'hero_title', 'value' => 'Tailored to Perfection, Crafted for You', 'group' => 'hero', 'type' => 'text'],
@@ -97,15 +97,22 @@ class BranchContext
 
         static::ensureDefaults();
 
+        $user = auth()->user();
         $branchId = session('active_branch_id');
 
-        if (auth()->check() && auth()->user()->branch_id && !auth()->user()->isAdmin()) {
-            $branchId = auth()->user()->branch_id;
+        if ($user && $user->branch_id && !$user->isAdmin()) {
+            $branchId = $user->branch_id;
         }
 
+        // Branch queries are tenant-scoped by Branch's global scope for
+        // logged-in tenant users, so a foreign branch id simply won't resolve.
         $branch = $branchId
             ? Branch::where('id', $branchId)->where('is_active', true)->first()
             : null;
+
+        if (!$branch && $user && !$user->isMasterAdmin() && $user->branch_id) {
+            $branch = Branch::where('id', $user->branch_id)->where('is_active', true)->first();
+        }
 
         if (!$branch) {
             $branch = Branch::where('is_main', true)->where('is_active', true)->first()

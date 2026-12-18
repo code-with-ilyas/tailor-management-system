@@ -47,16 +47,20 @@ class CustomerController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:customers',
+            'email' => ['nullable', 'email', \Illuminate\Validation\Rule::unique('customers', 'email')->where(fn ($q) => $q->where('tenant_id', auth()->user()->tenant_id))],
             'phone' => 'required|string|max:20',
             'whatsapp_number' => 'nullable|string|max:20',
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => 'nullable|integer',
             'address' => 'nullable|string',
             'city' => 'nullable|string|max:100',
+            'opening_balance' => 'nullable|numeric',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         $customer = Customer::create([
-            'branch_id' => $request->branch_id ?: null,
+            'branch_id' => $request->branch_id ?: \App\Services\BranchContext::active()?->id,
+            'opening_balance' => $request->opening_balance ?? 0,
+            'notes' => $request->notes,
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
@@ -95,7 +99,7 @@ class CustomerController extends Controller
             ]);
         }
 
-        foreach ($customer->orders as $order) {
+        foreach ($customer->orders->where('status', '!=', \App\Models\Order::STATUS_CANCELLED) as $order) {
             $entries->push((object) [
                 'date' => $order->order_date ?? $order->created_at,
                 'type' => 'Order Billed',
@@ -154,16 +158,24 @@ class CustomerController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:customers,email,' . $customer->id,
+            'email' => ['nullable', 'email', \Illuminate\Validation\Rule::unique('customers', 'email')->where(fn ($q) => $q->where('tenant_id', auth()->user()->tenant_id))->ignore($customer->id)],
             'phone' => 'required|string|max:20',
             'whatsapp_number' => 'nullable|string|max:20',
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => 'nullable|integer',
             'address' => 'nullable|string',
             'city' => 'nullable|string|max:100',
+            'opening_balance' => 'nullable|numeric',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
+        if ($request->filled('branch_id') && !\App\Models\Branch::where('id', $request->branch_id)->exists()) {
+            return back()->withErrors(['branch_id' => 'The selected branch is not available.'])->withInput();
+        }
+
         $customer->update([
-            'branch_id' => $request->branch_id ?: null,
+            'branch_id' => $request->branch_id ?: $customer->branch_id,
+            'opening_balance' => $request->opening_balance ?? $customer->opening_balance,
+            'notes' => $request->notes ?? $customer->notes,
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,

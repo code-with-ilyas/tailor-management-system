@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class CashClosing extends Model
 {
     use HasFactory;
+    use BelongsToTenant;
 
     protected $fillable = [
+        'tenant_id',
         'branch_id', 'closing_date', 'opening_cash', 'cash_received', 'cash_expenses', 'expected_closing', 'actual_cash', 'difference', 'notes', 'closed_by',
     ];
 

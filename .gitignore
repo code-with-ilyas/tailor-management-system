@@ -17,3 +17,14 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# Secrets & local data — never commit
+*.key
+*.pem
+*.sql
+*.sqlite
+.env.*
+!.env.example
+/storage/app/backups/
+/public/uploads/
+/public/css/tailor.css

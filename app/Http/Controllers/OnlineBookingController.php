@@ -26,7 +26,7 @@ class OnlineBookingController extends Controller
     public function submitPublic(Request $request)
     {
         $validated = $request->validate([
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('branches', 'id')->where('is_active', true)],
             'customer_name' => 'required|string|max:255',
             'phone' => 'required|string|max:50',
             'whatsapp_number' => 'nullable|string|max:50',

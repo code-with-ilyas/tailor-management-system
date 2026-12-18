@@ -143,6 +143,7 @@
                         </div>
                     </label>
 
+                    @if($stripeEnabled ?? false)
                     <label class="flex items-start gap-3 p-4 border border-gray-200 rounded-xl cursor-pointer hover:border-amber-500 transition">
                         <input type="radio" name="payment_method" value="card" class="mt-1 text-amber-600 focus:ring-amber-500 payment-method-radio">
                         <div>
@@ -150,6 +151,14 @@
                             <span class="text-xs text-gray-500">Pay securely online using credit/debit card</span>
                         </div>
                     </label>
+                    @else
+                    <div class="flex items-start gap-3 p-4 border border-dashed border-gray-200 rounded-xl bg-gray-50">
+                        <div>
+                            <span class="font-bold text-sm text-gray-400 block">Card Payment (Stripe)</span>
+                            <span class="text-xs text-gray-400">Online card payment is not available right now — please choose Cash on Delivery.</span>
+                        </div>
+                    </div>
+                    @endif
                 </div>
             </div>
 

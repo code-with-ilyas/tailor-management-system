@@ -32,7 +32,7 @@ class CartController extends Controller
         $cart = session()->get('cart', []);
         
         if (isset($cart[$design->id])) {
-            $cart[$design->id]['quantity']++;
+            $cart[$design->id]['quantity'] = min($cart[$design->id]['quantity'] + 1, 50);
         } else {
             $cart[$design->id] = [
                 'id' => $design->id,
@@ -54,6 +54,11 @@ class CartController extends Controller
      */
     public function update(Request $request)
     {
+        $request->validate([
+            'design_id' => 'required|integer',
+            'quantity' => 'required|integer|min:1|max:50',
+        ]);
+
         $cart = session()->get('cart', []);
         
         if (isset($cart[$request->design_id])) {
