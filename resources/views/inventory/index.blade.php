@@ -56,15 +56,37 @@
                     </td>
                     <td class="px-5 py-4 text-gray-700">{{ $currency }} {{ number_format($item->cost_price, 0) }}</td>
                     <td class="px-5 py-4">
-                        <form action="{{ route('inventory.adjust', $item) }}" method="POST" class="flex items-center gap-1.5">
+                        <form action="{{ route('inventory.adjust', $item) }}" method="POST" class="flex flex-wrap items-center gap-1.5">
                             @csrf
                             <select name="type" class="px-2 py-1 border border-gray-200 rounded-lg text-xs">
-                                <option value="in">+ Stock In</option>
+                                <option value="in">+ Stock In (Purchase)</option>
                                 <option value="out">- Stock Out</option>
                             </select>
                             <input type="number" name="quantity" step="0.01" min="0.01" placeholder="Qty" required class="w-20 px-2 py-1 border border-gray-200 rounded-lg text-xs">
+                            <input type="number" name="unit_cost" step="0.01" min="0" placeholder="Unit cost" class="w-24 px-2 py-1 border border-gray-200 rounded-lg text-xs">
+                            <select name="supplier_id" class="px-2 py-1 border border-gray-200 rounded-lg text-xs">
+                                <option value="">Supplier…</option>
+                                @foreach($suppliers as $sup)<option value="{{ $sup->id }}" {{ $item->supplier_id === $sup->id ? 'selected' : '' }}>{{ $sup->name }}</option>@endforeach
+                            </select>
                             <button type="submit" class="px-3 py-1 bg-[#141418] text-amber-400 rounded-lg text-xs font-semibold">Apply</button>
                         </form>
+                        <details class="mt-2">
+                            <summary class="text-[11px] font-semibold text-amber-700 cursor-pointer">Edit item</summary>
+                            <form action="{{ route('inventory.items.update', $item) }}" method="POST" class="mt-2 grid grid-cols-2 gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                                @csrf @method('PUT')
+                                <input type="text" name="name" value="{{ $item->name }}" required class="px-2 py-1.5 border rounded-lg text-xs">
+                                <input type="text" name="category" value="{{ $item->category }}" required class="px-2 py-1.5 border rounded-lg text-xs">
+                                <input type="text" name="unit" value="{{ $item->unit }}" required class="px-2 py-1.5 border rounded-lg text-xs">
+                                <input type="number" name="min_stock_alert" step="0.01" min="0" value="{{ $item->min_stock_alert }}" required class="px-2 py-1.5 border rounded-lg text-xs">
+                                <input type="number" name="cost_price" step="0.01" min="0" value="{{ $item->cost_price }}" required class="px-2 py-1.5 border rounded-lg text-xs">
+                                <input type="number" name="sale_price" step="0.01" min="0" value="{{ $item->sale_price }}" class="px-2 py-1.5 border rounded-lg text-xs">
+                                <button class="col-span-2 px-3 py-1.5 bg-[#141418] text-amber-400 rounded-lg text-xs font-semibold">Save Item</button>
+                            </form>
+                            <form action="{{ route('inventory.items.destroy', $item) }}" method="POST" class="mt-2" onsubmit="return confirm('Delete this item?')">
+                                @csrf @method('DELETE')
+                                <button class="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-xs font-semibold">Delete Item</button>
+                            </form>
+                        </details>
                     </td>
                 </tr>
                 @empty

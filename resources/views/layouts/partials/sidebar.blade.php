@@ -55,6 +55,9 @@
                     <i class="fas fa-palette w-5 text-center"></i>
                     <span class="sidebar-text text-sm">Home Page Settings</span>
                 </a>
+                <a href="{{ route('admin.plans.index') }}" class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm {{ request()->routeIs('admin.plans.*') ? 'bg-amber-500/15 text-amber-400' : 'text-gray-300 hover:bg-white/5' }}">
+                    <i class="fas fa-layer-group w-5 text-center"></i><span class="sidebar-text">SaaS Plans</span>
+                </a>
             </div>
         @else
             <!-- Shop Staff & Tailor Navigation -->
@@ -174,6 +177,11 @@
                     <i class="fas fa-chart-pie w-5 text-center"></i>
                     <span class="sidebar-text text-sm">Reports</span>
                 </a>
+                @if(auth()->user()?->isAdmin() || auth()->user()?->isMasterAdmin())
+                <a href="{{ route('activity.index') }}" class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm {{ request()->routeIs('activity.*') ? 'bg-amber-500/15 text-amber-400' : 'text-gray-300 hover:bg-white/5' }}">
+                    <i class="fas fa-history w-5 text-center"></i><span class="sidebar-text">Activity Log</span>
+                </a>
+                @endif
                 @endif
             </div>
 

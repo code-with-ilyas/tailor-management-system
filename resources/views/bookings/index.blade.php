@@ -46,7 +46,7 @@
                     </td>
                     <td class="px-5 py-4 text-gray-600">{{ $booking->preferred_delivery_date?->format('d M Y') ?? '-' }}</td>
                     <td class="px-5 py-4">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $booking->status === 'converted' ? 'bg-emerald-100 text-emerald-700' : ($booking->status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800') }}">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $booking->status === 'converted' ? 'bg-emerald-100 text-emerald-700' : (in_array($booking->status, ['cancelled','rejected']) ? 'bg-red-100 text-red-700' : ($booking->status === 'confirmed' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-800')) }}">
                             {{ ucfirst($booking->status) }}
                         </span>
                     </td>
@@ -55,14 +55,40 @@
                             <a href="{{ route('orders.show', $booking->convertedOrder) }}" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold">
                                 View {{ $booking->convertedOrder->order_number }}
                             </a>
-                        @elseif($booking->status === 'pending')
-                            <form action="{{ route('bookings.approve', $booking) }}" method="POST" class="inline">
+                        @elseif(in_array($booking->status, ['pending','confirmed']))
+                            @php $matched = \App\Http\Controllers\OnlineBookingController::matchDesign($booking); @endphp
+                            <details class="inline-block text-left">
+                                <summary class="px-3 py-1.5 rounded-lg bg-[#141418] text-amber-400 text-xs font-semibold hover:bg-gray-900 cursor-pointer list-none">Convert to Order</summary>
+                                <form action="{{ route('bookings.approve', $booking) }}" method="POST" class="mt-2 p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2 w-64">
+                                    @csrf
+                                    <label class="block text-[11px] font-semibold text-gray-500">Design (price source)</label>
+                                    <select name="design_id" class="w-full rounded-lg border-gray-300 text-xs">
+                                        @foreach($designs as $d)
+                                            <option value="{{ $d->id }}" {{ $matched && $matched->id === $d->id ? 'selected' : '' }}>{{ $d->name }} — Rs. {{ number_format($d->price, 0) }}</option>
+                                        @endforeach
+                                    </select>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-gray-500">Qty</label>
+                                            <input type="number" name="quantity" value="1" min="1" class="w-full rounded-lg border-gray-300 text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-gray-500">Price override</label>
+                                            <input type="number" name="unit_price" step="0.01" placeholder="{{ $matched ? number_format($matched->price, 2, '.', '') : '' }}" class="w-full rounded-lg border-gray-300 text-xs">
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="w-full px-3 py-1.5 rounded-lg bg-[#141418] text-amber-400 text-xs font-semibold">Create Order</button>
+                                </form>
+                            </details>
+                            @if($booking->status === 'pending')
+                            <form action="{{ route('bookings.confirm', $booking) }}" method="POST" class="inline">
                                 @csrf
-                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#141418] text-amber-400 text-xs font-semibold hover:bg-gray-900">Approve &amp; Convert</button>
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100">Confirm</button>
                             </form>
+                            @endif
                             <form action="{{ route('bookings.reject', $booking) }}" method="POST" class="inline">
                                 @csrf
-                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100">Reject</button>
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100">Cancel</button>
                             </form>
                         @endif
                     </td>
@@ -86,6 +112,8 @@
                     <th class="px-5 py-3">Recipient</th>
                     <th class="px-5 py-3">Event</th>
                     <th class="px-5 py-3">Message</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Action</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
@@ -96,9 +124,16 @@
                     <td class="px-5 py-3 text-xs text-gray-700">{{ $log->recipient }}</td>
                     <td class="px-5 py-3 text-xs">{{ ucfirst(str_replace('_', ' ', $log->event_type)) }}</td>
                     <td class="px-5 py-3 text-xs text-gray-600">{{ $log->message }}</td>
+                    <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $log->status === 'sent' ? 'bg-emerald-100 text-emerald-700' : ($log->status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800') }}">{{ $log->status }}</span></td>
+                    <td class="px-5 py-3 text-right space-x-1">
+                        @if($log->action_url && $log->status === 'queued')
+                            <a href="{{ $log->action_url }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold"><i class="fab fa-whatsapp mr-1"></i>Open WhatsApp</a>
+                            <form action="{{ route('notifications.mark-sent', $log) }}" method="POST" class="inline">@csrf<button class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-[11px] font-semibold">Mark Sent</button></form>
+                        @endif
+                    </td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="px-5 py-8 text-center text-gray-500">No notification logs yet.</td></tr>
+                <tr><td colspan="7" class="px-5 py-8 text-center text-gray-500">No notification logs yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

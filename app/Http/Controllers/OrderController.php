@@ -69,11 +69,17 @@ class OrderController extends Controller
     {
         $customers = Customer::where('is_active', true)->get();
         $designs = Design::where('is_active', true)->get();
-        return view('orders.create', compact('customers', 'designs'));
+        $inventoryItems = \App\Models\InventoryItem::orderBy('name')->get();
+        return view('orders.create', compact('customers', 'designs', 'inventoryItems'));
     }
 
     public function store(Request $request)
     {
+        $tenant = \App\Models\Tenant::find(auth()->user()?->tenant_id);
+        if ($tenant && !$tenant->canCreateOrder()) {
+            return back()->withInput()->with('error', 'Monthly order limit reached for your plan. Please upgrade to create more orders.');
+        }
+
         $validated = $this->validateOrder($request);
         $totals = $this->computeTotals($validated, $request);
 
@@ -135,13 +141,19 @@ class OrderController extends Controller
             return $order;
         });
 
+        \App\Models\ActivityLog::record('create', 'orders', "Order {$order->order_number} created (Rs. {$order->total_amount}).");
+
         return redirect()->route('orders.show', $order)
             ->with('success', 'Order created successfully! Order #: ' . $order->order_number);
     }
 
     public function show(Order $order)
     {
-        $order->load(['customer', 'measurement', 'items.design', 'payments', 'statusLogs.changer']);
+        $order->load(['customer', 'measurement', 'items.design', 'items.inventoryItem', 'payments', 'statusLogs.changer']);
+        $order->whatsappReadyUrl = \App\Services\NotificationService::whatsappLink(
+            $order->customer?->whatsapp_number ?: $order->customer?->phone,
+            "Assalam-o-Alaikum {$order->customer?->name}, your order {$order->order_number} is READY for pickup. Remaining amount: Rs. " . number_format((float) $order->remaining_amount, 0) . '. Thank you!'
+        );
         return view('orders.show', compact('order'));
     }
 
@@ -154,7 +166,9 @@ class OrderController extends Controller
 
         $customers = Customer::where('is_active', true)->get();
         $designs = Design::where('is_active', true)->get();
-        return view('orders.edit', compact('order', 'customers', 'designs'));
+        $inventoryItems = \App\Models\InventoryItem::orderBy('name')->get();
+        $order->load('items');
+        return view('orders.edit', compact('order', 'customers', 'designs', 'inventoryItems'));
     }
 
     public function update(Request $request, Order $order)
@@ -189,9 +203,15 @@ class OrderController extends Controller
 
             $this->syncItems($order, $validated['items'], replace: true);
 
+            // If fabric was already issued, re-issue against the new items
+            // (blocks the whole update if stock is now insufficient).
+            \App\Services\StockService::resyncForOrder($order->refresh());
+
             // Paid/remaining always re-derive from Payment rows.
             $order->syncPaymentTotals();
         });
+
+        \App\Models\ActivityLog::record('update', 'orders', "Order {$order->order_number} updated.");
 
         return redirect()->route('orders.show', $order)
             ->with('success', 'Order updated successfully!');
@@ -236,6 +256,8 @@ class OrderController extends Controller
             'items.*.quantity' => 'required|integer|min:1|max:1000',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.customization_notes' => 'nullable|string|max:500',
+            'items.*.inventory_item_id' => 'nullable|integer',
+            'items.*.fabric_quantity' => 'nullable|numeric|min:0|max:10000',
             'discount' => 'nullable|numeric|min:0',
             'tax' => 'nullable|numeric|min:0',
             'urgent_charges' => 'nullable|numeric|min:0',
@@ -254,6 +276,12 @@ class OrderController extends Controller
         $designIds = collect($validated['items'])->pluck('design_id')->unique();
         if (Design::whereIn('id', $designIds)->count() !== $designIds->count()) {
             throw ValidationException::withMessages(['items' => 'One or more selected designs are not available.']);
+        }
+
+        $inventoryIds = collect($validated['items'])->pluck('inventory_item_id')->filter()->unique();
+        if ($inventoryIds->isNotEmpty()
+            && \App\Models\InventoryItem::whereIn('id', $inventoryIds)->count() !== $inventoryIds->count()) {
+            throw ValidationException::withMessages(['items' => 'One or more selected fabric items are not available.']);
         }
 
         if (!empty($validated['measurement_id'])) {
@@ -323,6 +351,8 @@ class OrderController extends Controller
                 'unit_price' => Money::fromPaisa(Money::toPaisa($item['unit_price'])),
                 'total' => Money::lineTotal((int) $item['quantity'], $item['unit_price']),
                 'customization_notes' => $item['customization_notes'] ?? null,
+                'inventory_item_id' => $item['inventory_item_id'] ?? null,
+                'fabric_quantity' => $item['fabric_quantity'] ?? null,
             ]);
         }
     }

@@ -104,6 +104,21 @@
         </a>
     </div>
 
+    @if(($lowStockCount ?? 0) > 0)
+    <a href="{{ route('inventory.index', ['low_stock' => 1]) }}" class="block bg-red-50 border border-red-200 rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-exclamation-triangle text-red-500 text-xl"></i>
+                <div>
+                    <div class="font-bold text-red-700">{{ $lowStockCount }} item(s) low on stock</div>
+                    <div class="text-xs text-red-500">{{ $lowStockItems->map(fn($i) => $i->name . ' (' . $i->quantity . ' ' . $i->unit . ')')->implode(', ') }}</div>
+                </div>
+            </div>
+            <span class="text-xs font-semibold text-red-600">View Inventory <i class="fas fa-arrow-right ml-1"></i></span>
+        </div>
+    </a>
+    @endif
+
     <!-- Sales Charts -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
@@ -228,7 +243,6 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
     new Chart(document.getElementById('dailySalesChart'), {
         type: 'bar',

@@ -14,7 +14,7 @@ class StockTransaction extends Model
 
     protected $fillable = [
         'tenant_id',
-        'branch_id', 'inventory_item_id', 'supplier_id', 'type', 'quantity', 'unit_cost', 'total_cost', 'transaction_date', 'notes', 'created_by',
+        'branch_id', 'inventory_item_id', 'supplier_id', 'type', 'quantity', 'unit_cost', 'total_cost', 'transaction_date', 'notes', 'created_by', 'order_id', 'order_item_id',
     ];
 
     protected $casts = [

@@ -155,6 +155,19 @@
                                     <i class="fas fa-trash-alt"></i>
                                 </button>
                             </div>
+                            <div class="col-span-7">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Fabric / Material (optional — stock cuts at Cutting stage)</label>
+                                <select name="items[0][inventory_item_id]" class="w-full border rounded-lg px-3 py-2 text-sm">
+                                    <option value="">No fabric deduction</option>
+                                    @foreach($inventoryItems ?? [] as $inv)
+                                        <option value="{{ $inv->id }}">{{ $inv->name }} ({{ $inv->quantity }} {{ $inv->unit }} available)</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-span-5">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Fabric Qty per Suit</label>
+                                <input type="number" name="items[0][fabric_quantity]" step="0.01" min="0" placeholder="e.g. 2.5" class="w-full border rounded-lg px-3 py-2 text-sm">
+                            </div>
                         </div>
                     </div>
                     
@@ -290,7 +303,20 @@
                 <label class="block text-sm font-medium text-gray-700 mb-1">Unit Price</label>
                 <input type="number" name="items[${itemIndex}][unit_price]" step="0.01" class="item-price w-full border rounded-lg px-3 py-2 bg-gray-50" readonly>
             </div>
-            <div class="col-span-1">
+            <div class="col-span-7">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Fabric / Material (optional)</label>
+                                <select name="items[${itemIndex}][inventory_item_id]" class="w-full border rounded-lg px-3 py-2 text-sm">
+                                    <option value="">No fabric deduction</option>
+                                    @foreach($inventoryItems ?? [] as $inv)
+                                        <option value="{{ $inv->id }}">{{ $inv->name }} ({{ $inv->quantity }} {{ $inv->unit }} available)</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-span-5">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Fabric Qty per Suit</label>
+                                <input type="number" name="items[${itemIndex}][fabric_quantity]" step="0.01" min="0" placeholder="e.g. 2.5" class="w-full border rounded-lg px-3 py-2 text-sm">
+                            </div>
+                            <div class="col-span-1">
                 <button type="button" class="remove-item text-red-600 hover:text-red-800">
                     <i class="fas fa-trash-alt"></i>
                 </button>

@@ -55,6 +55,12 @@ class BranchController extends Controller
             ?? \App\Services\TenantContext::active()?->id
             ?? \App\Models\Tenant::orderBy('id')->value('id');
 
+        // Plan branch limit enforcement.
+        $tenant = $validated['tenant_id'] ? \App\Models\Tenant::find($validated['tenant_id']) : null;
+        if ($tenant && !$tenant->canAddBranch()) {
+            return back()->withInput()->with('error', "Branch limit reached for {$tenant->name} ({$tenant->plan?->name} plan). Please upgrade the plan to add more branches.");
+        }
+
         if ($validated['is_main']) {
             Branch::withoutGlobalScopes()
                 ->where('tenant_id', $validated['tenant_id'])

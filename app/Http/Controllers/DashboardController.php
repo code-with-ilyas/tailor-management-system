@@ -105,6 +105,16 @@ class DashboardController extends Controller
         $recentOrders = Order::with('customer')->where($branchScope)->latest()->take(5)->get();
         $recentPayments = Payment::with(['order', 'customer'])->where($branchScope)->latest()->take(5)->get();
 
+        // Low-stock alert
+        $lowStockItems = Schema::hasTable('inventory_items')
+            ? \App\Models\InventoryItem::where($branchScope)
+                ->whereColumn('quantity', '<=', 'min_stock_alert')
+                ->orderBy('quantity')->take(5)->get()
+            : collect();
+        $lowStockCount = Schema::hasTable('inventory_items')
+            ? \App\Models\InventoryItem::where($branchScope)->whereColumn('quantity', '<=', 'min_stock_alert')->count()
+            : 0;
+
         return view('dashboard', compact(
             'activeBranch',
             'totalTodayOrders',
@@ -127,7 +137,9 @@ class DashboardController extends Controller
             'tailorWorkload',
             'lateAlerts',
             'recentOrders',
-            'recentPayments'
+            'recentPayments',
+            'lowStockItems',
+            'lowStockCount'
         ));
     }
 }

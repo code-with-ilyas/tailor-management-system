@@ -2,8 +2,8 @@
 <html>
 <head>
     <meta charset="utf-8">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <title>A4 Half-Page Tailor Slip - {{ $measurement->customer->name ?? 'Customer' }}</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         @page { size: A4 portrait; margin: 8mm; }
         * { margin: 0; padding: 0; box-sizing: border-box; }

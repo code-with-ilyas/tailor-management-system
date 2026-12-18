@@ -24,6 +24,7 @@ class Tenant extends Model
         'subscription_ends_at',
         'grace_days',
         'features',
+        'plan_id',
     ];
 
     protected $casts = [
@@ -51,6 +52,16 @@ class Tenant extends Model
     public function branches()
     {
         return $this->hasMany(Branch::class);
+    }
+
+    public function plan()
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
     }
 
     public function users()
@@ -93,21 +104,71 @@ class Tenant extends Model
         return !$this->isSuspended() && !$this->isSubscriptionExpired();
     }
 
-    public function canAddBranch(): bool
+    /** Effective branch cap: plan limit wins, then shop_mode, then legacy column. */
+    public function effectiveBranchLimit(): ?int
     {
         if ($this->shop_mode === 'single') {
-            return $this->branches()->count() < 1;
+            return 1;
         }
 
-        if ($this->branch_limit === null) {
+        if ($this->plan_id) {
+            $plan = $this->relationLoaded('plan') ? $this->plan : $this->plan()->first();
+            if ($plan) {
+                return $plan->branch_limit;
+            }
+        }
+
+        return $this->branch_limit;
+    }
+
+    public function canAddBranch(): bool
+    {
+        $limit = $this->effectiveBranchLimit();
+        if ($limit === null) {
             return true;
         }
 
-        return $this->branches()->count() < $this->branch_limit;
+        return $this->branches()->count() < $limit;
+    }
+
+    public function canAddUser(): bool
+    {
+        $limit = $this->plan?->user_limit;
+        if ($limit === null) {
+            return true;
+        }
+
+        return $this->users()->count() < $limit;
+    }
+
+    public function ordersThisMonth(): int
+    {
+        return Order::withoutGlobalScopes()
+            ->where('tenant_id', $this->id)
+            ->whereYear('order_date', now()->year)
+            ->whereMonth('order_date', now()->month)
+            ->count();
+    }
+
+    public function canCreateOrder(): bool
+    {
+        $limit = $this->plan?->monthly_order_limit;
+        if ($limit === null) {
+            return true;
+        }
+
+        return $this->ordersThisMonth() < $limit;
     }
 
     public function hasFeature(string $feature): bool
     {
+        if ($this->plan_id) {
+            $plan = $this->relationLoaded('plan') ? $this->plan : $this->plan()->first();
+            if ($plan) {
+                return $plan->hasFeature($feature);
+            }
+        }
+
         $features = $this->features ?? [];
         if (empty($features)) {
             return true;

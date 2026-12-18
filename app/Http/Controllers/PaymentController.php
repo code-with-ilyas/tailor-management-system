@@ -80,6 +80,9 @@ class PaymentController extends Controller
             ? ' Advance credit held: Rs. ' . number_format((float) $order->advance_amount, 2) . '.'
             : '';
 
+        \App\Services\NotificationService::paymentReceived($payment->fresh());
+        \App\Models\ActivityLog::record('payment', 'payments', "Payment Rs. {$payment->amount} recorded for order {$order->order_number}.");
+
         return redirect()->route('orders.show', $order)
             ->with('success', 'Payment of Rs. ' . number_format((float) $payment->amount, 2) . ' recorded successfully!' . $advanceNote);
     }
@@ -117,6 +120,8 @@ class PaymentController extends Controller
             $payment->order->syncPaymentTotals();
         });
 
+        \App\Models\ActivityLog::record('update', 'payments', "Payment #{$payment->id} updated to Rs. {$payment->amount}.");
+
         return redirect()->route('payments.show', $payment)
             ->with('success', 'Payment updated successfully!');
     }
@@ -129,6 +134,8 @@ class PaymentController extends Controller
             $payment->delete();
             $order->syncPaymentTotals();
         });
+
+        \App\Models\ActivityLog::record('delete', 'payments', "Payment Rs. {$payment->amount} deleted from order {$order->order_number}.");
 
         return redirect()->route('orders.show', $order)
             ->with('success', 'Payment deleted successfully!');

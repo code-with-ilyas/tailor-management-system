@@ -22,13 +22,26 @@ class OrderItem extends Model
         'unit_price',
         'total',
         'customization_notes',
+        'inventory_item_id',
+        'fabric_quantity',
     ];
 
     protected $casts = [
         'quantity' => 'integer',
         'unit_price' => 'decimal:2',
         'total' => 'decimal:2',
+        'fabric_quantity' => 'decimal:2',
     ];
+
+    /** Total stock this line consumes (per-unit fabric qty × suits). */
+    public function stockRequired(): float
+    {
+        if (!$this->inventory_item_id || !$this->fabric_quantity) {
+            return 0.0;
+        }
+
+        return round((float) $this->fabric_quantity * (int) $this->quantity, 2);
+    }
 
     // Relationships
     public function order()
@@ -39,6 +52,11 @@ class OrderItem extends Model
     public function design()
     {
         return $this->belongsTo(Design::class);
+    }
+
+    public function inventoryItem()
+    {
+        return $this->belongsTo(InventoryItem::class);
     }
 
     // Get formatted unit price

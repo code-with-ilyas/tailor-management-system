@@ -96,19 +96,35 @@ class EcommerceController extends Controller
     }
 
     /**
-     * Track Order
+     * Track Order — requires order number + matching phone.
+     * Wrong combinations get one generic message (no enumeration).
      */
     public function trackOrder(Request $request)
     {
-        if ($request->order_number) {
-            $order = Order::where('order_number', $request->order_number)
+        if ($request->isMethod('post')) {
+            $validated = $request->validate([
+                'order_number' => 'required|string|max:30',
+                'phone' => 'required|string|max:50',
+            ]);
+
+            $order = Order::withoutGlobalScopes()
+                ->with(['customer', 'items', 'statusLogs'])
+                ->where('order_number', trim($validated['order_number']))
                 ->first();
 
-            if ($order) {
-                return view('ecommerce.track-order', compact('order'));
-            } else {
-                return back()->with('error', 'Order not found!');
+            $given = \App\Services\NotificationService::normalizePhone($validated['phone']);
+            $matches = $order && $given && collect([
+                $order->customer?->phone,
+                $order->customer?->whatsapp_number,
+                $order->guest_phone,
+            ])->map(fn ($p) => \App\Services\NotificationService::normalizePhone($p))
+              ->filter()->contains($given);
+
+            if (!$matches) {
+                return back()->withInput()->with('error', 'Order not found. Please check your order number and phone number and try again.');
             }
+
+            return view('ecommerce.track-order', compact('order'));
         }
 
         return view('ecommerce.track-order');

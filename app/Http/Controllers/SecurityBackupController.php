@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Services\BackupService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 
@@ -17,19 +18,7 @@ class SecurityBackupController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $backupDir = storage_path('app/backups');
-        $backups = [];
-        if (is_dir($backupDir)) {
-            $files = glob($backupDir . DIRECTORY_SEPARATOR . 'backup-*.json') ?: [];
-            rsort($files);
-            foreach (array_slice($files, 0, 10) as $file) {
-                $backups[] = (object) [
-                    'name' => basename($file),
-                    'size_kb' => round(filesize($file) / 1024, 1),
-                    'modified' => date('d M Y, h:i A', filemtime($file)),
-                ];
-            }
-        }
+        $backups = BackupService::list();
 
         return view('admin.security', compact('logs', 'backups'));
     }
@@ -39,17 +28,47 @@ class SecurityBackupController extends Controller
         Artisan::call('db:backup');
         ActivityLog::record('backup', 'security', 'Manual database snapshot backup created.');
 
-        return back()->with('success', 'Full database snapshot backup created in storage/app/backups!');
+        return back()->with('success', 'Backup created (newest 7 kept, password hashes excluded).');
     }
 
     public function downloadBackup(string $filename)
     {
         $safe = basename($filename);
-        $path = storage_path('app/backups/' . $safe);
-        abort_unless(file_exists($path), 404);
+        $path = BackupService::pathFor($safe);
+        abort_unless($path, 404);
 
         ActivityLog::record('download_backup', 'security', "Downloaded backup file: {$safe}");
 
         return response()->download($path);
+    }
+
+    public function restoreBackup(Request $request, string $filename)
+    {
+        $request->validate([
+            'confirm_restore' => 'accepted',
+        ], [
+            'confirm_restore.accepted' => 'Please tick the confirmation box to restore. Restore replaces all current data.',
+        ]);
+
+        try {
+            $counts = BackupService::restore(basename($filename));
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Restore failed: ' . $e->getMessage());
+        }
+
+        ActivityLog::record('restore', 'security', "Restored backup {$filename} (" . array_sum($counts) . ' rows).');
+
+        return back()->with('success', "Backup {$filename} restored. Admin passwords now come from .env; other users must reset their password.");
+    }
+
+    /** Business-data export with zero credential material. */
+    public function downloadSafeExport()
+    {
+        $export = BackupService::safeExport();
+        ActivityLog::record('export', 'security', 'Safe business export downloaded.');
+
+        return response()->streamDownload(function () use ($export) {
+            echo json_encode($export, JSON_PRETTY_PRINT);
+        }, 'safe-export-' . now()->format('Y-m-d_His') . '.json', ['Content-Type' => 'application/json']);
     }
 }
