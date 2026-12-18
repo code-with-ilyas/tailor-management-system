@@ -29,7 +29,22 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(RouteServiceProvider::HOME);
+        // Get the authenticated user
+        $user = Auth::user();
+
+        // Redirect based on role
+        if ($user->isMasterAdmin()) {
+            $user->update(['last_login_at' => now()]);
+            return redirect()->intended(route('admin.dashboard'));
+        }
+
+        if (!$user->isCustomer()) {
+            $user->update(['last_login_at' => now()]);
+            return redirect()->intended(route('dashboard'));
+        }
+
+        // Customers go to home page
+        return redirect()->intended(route('home'));
     }
 
     /**
@@ -43,6 +58,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('home'); // This will go to /home page
+    }
+
+    public function authenticated(Request $request, $user)
+    {
+        $user->update(['last_login_at' => now()]);
     }
 }

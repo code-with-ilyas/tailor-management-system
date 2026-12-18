@@ -26,15 +26,44 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $data = $request->safe()->except(['profile_image']);
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $uploadDir = public_path('uploads/profiles');
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
         }
 
-        $request->user()->save();
+        if ($request->boolean('remove_image') && $user->profile_image) {
+            $oldPath = $uploadDir . DIRECTORY_SEPARATOR . $user->profile_image;
+            if (file_exists($oldPath)) {
+                @unlink($oldPath);
+            }
+            $data['profile_image'] = null;
+        }
 
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        if ($request->hasFile('profile_image')) {
+            if ($user->profile_image) {
+                $oldPath = $uploadDir . DIRECTORY_SEPARATOR . $user->profile_image;
+                if (file_exists($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
+            $file = $request->file('profile_image');
+            $filename = 'profile_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move($uploadDir, $filename);
+            $data['profile_image'] = $filename;
+        }
+
+        $user->fill($data);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
+
+        return Redirect::route('profile.edit')->with('status', 'Profile & photo updated successfully!');
     }
 
     /**

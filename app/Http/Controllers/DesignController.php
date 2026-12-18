@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Design;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class DesignController extends Controller
+{
+    /**
+     * Display a listing of designs.
+     */
+    public function index()
+    {
+        $designs = Design::latest()->paginate(10);
+        return view('designs.index', compact('designs'));
+    }
+
+    /**
+     * Show the form for creating a new design.
+     */
+    public function create()
+    {
+        return view('designs.create');
+    }
+
+    /**
+     * Store a newly created design in storage.
+     */
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'category' => 'required|string',
+            'gender' => 'required|string',
+            'price' => 'required|numeric|min:0',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        $data = [
+            'name' => $request->name,
+            'slug' => Str::slug($request->name),
+            'description' => $request->description,
+            'category' => $request->category,
+            'gender' => $request->gender,
+            'price' => $request->price,
+            'is_active' => $request->has('is_active'),
+            'display_order' => $request->display_order ?? 0,
+        ];
+
+        if ($request->hasFile('image')) {
+            $image = $request->file('image');
+            $filename = time() . '_' . $image->getClientOriginalName();
+            $image->move(public_path('uploads/designs'), $filename);
+            $data['image'] = $filename;
+        }
+
+        Design::create($data);
+
+        return redirect()->route('designs.index')
+            ->with('success', 'Design created successfully!');
+    }
+
+    /**
+     * Display the specified design.
+     */
+    public function show(Design $design)
+    {
+        return view('designs.show', compact('design'));
+    }
+
+    /**
+     * Show the form for editing the specified design.
+     */
+    public function edit(Design $design)
+    {
+        return view('designs.edit', compact('design'));
+    }
+
+    /**
+     * Update the specified design in storage.
+     */
+    public function update(Request $request, Design $design)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'category' => 'required|string',
+            'gender' => 'required|string',
+            'price' => 'required|numeric|min:0',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        $data = [
+            'name' => $request->name,
+            'slug' => Str::slug($request->name),
+            'description' => $request->description,
+            'category' => $request->category,
+            'gender' => $request->gender,
+            'price' => $request->price,
+            'is_active' => $request->has('is_active'),
+            'display_order' => $request->display_order ?? 0,
+        ];
+
+        if ($request->hasFile('image')) {
+            // Delete old image
+            if ($design->image && file_exists(public_path('uploads/designs/' . $design->image))) {
+                unlink(public_path('uploads/designs/' . $design->image));
+            }
+            
+            $image = $request->file('image');
+            $filename = time() . '_' . $image->getClientOriginalName();
+            $image->move(public_path('uploads/designs'), $filename);
+            $data['image'] = $filename;
+        }
+
+        $design->update($data);
+
+        return redirect()->route('designs.index')
+            ->with('success', 'Design updated successfully!');
+    }
+
+    /**
+     * Remove the specified design from storage.
+     */
+    public function destroy(Design $design)
+    {
+        if ($design->orderItems()->count() > 0) {
+            return redirect()->route('designs.index')
+                ->with('error', 'Cannot delete design with existing orders!');
+        }
+
+        if ($design->image && file_exists(public_path('uploads/designs/' . $design->image))) {
+            unlink(public_path('uploads/designs/' . $design->image));
+        }
+
+        $design->delete();
+
+        return redirect()->route('designs.index')
+            ->with('success', 'Design deleted successfully!');
+    }
+}

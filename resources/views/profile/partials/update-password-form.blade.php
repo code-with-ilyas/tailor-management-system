@@ -1,56 +1,87 @@
 <section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
+    <header class="mb-6 pb-4 border-b border-gray-100">
+        <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <i class="fas fa-key text-amber-600"></i>
             {{ __('Update Password') }}
         </h2>
-
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
+        <p class="mt-1 text-sm text-gray-500">
+            {{ __('Use a strong password to keep your account secure.') }}
         </p>
     </header>
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6 flex flex-col items-center w-full max-w-md">
+    <form method="post" action="{{ route('password.update') }}" class="space-y-4">
         @csrf
         @method('put')
 
-        <div class="form-basic w-full">
-            <div class="form-group mb-25">
-                <label for="current-password">Current Password</label>
-                <input id="current-password" class="form-control form-control-lg w-full" type="password" name="current_password" autocomplete="current-password">
-                @error('current_password')
-                <span class="text-danger mt-2">{{ $message }}</span>
-                @enderror
+        <div>
+            <label for="current_password" class="block font-semibold text-xs uppercase tracking-wider text-gray-600 mb-1.5">
+                {{ __('Current Password') }}
+            </label>
+            <div class="relative">
+                <input id="current_password" name="current_password" type="password"
+                    class="w-full px-4 py-2.5 border border-gray-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl text-sm pr-11" />
+                <button type="button" onclick="togglePassword('current_password', this)"
+                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 hover:text-amber-600">
+                    <i class="fas fa-eye-slash text-sm"></i>
+                </button>
             </div>
-
-            <div class="form-group mb-25">
-                <label for="new-password">New Password</label>
-                <input id="new-password" class="form-control form-control-lg w-full" type="password" name="password" autocomplete="new-password">
-                @error('password')
-                <span class="text-danger mt-2">{{ $message }}</span>
-                @enderror
-            </div>
-
-            <div class="form-group mb-25">
-                <label for="confirm-password">Confirm Password</label>
-                <input id="confirm-password" class="form-control form-control-lg w-full" type="password" name="password_confirmation" autocomplete="new-password">
-                @error('password_confirmation')
-                <span class="text-danger mt-2">{{ $message }}</span>
-                @enderror
-            </div>
+            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-1" />
         </div>
 
-        <div class="form-group mb-0 w-full">
-            <button type="submit" class="btn btn-lg btn-primary btn-submit w-full">Save</button>
+        <div>
+            <label for="update_password" class="block font-semibold text-xs uppercase tracking-wider text-gray-600 mb-1.5">
+                {{ __('New Password') }}
+            </label>
+            <div class="relative">
+                <input id="update_password" name="password" type="password"
+                    class="w-full px-4 py-2.5 border border-gray-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl text-sm pr-11" />
+                <button type="button" onclick="togglePassword('update_password', this)"
+                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 hover:text-amber-600">
+                    <i class="fas fa-eye-slash text-sm"></i>
+                </button>
+            </div>
+            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-1" />
+        </div>
 
-            @if (session('status') === 'profile-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600 dark:text-gray-400 mt-2 text-center"
-                >{{ __('Saved.') }}</p>
+        <div>
+            <label for="password_confirmation" class="block font-semibold text-xs uppercase tracking-wider text-gray-600 mb-1.5">
+                {{ __('Confirm Password') }}
+            </label>
+            <div class="relative">
+                <input id="password_confirmation" name="password_confirmation" type="password"
+                    class="w-full px-4 py-2.5 border border-gray-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl text-sm pr-11" />
+                <button type="button" onclick="togglePassword('password_confirmation', this)"
+                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 hover:text-amber-600">
+                    <i class="fas fa-eye-slash text-sm"></i>
+                </button>
+            </div>
+            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-1" />
+        </div>
+
+        <div class="flex items-center justify-between pt-4 border-t border-gray-100">
+            @if (session('status') === 'password-updated')
+                <p class="text-xs font-semibold text-emerald-600"><i class="fas fa-check-circle mr-1"></i> Password updated.</p>
+            @else
+                <span></span>
             @endif
+            <button type="submit" class="px-6 py-2.5 bg-[#141418] text-amber-400 text-sm font-bold rounded-xl hover:bg-gray-900 transition shadow-sm">
+                <i class="fas fa-shield-alt mr-1.5"></i> {{ __('Update Password') }}
+            </button>
         </div>
     </form>
 </section>
+
+<script>
+    function togglePassword(id, btn) {
+        const input = document.getElementById(id);
+        const icon = btn.querySelector('i');
+        if (!input || !icon) return;
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        } else {
+            input.type = 'password';
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        }
+    }
+</script>

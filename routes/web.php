@@ -6,59 +6,188 @@ use App\Http\Controllers\AboutUsController;
 use App\Http\Controllers\ContactUsController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\PentController;
-use App\Http\Controllers\ShirtController;
-use App\Http\Controllers\WaistCoatController;
-use App\Http\Controllers\ShalwarKameezController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DesignController;
+use App\Http\Controllers\MeasurementController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\EcommerceController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\StripePaymentController;
+use App\Http\Controllers\BranchController;
+use App\Http\Controllers\ShopSettingController;
+use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\TenantController;
+use App\Http\Controllers\SiteSettingController;
+use App\Http\Controllers\StaffManagementController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\OnlineBookingController;
+use App\Http\Controllers\SecurityBackupController;
+
+// ========== PUBLIC ROUTES ==========
+Route::get('/', [HomeController::class, 'index']);
+
+Route::get('/home', [HomeController::class, 'index'])->name('home');
+Route::get('/branch/switch/{branch}', [HomeController::class, 'switchBranch'])->name('branch.switch');
+Route::get('/about-us', [AboutUsController::class, 'index'])->name('about-us');
+Route::get('/contact-us', [ContactUsController::class, 'index'])->name('contact-us');
+Route::get('/book-online', [OnlineBookingController::class, 'publicForm'])->name('booking.public');
+Route::post('/book-online', [OnlineBookingController::class, 'submitPublic'])->name('booking.submit');
+
+// ========== E-COMMERCE ROUTES (Customer Side) ==========
+Route::prefix('ecommerce')->name('ecommerce.')->group(function () {
+
+    // Home & Shop
+    Route::get('/', [EcommerceController::class, 'home'])->name('home');
+    Route::get('/shop', [EcommerceController::class, 'shop'])->name('shop');
+    Route::get('/design/{slug}', [EcommerceController::class, 'design'])->name('design');
 
 
+    // Cart
+    Route::get('/cart', [CartController::class, 'index'])->name('cart');
+    Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
+    Route::post('/cart/update', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/remove/{designId}', [CartController::class, 'remove'])->name('cart.remove');
+    Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
+    Route::get('/cart/count', function () {
+        return response()->json(['count' => count(session()->get('cart', []))]);
+    })->name('cart.count');
 
+    // Checkout
+    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
+    Route::post('/checkout/process', [CheckoutController::class, 'process'])->name('checkout.process');
+    Route::get('/order-success/{order}', [CheckoutController::class, 'success'])->name('order-success');
 
-Route::get('/', function () {
-    return view('welcome');
+    // Track Order
+    Route::get('/track-order', [EcommerceController::class, 'trackOrder'])->name('track-order');
+
+     // Subscribe (ADD THIS LINE)
+    Route::post('/subscribe', [EcommerceController::class, 'subscribe'])->name('subscribe');
+
+    // Customer Auth (separate guard)
+    Route::get('/register', [EcommerceController::class, 'registerForm'])->name('register');
+    Route::post('/register', [EcommerceController::class, 'register']);
+    Route::get('/login', [EcommerceController::class, 'loginForm'])->name('login');
+    Route::post('/login', [EcommerceController::class, 'login']);
+    Route::post('/logout', [EcommerceController::class, 'logout'])->name('logout');
+
+    // Customer Account (protected)
+    Route::middleware('customer.auth')->group(function () {
+        Route::get('/account', [EcommerceController::class, 'account'])->name('account');
+        Route::get('/orders', [EcommerceController::class, 'orders'])->name('orders');
+        Route::get('/measurements', [EcommerceController::class, 'measurements'])->name('measurements');
+        Route::get('/profile', [EcommerceController::class, 'profile'])->name('profile');
+        Route::post('/profile/update', [EcommerceController::class, 'updateProfile'])->name('profile.update');
+    });
 });
 
-Route::get('/', function () {
-    return view('home');
-});
+// Stripe Payment Routes (Storefront & Admin)
+Route::get('/stripe/checkout/{order}', [StripePaymentController::class, 'checkout'])->name('stripe.checkout');
+Route::get('/stripe/success/{order}', [StripePaymentController::class, 'success'])->name('stripe.success');
+Route::get('/stripe/cancel/{order}', [StripePaymentController::class, 'cancel'])->name('stripe.cancel');
+Route::post('/stripe/webhook', [StripePaymentController::class, 'webhook'])->name('stripe.webhook');
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
-
-
-
-Route::middleware('auth')->group(function () {
+// ========== ADMIN ROUTES (Staff Only - Customers Blocked) ==========
+Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,admin,manager,receptionist,cutting_master,tailor,accountant,cashier'])->group(function () {
+    // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Dashboard
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Customers
+    Route::resource('customers', CustomerController::class);
+    Route::get('/customers/{customer}/ledger', [CustomerController::class, 'ledger'])->name('customers.ledger');
+    Route::get('/customers/{customer}/measurements-json', [CustomerController::class, 'measurementsJson'])->name('customers.measurements.json');
+
+    // Designs
+    Route::resource('designs', DesignController::class);
+
+    // Measurements
+    Route::resource('measurements', MeasurementController::class);
+    Route::get('/measurements/{measurement}/print', [MeasurementController::class, 'printSlip'])->name('measurements.print');
+
+    // Main Tracking (A to F Workflow Views)
+    Route::get('/tracking', [TrackingController::class, 'index'])->name('tracking.index');
+    Route::post('/tracking/{order}/assign', [TrackingController::class, 'assignStage'])->name('tracking.assign');
+
+    // Orders
+    Route::resource('orders', OrderController::class);
+    Route::post('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.update-status');
+
+    // Payments
+    Route::resource('payments', PaymentController::class);
+
+    // Staff Attendance & Payouts (Separate)
+    Route::get('/staff', [StaffManagementController::class, 'index'])->name('staff.index');
+    Route::post('/staff/attendance', [StaffManagementController::class, 'markAttendance'])->name('staff.attendance');
+    Route::get('/staff/payouts', [StaffManagementController::class, 'payouts'])->name('staff.payouts');
+    Route::post('/staff/payout', [StaffManagementController::class, 'storePayout'])->name('staff.payout');
+
+    // Inventory & Suppliers (Separate)
+    Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+    Route::post('/inventory/items', [InventoryController::class, 'storeItem'])->name('inventory.items.store');
+    Route::post('/inventory/items/{item}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
+    Route::get('/suppliers', [InventoryController::class, 'suppliers'])->name('suppliers.index');
+    Route::post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'])->name('inventory.suppliers.store');
+
+    // Expenses & Daily Cash Closing (Separate)
+    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+    Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    Route::get('/cash-closing', [ExpenseController::class, 'cashClosing'])->name('cash-closing.index');
+    Route::post('/expenses/cash-closing', [ExpenseController::class, 'storeCashClosing'])->name('expenses.cash-closing');
+
+    // Online Bookings Approval Queue & Notification Logs (Separate)
+    Route::get('/bookings', [OnlineBookingController::class, 'index'])->name('bookings.index');
+    Route::post('/bookings/{booking}/approve', [OnlineBookingController::class, 'approveAndConvert'])->name('bookings.approve');
+    Route::post('/bookings/{booking}/reject', [OnlineBookingController::class, 'reject'])->name('bookings.reject');
+    Route::get('/notifications', [OnlineBookingController::class, 'notifications'])->name('notifications.index');
+    Route::post('/notifications/send/{order}', [OnlineBookingController::class, 'logOrderNotification'])->name('notifications.send');
+
+    // Invoice Printing
+    Route::get('/invoices/a4/{order}', [InvoiceController::class, 'printA4'])->name('invoices.a4');
+    Route::get('/invoices/thermal/{order}', [InvoiceController::class, 'printThermal'])->name('invoices.thermal');
+    Route::get('/invoices/pdf/{order}', [InvoiceController::class, 'downloadPDF'])->name('invoices.pdf');
+
+    // Reports
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
+    Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
+    Route::get('/reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
+    Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
+
+    // Multi-Tenant Master Admin Control (/admin/*)
+    Route::middleware('role:master_admin')->group(function () {
+        Route::get('/admin/dashboard', [TenantController::class, 'dashboard'])->name('admin.dashboard');
+        Route::get('/admin/tenants', [TenantController::class, 'index'])->name('admin.tenants.index');
+        Route::post('/admin/tenants', [TenantController::class, 'store'])->name('admin.tenants.store');
+        Route::post('/admin/tenants/{tenant}/limit', [TenantController::class, 'updateMode'])->name('admin.tenants.limit');
+        Route::post('/admin/tenants/{tenant}/toggle', [TenantController::class, 'toggleStatus'])->name('admin.tenants.toggle');
+        Route::post('/admin/tenants/{tenant}/renew', [TenantController::class, 'renew'])->name('admin.tenants.renew');
+        Route::get('/admin/backup', [TenantController::class, 'backup'])->name('admin.backup');
+
+        Route::get('/admin/settings', [SiteSettingController::class, 'index'])->name('admin.settings.index');
+        Route::post('/admin/settings', [SiteSettingController::class, 'update'])->name('admin.settings.update');
+
+        Route::get('/admin/security', [SecurityBackupController::class, 'index'])->name('admin.security.index');
+        Route::post('/admin/security/backup', [SecurityBackupController::class, 'createBackup'])->name('admin.security.backup.create');
+        Route::get('/admin/security/backup/{filename}', [SecurityBackupController::class, 'downloadBackup'])->name('admin.security.backup.download');
+
+        Route::resource('branches', BranchController::class)->except(['show']);
+        Route::get('/settings/shop', [ShopSettingController::class, 'edit'])->name('settings.shop.edit');
+        Route::post('/settings/shop', [ShopSettingController::class, 'update'])->name('settings.shop.update');
+    });
+
+    // Users Resource (Master Admin & Admin)
+    Route::resource('users', UserController::class)->middleware('role:master_admin,admin');
 });
-
-Route::get('/home', [HomeController::class, 'index'])->name('home');
-Route::get('/about-us', [AboutUsController::class, 'index'])->name('about-us');
-Route::get('/contact-us', [ContactUsController::class, 'index'])->name('contact-us');
-
-
-
-
-
-Route::resource('users', UserController::class);
-
-Route::resource('pents', PentController::class);
-
-Route::resource('shirts', ShirtController::class);
-
-Route::resource('waistcoats', WaistCoatController::class);
-
-Route::resource('shalwar-kameez', ShalwarKameezController::class);
-
-Route::resource('invoice', InvoiceController::class);
-
-Route::get('invoice/{id}/print', [InvoiceController::class, 'printInvoice'])->name('invoice.print');
-
-
-
-
 
 require __DIR__ . '/auth.php';

@@ -36,6 +36,7 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\SetActiveBranch::class,
         ],
 
         'api' => [
@@ -64,5 +65,10 @@ class Kernel extends HttpKernel
         'signed' => \App\Http\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+        // Add CustomerAuth middleware here
+        'customer.auth' => \App\Http\Middleware\CustomerAuth::class,
+        'role' => \App\Http\Middleware\CheckRole::class,
+        'tenant.active' => \App\Http\Middleware\EnsureTenantActive::class,
+        'branch.access' => \App\Http\Middleware\EnsureBranchAccess::class,
     ];
 }

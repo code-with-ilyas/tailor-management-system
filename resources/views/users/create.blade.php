@@ -1,112 +1,175 @@
-
 @extends('layouts.master')
 
-@section('content')
-<div class="contents">
-  <div class="demo3 mb-25 t-thead-bg">
-    <div class="container-fluid">
-      <div class="social-dash-wrap">
-        <div class="row">
-          <div class="col-lg-12">
-            <div class="breadcrumb-main">
-              <div class="breadcrumb-action justify-content-center flex-wrap">
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="row justify-content-center"> 
-          <div class="col-md-8">
-            <div class="card">
-              <div class="card-body">
-                @if(Session::has('message'))
-                  <p class="alert alert-success">{{ Session::get('message') }}</p>
-                @endif
+@section('title', 'Add User - Tailor Management System')
+@section('page_title', 'Add New User')
+@section('page_subtitle', 'Create a new system user')
 
-                <div class="card card-Vertical card-default card-md mb-4">
-                  <div class="card-header">
-                    <span class="d-block" style="margin: 5px 0 0; font-size: 14px;">
-                      <a href="{{ route('users.index') }}">Show All Users</a>
-                    </span>
-                    <div style="display: flex; align-items: center;">
-                      <i style="margin-right: 10px;"></i>
-                      <h2 class="text-left" style="margin: 0;">Create User</h2>
-                    </div>
-                  </div>
-                  <div class="card-body py-md-30">
-                    <form action="{{ route('users.store') }}" method="post">
-                      @csrf
-                      <div class="row">
-                        <div class="col-md-6 mb-25">
-                          <label for="name">Name</label>
-                          <input type="text" name="name" class="form-control" value="{{ old('name', $user->name ?? '') }}">
-                          @error('name')
-                            <small class="text-danger">{{ $message }}</small>
-                          @enderror
-                        </div>
-                        <div class="col-md-6 mb-25">
-                          <label for="email">Email</label>
-                          <input type="email" name="email" class="form-control" value="{{ old('email', $user->email ?? '') }}">
-                          @error('email')
-                            <small class="text-danger">{{ $message }}</small>
-                          @enderror
-                        </div>
-                        <div class="col-md-6 mb-25">
-                          <label for="password">Password</label>
-                          <input type="password" name="password" class="form-control">
-                          @error('password')
-                            <small class="text-danger">{{ $message }}</small>
-                          @enderror
-                        </div>
-                        <div class="col-md-6 mb-25">
-                          <label for="phone">Phone</label>
-                          <input type="text" name="phone" class="form-control" value="{{ old('phone', $user->phone ?? '') }}">
-                          @error('phone')
-                            <small class="text-danger">{{ $message }}</small>
-                          @enderror
-                        </div>
-                        <div class="col-md-6 mb-25">
-                          <label for="address">Address</label>
-                          <input type="text" name="address" class="form-control" value="{{ old('address', $user->address ?? '') }}">
-                          @error('address')
-                            <small class="text-danger">{{ $message }}</small>
-                          @enderror
-                        </div>
-                        <div class="col-md-6 mb-25">
-                          <label for="city">City</label>
-                          <input type="text" name="city" class="form-control" value="{{ old('city', $user->city ?? '') }}">
-                          @error('city')
-                            <small class="text-danger">{{ $message }}</small>
-                          @enderror
-                        </div>
-                        <div class="col-md-6 mb-25">
-                          <label for="type">Type</label>
-                          <select name="type" class="form-control">
-                            <option value="">Type</option>
-                            <option value="1" {{ old('type', $user->type ?? '') == '1' ? 'selected' : '' }}>Admin</option>
-                            <option value="2" {{ old('type', $user->type ?? '') == '2' ? 'selected' : '' }}>Customer</option>
-                          </select>
-                          @error('type')
-                            <small class="text-danger">{{ $message }}</small>
-                          @enderror
-                        </div>
-                      </div>
-                      <div class="col-md-12">
-                        <div class="layout-button mt-0">
-                          <button type="submit" class="btn btn-primary btn-default btn-squared px-30">Submit</button>
-                        </div>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              </div>
+@section('content')
+
+<div class="max-w-2xl mx-auto">
+    
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        
+        <!-- Form Header -->
+        <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-user-plus text-blue-500 text-xl"></i>
+                <h2 class="text-lg font-semibold text-gray-800">User Information</h2>
             </div>
-          </div>
         </div>
-      </div>
+        
+        <!-- Form Body -->
+        <div class="p-6">
+            <form action="{{ route('users.store') }}" method="POST">
+                @csrf
+                
+                <div class="space-y-4">
+                    
+                    <!-- Name -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-user mr-1 text-gray-400"></i> Full Name <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" 
+                               name="name" 
+                               value="{{ old('name') }}"
+                               placeholder="Enter full name"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 @error('name') border-red-500 @enderror"
+                               required>
+                        @error('name')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    
+                    <!-- Email -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-envelope mr-1 text-gray-400"></i> Email Address <span class="text-red-500">*</span>
+                        </label>
+                        <input type="email" 
+                               name="email" 
+                               value="{{ old('email') }}"
+                               placeholder="user@example.com"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 @error('email') border-red-500 @enderror"
+                               required>
+                        @error('email')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    
+                    <!-- Phone -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-phone mr-1 text-gray-400"></i> Phone Number
+                        </label>
+                        <input type="text" 
+                               name="phone" 
+                               value="{{ old('phone') }}"
+                               placeholder="e.g., 0501234567"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                        @error('phone')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    
+                    <!-- Role -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-user-tag mr-1 text-gray-400"></i> User Role <span class="text-red-500">*</span>
+                        </label>
+                        <select name="role" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amber-500" required>
+                            @foreach(\App\Models\User::getRoles() as $roleKey => $roleLabel)
+                                <option value="{{ $roleKey }}" {{ old('role') === $roleKey ? 'selected' : '' }}>{{ $roleLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <!-- Assigned Shop / Branch -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-store mr-1 text-amber-500"></i> Assigned Shop / Branch
+                        </label>
+                        <select name="branch_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amber-500">
+                            <option value="">All Shops / Global Access</option>
+                            @foreach(($branches ?? \App\Models\Branch::active()->get()) as $branch)
+                                <option value="{{ $branch->id }}" {{ old('branch_id') == $branch->id ? 'selected' : '' }}>
+                                    {{ $branch->name }} ({{ $branch->city }})
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="text-xs text-gray-400 mt-1">Select a single shop to restrict this user, or leave Global for all shops.</p>
+                    </div>
+                    
+                    <!-- Password -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-lock mr-1 text-gray-400"></i> Password <span class="text-red-500">*</span>
+                        </label>
+                        <input type="password" 
+                               name="password" 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 @error('password') border-red-500 @enderror"
+                               required>
+                        @error('password')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    
+                    <!-- Confirm Password -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-lock mr-1 text-gray-400"></i> Confirm Password <span class="text-red-500">*</span>
+                        </label>
+                        <input type="password" 
+                               name="password_confirmation" 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                               required>
+                    </div>
+                    
+                    <!-- Address -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-map-marker-alt mr-1 text-gray-400"></i> Address
+                        </label>
+                        <textarea name="address" 
+                                  rows="2" 
+                                  placeholder="Enter address"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">{{ old('address') }}</textarea>
+                    </div>
+                    
+                    <!-- Status -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-toggle-on mr-1 text-gray-400"></i> Status
+                        </label>
+                        <div class="flex items-center">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="is_active" value="1" class="form-checkbox text-blue-600" checked>
+                                <span class="ml-2 text-sm text-gray-700">Active Account</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                </div>
+                
+                <!-- Form Actions -->
+                <div class="flex gap-3 pt-6 mt-6 border-t border-gray-200">
+                    <button type="submit" 
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium transition duration-200 flex items-center gap-2">
+                        <i class="fas fa-save"></i>
+                        <span>Create User</span>
+                    </button>
+                    <a href="{{ route('users.index') }}" 
+                       class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2.5 rounded-lg font-medium transition duration-200 flex items-center gap-2">
+                        <i class="fas fa-times"></i>
+                        <span>Cancel</span>
+                    </a>
+                </div>
+                
+            </form>
+        </div>
+        
     </div>
-  </div>
+    
 </div>
 
 @endsection
-
-

@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\InventoryItem;
+use App\Models\StockTransaction;
+use App\Models\Supplier;
+use App\Services\BranchContext;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class InventoryController extends Controller
+{
+    public function index(Request $request)
+    {
+        $items = InventoryItem::with('supplier')
+            ->when($request->filled('search'), fn ($q) => $q->where('name', 'like', '%' . trim($request->search) . '%'))
+            ->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))
+            ->when($request->boolean('low_stock'), fn ($q) => $q->whereColumn('quantity', '<=', 'min_stock_alert'))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        $lowStockCount = InventoryItem::whereColumn('quantity', '<=', 'min_stock_alert')->count();
+        $suppliers = Supplier::orderBy('name')->get();
+        $recentTransactions = StockTransaction::with(['item', 'supplier'])->latest()->take(10)->get();
+
+        return view('inventory.index', compact('items', 'lowStockCount', 'suppliers', 'recentTransactions'));
+    }
+
+    public function storeItem(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'sku' => 'nullable|string|max:60',
+            'category' => 'required|string|max:50',
+            'unit' => 'required|string|max:30',
+            'quantity' => 'required|numeric|min:0',
+            'min_stock_alert' => 'required|numeric|min:0',
+            'cost_price' => 'required|numeric|min:0',
+            'sale_price' => 'nullable|numeric|min:0',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+        ]);
+
+        $validated['branch_id'] = BranchContext::active()?->id;
+        $validated['sale_price'] = $validated['sale_price'] ?? 0;
+
+        InventoryItem::create($validated);
+
+        return back()->with('success', 'Inventory item added.');
+    }
+
+    public function adjustStock(Request $request, InventoryItem $item)
+    {
+        $validated = $request->validate([
+            'type' => 'required|in:in,out',
+            'quantity' => 'required|numeric|min:0.01',
+            'unit_cost' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string|max:255',
+        ]);
+
+        DB::transaction(function () use ($item, $validated) {
+            $locked = InventoryItem::lockForUpdate()->findOrFail($item->id);
+
+            if ($validated['type'] === 'out' && $locked->quantity < $validated['quantity']) {
+                throw new \RuntimeException('Insufficient stock available for ' . $locked->name);
+            }
+
+            if ($validated['type'] === 'in') {
+                $locked->increment('quantity', $validated['quantity']);
+            } else {
+                $locked->decrement('quantity', $validated['quantity']);
+            }
+
+            $unitCost = $validated['unit_cost'] ?? $locked->cost_price;
+
+            StockTransaction::create([
+                'branch_id' => BranchContext::active()?->id,
+                'inventory_item_id' => $locked->id,
+                'supplier_id' => $locked->supplier_id,
+                'type' => $validated['type'],
+                'quantity' => $validated['quantity'],
+                'unit_cost' => $unitCost,
+                'total_cost' => $unitCost * $validated['quantity'],
+                'transaction_date' => now()->toDateString(),
+                'notes' => $validated['notes'] ?? null,
+                'created_by' => auth()->id(),
+            ]);
+        });
+
+        return back()->with('success', 'Stock updated successfully.');
+    }
+
+    public function storeSupplier(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:255',
+            'address' => 'nullable|string|max:500',
+        ]);
+
+        $validated['branch_id'] = BranchContext::active()?->id;
+        Supplier::create($validated);
+
+        return back()->with('success', 'Supplier added successfully.');
+    }
+
+    public function suppliers()
+    {
+        $suppliers = Supplier::withCount('items')->latest()->paginate(15);
+        return view('inventory.suppliers', compact('suppliers'));
+    }
+}

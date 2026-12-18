@@ -2,63 +2,194 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class CustomerController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a listing of customers.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $query = Customer::query();
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('whatsapp_number', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('city', 'like', "%{$search}%");
+            });
+        }
+
+        $customers = $query->latest()->paginate(15)->withQueryString();
+
+        return view('customers.index', compact('customers'));
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Show the form for creating a new customer.
      */
     public function create()
     {
-        //
+        $branches = \App\Models\Branch::active()->get();
+        return view('customers.create', compact('branches'));
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Store a newly created customer in storage.
      */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'nullable|email|unique:customers',
+            'phone' => 'required|string|max:20',
+            'whatsapp_number' => 'nullable|string|max:20',
+            'branch_id' => 'nullable|exists:branches,id',
+            'address' => 'nullable|string',
+            'city' => 'nullable|string|max:100',
+        ]);
+
+        $customer = Customer::create([
+            'branch_id' => $request->branch_id ?: null,
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'whatsapp_number' => $request->whatsapp_number,
+            'address' => $request->address,
+            'city' => $request->city,
+            'is_active' => $request->has('is_active'),
+        ]);
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Customer created successfully!');
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified customer.
      */
-    public function show(string $id)
+    public function show(Customer $customer)
     {
-        //
+        $customer->load(['orders', 'measurements', 'payments']);
+        return view('customers.show', compact('customer'));
+    }
+
+    public function ledger(Customer $customer)
+    {
+        $customer->load(['orders' => fn ($q) => $q->orderBy('order_date'), 'payments' => fn ($q) => $q->orderBy('payment_date')]);
+
+        $entries = collect();
+        if ((float) $customer->opening_balance != 0) {
+            $entries->push((object) [
+                'date' => $customer->created_at,
+                'type' => 'Opening Balance',
+                'ref' => '-',
+                'notes' => 'Opening balance',
+                'debit' => (float) $customer->opening_balance > 0 ? (float) $customer->opening_balance : 0,
+                'credit' => (float) $customer->opening_balance < 0 ? abs((float) $customer->opening_balance) : 0,
+            ]);
+        }
+
+        foreach ($customer->orders as $order) {
+            $entries->push((object) [
+                'date' => $order->order_date ?? $order->created_at,
+                'type' => 'Order Billed',
+                'ref' => $order->order_number,
+                'notes' => ucfirst(str_replace('_', ' ', $order->status)),
+                'debit' => (float) $order->total_amount,
+                'credit' => 0,
+            ]);
+        }
+
+        foreach ($customer->payments as $payment) {
+            $entries->push((object) [
+                'date' => $payment->payment_date ?? $payment->created_at,
+                'type' => ucfirst($payment->payment_type ?? 'payment') . ' (' . ucfirst($payment->payment_method) . ')',
+                'ref' => $payment->order?->order_number ?? ($payment->reference_no ?? '-'),
+                'notes' => $payment->notes ?? '-',
+                'debit' => 0,
+                'credit' => (float) $payment->amount,
+            ]);
+        }
+
+        $entries = $entries->sortBy('date')->values();
+        $running = 0;
+        foreach ($entries as $entry) {
+            $running += $entry->debit - $entry->credit;
+            $entry->balance = $running;
+        }
+
+        $totalDebit = $entries->sum('debit');
+        $totalCredit = $entries->sum('credit');
+        $closingBalance = $totalDebit - $totalCredit;
+
+        return view('customers.ledger', compact('customer', 'entries', 'totalDebit', 'totalCredit', 'closingBalance'));
+    }
+
+    public function measurementsJson(Customer $customer)
+    {
+        return response()->json(
+            $customer->measurements()->orderByDesc('is_default')->latest()->get()
+        );
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Show the form for editing the specified customer.
      */
-    public function edit(string $id)
+    public function edit(Customer $customer)
     {
-        //
+        $branches = \App\Models\Branch::active()->get();
+        return view('customers.edit', compact('customer', 'branches'));
     }
 
     /**
-     * Update the specified resource in storage.
+     * Update the specified customer in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, Customer $customer)
     {
-        //
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'nullable|email|unique:customers,email,' . $customer->id,
+            'phone' => 'required|string|max:20',
+            'whatsapp_number' => 'nullable|string|max:20',
+            'branch_id' => 'nullable|exists:branches,id',
+            'address' => 'nullable|string',
+            'city' => 'nullable|string|max:100',
+        ]);
+
+        $customer->update([
+            'branch_id' => $request->branch_id ?: null,
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'whatsapp_number' => $request->whatsapp_number,
+            'address' => $request->address,
+            'city' => $request->city,
+            'is_active' => $request->has('is_active'),
+        ]);
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Customer updated successfully!');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Remove the specified customer from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Customer $customer)
     {
-        //
+        if ($customer->orders()->count() > 0) {
+            return redirect()->route('customers.index')
+                ->with('error', 'Cannot delete customer with existing orders!');
+        }
+
+        $customer->delete();
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Customer deleted successfully!');
     }
 }

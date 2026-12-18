@@ -1,871 +1,303 @@
-<!doctype html>
-<html lang="en" dir="ltr">
+<!DOCTYPE html>
+<html lang="en">
 
 <head>
-   <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <meta http-equiv="X-UA-Compatible" content="ie=edge">
-   <title>DUBAI TAILOR SHOP</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', ($activeBranch->name ?? 'Tailor POS') . ' - Management System')</title>
 
-   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
 
-   <!-- inject:css-->
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/bootstrap/bootstrap.css') }}">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/daterangepicker.css') }}">
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; }
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/fontawesome.css') }}">
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f4; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #c5c5cf; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d97706; }
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/footable.standalone.min.css') }}">
+        .sidebar-link { transition: all 0.2s ease; }
+        .stat-card { transition: all 0.25s ease; }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -8px rgba(20, 20, 24, 0.14); }
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/fullcalendar@5.2.0.css') }}">
+        /* Collapsible Sidebar */
+        #admin-sidebar.collapsed { width: 5rem; }
+        #admin-sidebar.collapsed .sidebar-text,
+        #admin-sidebar.collapsed .sidebar-group-title { display: none; }
+        #admin-sidebar.collapsed .sidebar-link { justify-content: center; padding-left: 0; padding-right: 0; }
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/jquery-jvectormap-2.0.5.css') }}">
+        /* Global Luxury Charcoal + Gold Table Theme */
+        main table thead,
+        main table thead tr {
+            background: #141418 !important;
+            background-image: none !important;
+        }
+        main table thead th {
+            color: #fbbf24 !important;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid rgba(245, 158, 11, 0.35) !important;
+        }
+        main table tbody tr {
+            transition: background-color 0.15s ease;
+        }
+        main table tbody tr:hover {
+            background-color: rgba(245, 158, 11, 0.06) !important;
+        }
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/jquery.mCustomScrollbar.min.css') }}">
+        /* Global Luxury Charcoal + Gold Primary Button & Focus Theme across all views */
+        main a.bg-blue-600,
+        main button.bg-blue-600 {
+            background-color: #141418 !important;
+            color: #fbbf24 !important;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+        main a.bg-blue-600:hover,
+        main button.bg-blue-600:hover {
+            background-color: #23232a !important;
+        }
+        main input:focus, main select:focus, main textarea:focus {
+            border-color: #d97706 !important;
+            outline: none;
+        }
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/leaflet.css') }}">
+        /* Dark Mode Surface Overrides */
+        body.dark-theme { background-color: #0f0f13; color: #f3f4f6; }
+        body.dark-theme #admin-header { background-color: #18181f; border-color: rgba(245, 158, 11, 0.2); color: #f3f4f6; }
+        body.dark-theme #admin-header h1 { color: #ffffff; }
+        body.dark-theme main .bg-white { background-color: #18181f !important; color: #f3f4f6; border-color: rgba(255,255,255,0.08) !important; }
+        body.dark-theme main .text-gray-800,
+        body.dark-theme main .text-gray-900 { color: #f9fafb !important; }
+        body.dark-theme main .text-gray-600,
+        body.dark-theme main .text-gray-500 { color: #9ca3af !important; }
+        body.dark-theme main .bg-gray-50 { background-color: #1f1f28 !important; }
+        body.dark-theme main input,
+        body.dark-theme main select,
+        body.dark-theme main textarea { background-color: #121217; color: #f9fafb; border-color: rgba(255,255,255,0.15); }
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/line-awesome.min.css') }}">
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; padding: 0; margin: 0; }
+        }
+    </style>
 
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/magnific-popup.css') }}">
-
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/MarkerCluster.css') }}">
-
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/MarkerCluster.Default.css') }}">
-
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/select2.min.css') }}">
-
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/slick.css') }}">
-
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/star-rating-svg.css') }}">
-
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/trumbowyg.min.css') }}">
-
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/vendor_assets/css/wickedpicker.min.css') }}">
-
-   <link rel="stylesheet" href="{{ asset('admin_assets/assets/style.css') }}">
-
-   <!-- endinject -->
-
-   <link rel="icon" type="image/png') }}" sizes="16x16" href="{{ asset('admin_assets/img/tailor.png') }}">
-
-   <!-- Fonts -->
-   <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css">
-
+    @stack('styles')
 </head>
 
-<body class="layout-light side-menu">
+<body class="bg-[#f5f5f8] text-gray-900">
 
-   <div class="mobile-author-actions"></div>
-   <header class="header-top">
-      <nav class="navbar navbar-light">
-         <div class="navbar-left">
-            <div class="logo-area">
-               <a class="navbar-brand">
-                  <img class="dark" src="{{ asset('admin_assets/img/tailor.png') }}" alt="logo">
-                  <img class="light" src="{{ asset('admin_assets/img/logo-white.png') }}" alt="logo">
-               </a>
-               <a href="#" class="sidebar-toggle">
-                  <img class="" src="{{ asset('admin_assets/img/svg/align-center-alt.svg') }}" alt="img"></a>
-            </div>
-            <div class="top-menu">
+    <div class="flex min-h-screen relative">
 
-               <div class="hexadash-top-menu position-relative">
-                  <ul class="d-flex align-items-center flex-wrap">
-                     <li class="has-subMenu">
+        <!-- Mobile Backdrop -->
+        <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
 
-                     <li class="has-subMenu">
-                        <a href="#" class="">Layouts</a>
-                        <ul class="subMenu">
-                           <li class="l_sidebar">
-                              <a href="#" data-layout="light">Light Mode</a>
-                           </li>
-                           <li class="l_sidebar">
-                              <a href="#" data-layout="dark">Dark Mode</a>
-                           </li>
-                           <li class="l_navbar">
-                              <a href="#" data-layout="side">Side Menu</a>
-                           </li>
-                           <li class="layout">
-                              <a href="../rtl">RTL</a>
-                           </li>
-                           <li class="layout">
-                              <a href="../ltr">LTR</a>
-                           </li>
-                        </ul>
-                     </li>
-                     <li class="has-subMenu">
-                        <ul class="megaMenu-wrapper megaMenu-dropdown">
-                           <li>
-                              <ul>
-                                 <li class="has-subMenu-left">
+        <!-- Sidebar -->
+        @include('layouts.partials.sidebar')
 
-                                    <ul class="subMenu">
-                                       <li>
-                                          <a href="profile.html" class="">My
-                                             Profile</a>
-                                       </li>
-                                       <li>
-                                          <a href="profile-setting.html" class="">Profile Settings</a>
-                                       </li>
-                                    </ul>
-                                 </li>
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0">
 
-                                 <ul class="subMenu">
-                           </li>
-                        </ul>
-                     </li>
-                  </ul>
-                  </li>
-                  </ul>
-                  </li>
-                  <li class="has-subMenu">
+            <!-- Top Navigation Bar -->
+            <header id="admin-header" class="bg-white border-b border-gray-200/80 shadow-sm sticky top-0 z-20 no-print">
+                <div class="px-4 lg:px-6 py-3 flex justify-between items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <!-- Mobile menu button -->
+                        <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100">
+                            <i class="fas fa-bars text-lg"></i>
+                        </button>
+                        <!-- Desktop collapse button -->
+                        <button id="desktop-collapse-btn" type="button" title="Toggle Sidebar" class="hidden lg:inline-flex p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-amber-600 transition">
+                            <i class="fas fa-bars"></i>
+                        </button>
 
-
-                     <ul class="subMenu">
-                        <li class="has-subMenu-left">
-                           <a href="#" class="">
-                              <img src="{{ asset('admin_assets/img/svg/shopping-cart.svg') }}" alt="shopping-cart" class="svg nav-icon">
-                              <span class="menu-text">Firestore Crud</span>
-                           </a>
-                           <ul class="subMenu">
-                              <li>
-                                 <a class="" href="firestore.html">View All</a>
-                              </li>
-                              <li>
-                                 <a class="" href="firestore-add.html">Add
-                                    New</a>
-                              </li>
-                           </ul>
-                        </li>
-                     </ul>
-                  </li>
-                  <li class="has-subMenu">
-
-
-                     <ul class="subMenu">
-                        <li>
-                           <a href="editors.html" class="">
-                              <img src="{{ asset('admin_assets/img/svg/edit.svg') }}" alt="svg" class="svg nav-icon">
-                              <span class="menu-text">Editors</span>
-                           </a>
-                        </li>
-                        <li class="has-subMenu-left">
-                           <a href="#" class="">
-                              <img src="{{ asset('admin_assets/img/svg/grid.svg') }}" alt="grid" class="svg nav-icon">
-                              <span class="menu-text">Icons</span>
-                           </a>
-                           <ul class="subMenu">
-                              <li>
-                                 <a href="unicon-icons.html" class="">Unicon
-                                    Icons</a>
-                              </li>
-                              <li>
-                                 <a href="fontawesome.html" class="">Font
-                                    Awesome</a>
-                              </li>
-                              <li>
-                                 <a href="lineawesome.html" class="">Line
-                                    Awesome</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li class="has-subMenu-left">
-                           <a href="#" class="">
-                              <img src="{{ asset('admin_assets/img/svg/bar-chart-2.svg') }}" alt="bar-chart-2" class="svg nav-icon">
-                              <span class="menu-text">Charts</span>
-                           </a>
-                           <ul class="subMenu">
-                              <li>
-                                 <a class="" href="charts.html">Chart JS</a>
-                              </li>
-                              <li>
-                                 <a class="" href="google-chart.html">Google
-                                    Charts</a>
-                              </li>
-                              <li>
-                                 <a class="" href="peity-chart.html">Peity
-                                    Charts</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li class="has-subMenu-left">
-                           <a href="#" class="">
-                              <img src="{{ asset('admin_assets/img/svg/disc.svg') }}" alt="disc" class="svg nav-icon">
-                              <span class="menu-text">Froms</span>
-                           </a>
-                           <ul class="subMenu">
-                              <li>
-                                 <a class="" href="form.html">Basics</a>
-                              </li>
-                              <li>
-                                 <a class="" href="form-layouts.html">Layouts</a>
-                              </li>
-                              <li>
-                                 <a class="" href="form-elements.html">Elements</a>
-                              </li>
-                              <li>
-                                 <a class="" href="form-components.html">Components</a>
-                              </li>
-                              <li>
-                                 <a class="" href="form-validations.html">Validations</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li class="has-subMenu-left">
-                           <a href="#" class="">
-                              <img src="{{ asset('admin_assets/img/svg/map.svg') }}" alt="map" class="svg nav-icon">
-                              <span class="menu-text">Maps</span>
-                           </a>
-                           <ul class="subMenu">
-                              <li>
-                                 <a href="google-map.html" class="">Google
-                                    Maps</a>
-                              </li>
-                              <li>
-                                 <a href="leaflet-map.html" class="">Leaflet
-                                    Maps</a>
-                              </li>
-                              <li>
-                                 <a href="vector-map.html" class="">Vector
-                                    Maps</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li class="has-subMenu-left">
-                           <a href="#" class="">
-                              <img src="{{ asset('admin_assets/img/svg/server.svg') }}" alt="server" class="svg nav-icon">
-                              <span class="menu-text">Widget</span>
-                           </a>
-                           <ul class="subMenu">
-                              <li>
-                                 <a class="" href="widget-charts.html">Chart</a>
-                              </li>
-                              <li>
-                                 <a class="" href="widget-mixed.html">Mixed</a>
-                              </li>
-                              <li>
-                                 <a class="" href="widget-card.html">Card</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li class="has-subMenu-left">
-                           <a href="#" class="">
-                              <img src="{{ asset('admin_assets/img/svg/square.svg') }}" alt="square" class="svg nav-icon">
-                              <span class="menu-text">Wizards</span>
-                           </a>
-                           <ul class="subMenu">
-                              <li>
-                                 <a href="checkout-wizard6.html" class="">Wizard
-                                    1</a>
-                              </li>
-                              <li>
-                                 <a href="checkout-wizard7.html" class="">Wizard
-                                    2</a>
-                              </li>
-                              <li>
-                                 <a href="checkout-wizard8.html" class="">Wizard
-                                    3</a>
-                              </li>
-                              <li>
-                                 <a href="checkout-wizard9.html" class="">Wizard
-                                    4</a>
-                              </li>
-                              <li>
-                                 <a href="checkout-wizard10.html" class="">Wizard
-                                    5</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li class="has-subMenu-left">
-                           <a href="#" class="">
-                              <img src="{{ asset('admin_assets/img/svg/book.svg') }}" alt="book" class="svg nav-icon">
-                              <span class="menu-text">Knowledge Base</span>
-                           </a>
-                           <ul class="subMenu">
-                              <li>
-                                 <a class="" href="knowledgebase.html">Knowledge
-                                    Base</a>
-                              </li>
-                              <li>
-                                 <a class="" href="knowledgebase-2.html">All
-                                    Article</a>
-                              </li>
-
-                              <li>
-                                 <a class="" href="knowledgebase-3.html">Single Article</a>
-                              </li>
-                           </ul>
-                        </li>
-                     </ul>
-                  </li>
-                  <li class="mega-item has-subMenu">
-
-
-                     <ul class="megaMenu-wrapper megaMenu-small">
-                        <li>
-                           <ul>
-                              <li>
-                                 <a href="changelog.html" class="">
-                                    <span class="menu-text">Changelog</span>
-                                    <span class="badge badge-info-10 menuItem rounded-pill">1.1.2</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="profile-setting.html" class="">
-                                    <span class="menu-text">Settings</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="gallery.html" class="">
-                                    <span class="menu-text">Gallery 1</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="gallery2.html" class="">
-                                    <span class="menu-text">Gallery 2</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="pricing.html" class="">
-                                    <span class="menu-text">Pricing</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="banner.html" class="">
-                                    <span class="menu-text">Banners</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="testimonial.html" class="">
-                                    <span class="menu-text">Testimonial</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="faq.html" class="">
-                                    <span class="menu-text">FAQ's</span>
-                                 </a>
-                              </li>
-
-                              <li>
-                                 <a href="search.html" class="">
-                                    <span class="menu-text">Search Results</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="blank.html" class="">
-                                    <span class="menu-text">Blank Page</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a class="" href="knowledgebase.html">Knowledge
-                                    <span class="menu-text">Base</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a class="" href="knowledgebase-2.html">All
-                                    <span class="menu-text">Article</span>
-                                 </a>
-                              </li>
-
-                              <li>
-                                 <a class="" href="knowledgebase-3.html">
-                                    <span class="menu-text">Single Article</span>
-                                 </a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li>
-                           <ul>
-                              <li>
-                                 <a href="support.html" class="">
-                                    <span class="menu-text">Support Center</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="blog.html" class="">Blog Style 1</a>
-                              </li>
-                              <li>
-                                 <a href="blog2.html" class="">Blog Style 2</a>
-                              </li>
-                              <li>
-                                 <a href="blog3.html" class="">Blog Style 3</a>
-                              </li>
-                              <li>
-                                 <a href="blog-details.html" class="">Blog
-                                    Details</a>
-                              </li>
-                              <li>
-                                 <a href="course.html" class="">Course</a>
-                              </li>
-                              <li>
-                                 <a href="course-details.html" class="">Course
-                                    Details</a>
-                              </li>
-                              <li>
-                                 <a href="terms.html" class="">
-                                    <span class="menu-text">Terms & Conditions</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="maintenance.html" class="">
-                                    <span class="menu-text">Maintenance</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="404.html" class="">
-                                    <span class="menu-text">404</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="coming-soon.html" class="">
-                                    <span class="menu-text">Coming Soon</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="login.html" class="">
-                                    <span class="menu-text">Log In</span>
-                                 </a>
-                              </li>
-                              <li>
-                                 <a href="sign-up.html" class="">
-                                    <span class="menu-text">Sign Up</span>
-                                 </a>
-                              </li>
-                           </ul>
-                        </li>
-                     </ul>
-                  </li>
-                  <li class="mega-item has-subMenu">
-
-
-
-                     <ul class="megaMenu-wrapper megaMenu-wide">
-                        <li>
-                           <span class="mega-title">Components</span>
-                           <ul>
-                              <li>
-                                 <a class="" href="alert.html">Alert</a>
-                              </li>
-                              <li>
-                                 <a class="" href="avatar.html">Avatar</a>
-                              </li>
-                              <li>
-                                 <a class="" href="badge.html">Badge</a>
-                              </li>
-                              <li>
-                                 <a class="" href="breadcrumbs.html">Breadcrumb</a>
-                              </li>
-                              <li>
-                                 <a class="" href="buttons.html">Button</a>
-                              </li>
-                              <li>
-                                 <a class="" href="cards.html">Cards</a>
-                              </li>
-                              <li>
-                                 <a class="" href="carousel.html">Carousel</a>
-                              </li>
-                              <li>
-                                 <a class="" href="checkbox.html">Checkbox</a>
-                              </li>
-                              <li>
-                                 <a class="" href="collapse.html">Collapse</a>
-                              </li>
-                              <li>
-                                 <a class="" href="comments.html">Comments</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li>
-                           <span class="mega-title">Components</span>
-                           <ul>
-                              <li>
-                                 <a class="" href="dashboard-base.html">Typography</a>
-                              </li>
-                              <li>
-                                 <a class="" href="date-picker.html">DatePicker</a>
-                              </li>
-                              <li>
-                                 <a class="" href="drawer.html">Drawer</a>
-                              </li>
-                              <li>
-                                 <a class="" href="drag-drop.html">Drag &
-                                    Drop</a>
-                              </li>
-                              <li>
-                                 <a class="" href="dropdown.html">Dropdown</a>
-                              </li>
-                              <li>
-                                 <a class="" href="empty.html">Empty</a>
-                              </li>
-                              <li>
-                                 <a class="" href="input.html">Input</a>
-                              </li>
-                              <li>
-                                 <a class="" href="list.html">List</a>
-                              </li>
-                              <li>
-                                 <a class="" href="menu.html">Menu</a>
-                              </li>
-                              <li>
-                                 <a class="" href="message.html">Message</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li>
-                           <span class="mega-title">Components</span>
-                           <ul>
-                              <li>
-                                 <a class="" href="modal.html">Modals</a>
-                              </li>
-                              <li>
-                                 <a class="" href="notifications.html">Notification</a>
-                              </li>
-                              <li>
-                                 <a class="" href="page-header.html">Page
-                                    Headers</a>
-                              </li>
-                              <li>
-                                 <a class="" href="pagination.html">Paginations</a>
-                              </li>
-                              <li>
-                                 <a class="" href="progressbar.html">Progress</a>
-                              </li>
-                              <li>
-                                 <a class="" href="radio.html">Radio</a>
-                              </li>
-                              <li>
-                                 <a class="" href="rate.html">Rate</a>
-                              </li>
-                              <li>
-                                 <a class="" href="result.html">Result</a>
-                              </li>
-                              <li>
-                                 <a class="" href="select.html">Select</a>
-                              </li>
-                              <li>
-                                 <a class="" href="skeleton.html">Skeleton</a>
-                              </li>
-                              <li>
-                                 <a class="" href="time-picker.html">Timepicker</a>
-                              </li>
-                           </ul>
-                        </li>
-                        <li>
-                           <span class="mega-title">Components</span>
-                           <ul>
-                              <li>
-                                 <a class="" href="slider.html">Slider</a>
-                              </li>
-                              <li>
-                                 <a class="" href="spin.html">Spinner</a>
-                              </li>
-                              <li>
-                                 <a class="" href="statistics.html">Statistic</a>
-                              </li>
-                              <li>
-                                 <a class="" href="steps.html">Steps</a>
-                              </li>
-                              <li>
-                                 <a class="" href="switch.html">Switch</a>
-                              </li>
-                              <li>
-                                 <a class="" href="tab.html">Tabs</a>
-                              </li>
-                              <li>
-                                 <a class="" href="tag.html">Tags</a>
-                              </li>
-                              <li>
-                                 <a class="" href="timeline.html">Timeline</a>
-                              </li>
-                              <li>
-                                 <a class="" href="timeline-2.html">Timeline
-                                    2</a>
-                              </li>
-                              <li>
-                                 <a class="" href="timeline-3.html">Timeline
-                                    3</a>
-                              </li>
-                              <li>
-                                 <a class="" href="uploads.html">Upload</a>
-                              </li>
-                           </ul>
-                        </li>
-                     </ul>
-                  </li>
-                  </ul>
-               </div>
-
-            </div>
-         </div>
-
-         <div class="navbar-right">
-            <ul class="navbar-right__menu">
-
-               <form action="/" class="search-form-topMenu">
-                  <span class="search-icon uil uil-search"></span>
-                  <input class="form-control me-sm-2 box-shadow-none" type="search" placeholder="Search..." aria-label="Search">
-               </form>
-               </li>
-               <li class="nav-message">
-                  <div class="dropdown-custom">
-
-
-                     <div class="dropdown-parent-wrapper">
-                        <div class="dropdown-wrapper">
+                        <div>
+                            <h1 class="text-lg lg:text-xl font-bold text-gray-900 leading-tight">@yield('page_title', 'Dashboard')</h1>
+                            <p class="text-xs text-gray-500 hidden sm:block">@yield('page_subtitle', 'Welcome back, ' . Auth::user()->name)</p>
                         </div>
-                     </div>
-               </li>
+                    </div>
 
-               <li class="nav-author">
-                  <div class="dropdown-custom">
-                     <span class="nav-item__title">Dubai Tailor Shop<i class="las la-angle-down nav-item__arrow"></i></span>
-                     </a>
-                     <div class="dropdown-parent-wrapper">
-                        <div class="dropdown-wrapper">
-                           <div class="nav-author__info">
-                              <div class="author-img">
-                                 <img src="{{ asset('admin_assets/img/author-nav.jpg') }}" alt="" class="rounded-circle">
-                              </div>
-                              <div>
-                                 <h6>Dubai Tailor Shop</h6>
+                    <!-- Right Side Controls -->
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <!-- Active Shop Switcher (Admin/Manager) -->
+                        @if(($allBranches ?? collect())->count() > 1 && auth()->user()->hasRole(['admin', 'manager']))
+                        <div class="relative hidden sm:block">
+                            <button id="branch-menu-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#141418] text-amber-400 text-xs font-semibold hover:bg-gray-800 transition">
+                                <i class="fas fa-store"></i>
+                                <span>{{ $activeBranch->name ?? 'Select Shop' }}</span>
+                                <i class="fas fa-chevron-down text-[10px]"></i>
+                            </button>
+                            <div id="branch-menu-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl py-2 z-30 border border-gray-100">
+                                <div class="px-3 py-1 text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Switch Active Shop</div>
+                                @foreach($allBranches as $bItem)
+                                    <a href="{{ route('branch.switch', $bItem) }}" class="flex items-center justify-between px-3 py-2 text-xs hover:bg-amber-50 {{ $activeBranch && $activeBranch->id === $bItem->id ? 'text-amber-600 font-bold' : 'text-gray-700' }}">
+                                        <span>{{ $bItem->name }}</span>
+                                        <span class="text-gray-400">{{ $bItem->city }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                        @endif
 
-                              </div>
-                           </div>
-                           <div class="nav-author__options">
-                              <ul>
-                                 <li>
-                                    <a href="{{ route('profile.edit') }}" class=""> Profile</a>
-                                 </li>
-
-                           </div>
+                        <!-- Global Search -->
+                        <div class="hidden md:block relative">
+                            <input type="text" id="globalSearch" placeholder="Quick filter..."
+                                class="pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-amber-500 w-48 lg:w-56">
+                            <i class="fas fa-search absolute left-2.5 top-2.5 text-gray-400 text-xs"></i>
                         </div>
 
-                     </div>
-                  </div>
-               </li>
+                        <!-- Light/Dark Mode Toggle -->
+                        <button id="theme-toggle-btn" type="button" title="Toggle Dark/Light Mode" class="p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-amber-600 transition">
+                            <i class="fas fa-moon"></i>
+                        </button>
 
-            </ul>
+                        <!-- Home Link in Top-Right Profile Area -->
+                        <a href="{{ route('home') }}" title="Go to Home Page" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 hover:bg-amber-500 hover:text-[#141418] text-xs font-semibold transition">
+                            <i class="fas fa-home"></i>
+                            <span class="hidden sm:inline">Home</span>
+                        </a>
 
-            <div class="navbar-right__mobileAction d-md-none">
-               <a href="#" class="btn-search">
-                  <img src="{{ asset('admin_assets/img/svg/search.svg') }}" alt="search" class="svg feather-search">
-                  <img src="{{ asset('admin_assets/img/svg/x.svg') }}" alt="x" class="svg feather-x"></a>
-               <a href="#" class="btn-author-action">
-                  <img class="" src="img/svg/more-vertical.svg') }}" alt="more-vertical"></a>
-            </div>
-         </div>
+                        <!-- User Dropdown with Profile Image -->
+                        <div class="relative">
+                            <button id="user-menu-btn" type="button" class="flex items-center gap-2 hover:bg-gray-100 rounded-xl px-2 py-1 transition">
+                                @if(Auth::user()->profile_image)
+                                    <img src="{{ asset('uploads/profiles/' . Auth::user()->profile_image) }}" alt="{{ Auth::user()->name }}" class="w-8 h-8 rounded-full object-cover border-2 border-amber-500/60">
+                                @else
+                                    <div class="w-8 h-8 rounded-full bg-[#141418] text-amber-400 border border-amber-500/50 flex items-center justify-center font-bold text-xs uppercase">
+                                        {{ substr(Auth::user()->name, 0, 2) }}
+                                    </div>
+                                @endif
+                                <span class="hidden md:inline text-xs font-semibold text-gray-700">{{ Auth::user()->name }}</span>
+                                <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                            </button>
 
-      </nav>
-   </header>
+                            <div id="user-menu-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl py-2 z-30 border border-gray-100">
+                                <div class="px-4 py-3 border-b border-gray-100 flex items-center gap-3">
+                                    @if(Auth::user()->profile_image)
+                                        <img src="{{ asset('uploads/profiles/' . Auth::user()->profile_image) }}" alt="{{ Auth::user()->name }}" class="w-10 h-10 rounded-full object-cover border border-amber-500/50 shrink-0">
+                                    @else
+                                        <div class="w-10 h-10 rounded-full bg-[#141418] text-amber-400 flex items-center justify-center font-bold text-sm uppercase shrink-0">
+                                            {{ substr(Auth::user()->name, 0, 2) }}
+                                        </div>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-semibold text-gray-800 truncate">{{ Auth::user()->name }}</p>
+                                        <p class="text-xs text-gray-500 truncate">{{ Auth::user()->email }}</p>
+                                        <span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-100 text-amber-800">{{ str_replace('_', ' ', Auth::user()->role) }}</span>
+                                    </div>
+                                </div>
+                                <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-amber-50">
+                                    <i class="fas fa-user mr-2 text-amber-600"></i> My Profile &amp; Photo
+                                </a>
+                                <a href="{{ auth()->user()->isMasterAdmin() ? route('admin.dashboard') : route('dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-amber-50">
+                                    <i class="fas fa-chart-line mr-2 text-amber-600"></i> Dashboard
+                                </a>
+                                <a href="{{ route('home') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-amber-50">
+                                    <i class="fas fa-home mr-2 text-amber-600"></i> Public Home Page
+                                </a>
+                                @if(auth()->user()->isMasterAdmin())
+                                <a href="{{ route('admin.settings.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-amber-50">
+                                    <i class="fas fa-palette mr-2 text-amber-600"></i> Home Page Settings
+                                </a>
+                                <a href="{{ route('admin.security.index') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-amber-50">
+                                    <i class="fas fa-shield-alt mr-2 text-amber-600"></i> Audit Logs &amp; Backups
+                                </a>
+                                @endif
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                                        <i class="fas fa-sign-out-alt mr-2"></i> Sign Out
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
 
+            <!-- Main Content -->
+            <main class="p-4 lg:p-6 flex-1">
+                @yield('content')
+            </main>
 
+        </div>
+    </div>
 
-   <main class="main-content">
+    <script>
+        (function() {
+            const sidebar = document.getElementById('admin-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const mobileBtn = document.getElementById('mobile-menu-btn');
+            const collapseBtn = document.getElementById('desktop-collapse-btn');
+            const themeBtn = document.getElementById('theme-toggle-btn');
 
-      <div class="sidebar-wrapper">
-         <div class="sidebar sidebar-collapse" id="sidebar">
-            <div class="sidebar__menu-group">
-               <ul class="sidebar_nav">
-                  <li class="has-child open">
-                     <a href="#">
-                        <span class="nav-icon uil uil-create-dashboard"></span>
-                        <span class="menu-text">Dashboard</span>
+            // Restore collapsed state
+            if (localStorage.getItem('sidebar_collapsed') === '1' && window.innerWidth >= 1024) {
+                sidebar?.classList.add('collapsed');
+            }
 
-                  </li>
-                  <span class="toggle-icon"></span>
-                  </a>
-                  <ul>
-                     <li class="">
-                     </li>
-                  </ul>
-                  </li>
-                  <li class="has-child">
+            // Restore theme
+            if (localStorage.getItem('admin_dark_mode') === '1') {
+                document.body.classList.add('dark-theme');
+            }
 
-                     <a href="#" class="">
+            collapseBtn?.addEventListener('click', function() {
+                sidebar?.classList.toggle('collapsed');
+                localStorage.setItem('sidebar_collapsed', sidebar?.classList.contains('collapsed') ? '1' : '0');
+            });
 
-                        <!-- <span class="fas fa-users"  style="margin-right: 8px;">Admin</span> -->
+            mobileBtn?.addEventListener('click', function() {
+                sidebar?.classList.toggle('-translate-x-full');
+                backdrop?.classList.toggle('hidden');
+            });
 
+            backdrop?.addEventListener('click', function() {
+                sidebar?.classList.add('-translate-x-full');
+                backdrop?.classList.add('hidden');
+            });
 
-                  <li>
-                     <a href="{{ route('users.create') }}" class="{{ request()->routeIs('users.create') ? 'active' : '' }}">Users</a>
-                     <a href="{{ route('pents.create') }}" class="{{ request()->routeIs('pents.create') ? 'active' : '' }}">Pents</a>
-                     <a href="{{ route('shirts.create') }}" class="{{ request()->routeIs('shirts.create') ? 'active' : '' }}">shirts</a>
-                     <a href="{{ route('waistcoats.create') }}" class="{{ request()->routeIs('waistcoats.create') ? 'active' : '' }}">waistcoats</a>
-                     <a href="{{ route('shalwar-kameez.create') }}" class="{{ request()->routeIs('shalwar-kameez.create') ? 'active' : '' }}">Shalwar Kameez</a>
-                     <a href="{{ route('invoice.create') }}" class="{{ request()->routeIs('invoice.create') ? 'active' : '' }}">Invoice</a>
-                  </li>
+            themeBtn?.addEventListener('click', function() {
+                document.body.classList.toggle('dark-theme');
+                localStorage.setItem('admin_dark_mode', document.body.classList.contains('dark-theme') ? '1' : '0');
+            });
 
+            // Dropdowns
+            const toggleDropdown = (btnId, menuId) => {
+                const btn = document.getElementById(btnId);
+                const menu = document.getElementById(menuId);
+                btn?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    menu?.classList.toggle('hidden');
+                });
+                document.addEventListener('click', (e) => {
+                    if (menu && !menu.classList.contains('hidden') && !btn?.contains(e.target) && !menu.contains(e.target)) {
+                        menu.classList.add('hidden');
+                    }
+                });
+            };
+            toggleDropdown('user-menu-btn', 'user-menu-dropdown');
+            toggleDropdown('branch-menu-btn', 'branch-menu-dropdown');
 
+            // Global table quick filter
+            document.getElementById('globalSearch')?.addEventListener('keyup', function() {
+                const searchTerm = this.value.toLowerCase();
+                document.querySelectorAll('tbody tr').forEach(row => {
+                    row.style.display = row.textContent.toLowerCase().includes(searchTerm) ? '' : 'none';
+                });
+            });
+        })();
+    </script>
 
-
-                  <!-- <i class="fas fa-users" style="margin-right: 8px;"></i>  -->
-
-
-
-
-                  </a>
-                  <ul>
-
-                     <li>
-
-                     </li>
-
-                     <li class="l_navbar">
-
-                     </li>
-                     <li class="layout">
-
-                     </li>
-                     <li class="layout">
-
-                     </li>
-                  </ul>
-
-                  <li class="has-child">
-
-                     <ul>
-                        <li class="">
-                           <a href="inbox.html">Inbox</a>
-                        </li>
-                        <li class="">
-                           <a href="read-email.html">Read
-                              Email</a>
-                        </li>
-                     </ul>
-                  </li>
-                  <li class="has-child">
-                     <ul>
-                        <li class="">
-                           <a href="profile.html">My Profile</a>
-                        </li>
-                        <li class="">
-                           <a href="profile-setting.html">Profile Settings</a>
-
-
-                        </li>
-                     </ul>
-                  </li>
-
-                  <li class="">
-                     <a href="login.html">
-                        <a href="#" class="nav-author__signout"
-                           onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                           <i class="uil uil-sign-out-alt"></i> Sign Out</a>
-
-
-                        <form id="logout-form" method="POST" action="{{ route('logout') }}" style="display: none;">
-                           @csrf
-                        </form>
-                     </a>
-                  </li>
-
-               </ul>
-            </div>
-         </div>
-      </div>
-
-
-      @yield('content')
-
-
-
-
-
-      <footer class="footer-wrapper">
-         <div class="footer-wrapper__inside">
-            <div class="container-fluid">
-               <div class="row">
-                  <div class="col-md-6">
-                     <div class="footer-copyright">
-                        <p><span>© 2023</span><a href="#">Sovware</a>
-                        </p>
-                     </div>
-                  </div>
-                  <div class="col-md-6">
-                     <div class="footer-menu text-end">
-                        <ul>
-                           <li>
-                              <a href="#">About</a>
-                           </li>
-                           <li>
-                              <a href="#">Team</a>
-                           </li>
-                           <li>
-                              <a href="#">Contact</a>
-                           </li>
-                        </ul>
-                     </div>
-
-                  </div>
-               </div>
-            </div>
-         </div>
-      </footer>
-   </main>
-   <div id="overlayer">
-      <div class="loader-overlay">
-         <div class="dm-spin-dots spin-lg">
-            <span class="spin-dot badge-dot dot-primary"></span>
-            <span class="spin-dot badge-dot dot-primary"></span>
-            <span class="spin-dot badge-dot dot-primary"></span>
-            <span class="spin-dot badge-dot dot-primary"></span>
-         </div>
-      </div>
-   </div>
-   <div class="overlay-dark-sidebar"></div>
-   <div class="customizer-overlay"></div>
-   <script src="http://maps.googleapis.com/maps/api/js?key=AIzaSyBgYKHZB_QKKLWfIRaYPCadza3nhTAbv7c"></script>
-
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery/jquery-3.5.1.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery/jquery-ui.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/bootstrap/popper.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/bootstrap/bootstrap.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/moment/moment.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/accordion.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/apexcharts.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/autoComplete.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/Chart.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/daterangepicker.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/drawer.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/dynamicBadge.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/dynamicCheckbox.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/footable.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/fullcalendar@5.2.0.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/google-chart.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery-jvectormap-2.0.5.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery-jvectormap-world-mill-en.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery.countdown.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery.filterizr.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery.magnific-popup.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery.peity.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/jquery.star-rating-svg.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/leaflet.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/leaflet.markercluster.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/loader.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/message.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/moment.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/muuri.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/notification.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/popover.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/select2.full.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/slick.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/trumbowyg.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/vendor_assets/js/wickedpicker.min.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/apexmain.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/charts.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/drag-drop.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/footable.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/full-calendar.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/googlemap-init.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/icon-loader.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/jvectormap-init.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/leaflet-init.js') }}"></script>
-   <script src="{{ asset('admin_assets/assets/theme_assets/js/main.js') }}"></script>
-
+    @stack('scripts')
 </body>
 
 </html>

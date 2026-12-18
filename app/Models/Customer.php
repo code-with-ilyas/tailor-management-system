@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class Customer extends Authenticatable
+{
+    use HasFactory, Notifiable;
+
+    protected $table = 'customers';
+
+    protected $fillable = [
+        'branch_id',
+        'name',
+        'email',
+        'phone',
+        'whatsapp_number',
+        'address',
+        'city',
+        'notes',
+        'opening_balance',
+        'password',
+        'is_active',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'password' => 'hashed',
+        'is_active' => 'boolean',
+    ];
+
+    // Relationships
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function measurements()
+    {
+        return $this->hasMany(Measurement::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    // Get default measurement
+    public function defaultMeasurement()
+    {
+        return $this->hasOne(Measurement::class)->where('is_default', true);
+    }
+
+    // Get total orders count
+    public function getTotalOrdersAttribute()
+    {
+        return $this->orders()->count();
+    }
+
+    // Get total spent
+    public function getTotalSpentAttribute()
+    {
+        return $this->orders()->sum('total_amount');
+    }
+
+    // Get pending balance
+    public function getPendingBalanceAttribute()
+    {
+        return $this->orders()->sum('remaining_amount');
+    }
+}
