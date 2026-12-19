@@ -12,7 +12,12 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Nightly hash-free backup (keeps newest 7).
+        $schedule->command('db:backup')->dailyAt('02:00');
+
+        // Daily subscription housekeeping: trial-ending / past-due /
+        // suspended events into the activity log for master admin.
+        $schedule->command('subscriptions:check')->dailyAt('08:00');
     }
 
     /**

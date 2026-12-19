@@ -40,12 +40,15 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => 'customer',  // ← ADD THIS LINE
+            'is_active' => true,   // ← ADD THIS LINE (optional)
         ]);
 
         event(new Registered($user));
 
         Auth::login($user);
 
-        return redirect(RouteServiceProvider::HOME);
+        // Redirect customers to home page, not admin dashboard
+        return redirect()->route('home');
     }
 }

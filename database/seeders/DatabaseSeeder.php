@@ -2,16 +2,29 @@
 
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        $this->call(UserSeeder::class);
+        // Always: default tenant + branch + Admin + Master Admin (env passwords).
+        $this->call(AdminUserSeeder::class);
+
+        // Demo content is opt-in so production installs start clean.
+        if (filter_var(env('SEED_DEMO_DATA', false), FILTER_VALIDATE_BOOLEAN)) {
+            $this->call([
+                UserSeeder::class,
+                CustomerSeeder::class,
+                DesignSeeder::class,
+                MeasurementSeeder::class,
+                OrderSeeder::class,
+                OrderItemSeeder::class,
+                PaymentSeeder::class,
+            ]);
+
+            // Keep demo order totals derived from their payments.
+            \App\Models\Order::withoutGlobalScopes()->each(fn ($order) => $order->syncPaymentTotals());
+        }
     }
 }

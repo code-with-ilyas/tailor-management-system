@@ -2,69 +2,39 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Invoice;
-use App\Models\User;
-use Illuminate\Http\Request;
+use App\Models\Order;
+use App\Services\BranchContext;
+use App\Services\StorefrontContext;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class InvoiceController extends Controller
 {
-    public function printInvoice($id)
+    protected function loadOrderData(Order $order): array
     {
-        // Retrieve the invoice from the database
-        $invoice = Invoice::findOrFail($id);
+        $order->load(['customer', 'items.design', 'payments', 'measurement', 'branch', 'cuttingMaster', 'tailor']);
+        $branch = $order->branch ?? BranchContext::active();
+        $trackUrl = StorefrontContext::trackOrderUrl($order);
+        // QR is generated locally (SVG data URI) — no third-party service.
+        $qrSvg = \App\Services\QrCodeService::svgDataUri($trackUrl);
+        $qrUrl = $qrSvg;
 
-        // Return the view for printing
-        return view('invoices.invoice-print', compact('invoice'));
+        return compact('order', 'branch', 'trackUrl', 'qrUrl', 'qrSvg');
     }
 
-    public function index()
+    public function printA4(Order $order)
     {
-        // Paginate invoices
-        $invoices = Invoice::paginate(5);
-        return view('invoices.index', compact('invoices')); 
+        return view('invoices.a4', $this->loadOrderData($order));
     }
 
-    public function create()
+    public function printThermal(Order $order)
     {
-        // Pass customers to the view for selecting a customer
-        $customers = User::all();
-        return view('invoices.create', compact('customers'));
+        return view('invoices.thermal', $this->loadOrderData($order));
     }
 
-    public function store(Request $request)
+    public function downloadPDF(Order $order)
     {
-        // Validate the form data
-        $request->validate([
-            'invoice_number' => 'required|unique:invoices',  // Ensure invoice number is unique
-            'customer_id' => 'required|exists:users,id',  // Ensure valid customer
-            'order_details' => 'required',  // Ensure order details are provided
-            'total_amount' => 'required|numeric',  // Ensure total amount is numeric
-            'discount' => 'nullable|numeric',  // Discount can be null but must be numeric
-            'advanced_payment' => 'nullable|numeric', // <-- New
-            'status' => 'required|in:pending,paid',  // Ensure valid status
-        ]);
+        $pdf = Pdf::loadView('invoices.pdf', $this->loadOrderData($order));
 
-        // Create the invoice
-        Invoice::create([
-            'invoice_number' => $request->invoice_number,
-            'customer_id' => $request->customer_id,
-            'order_details' => $request->order_details,
-            'total_amount' => $request->total_amount,
-            'discount' => $request->discount ?? 0,  // Default discount to 0 if null
-            'advanced_payment' => $request->advanced_payment ?? 0, // <-- New
-            'status' => $request->status,
-        ]);
-
-        // Redirect with success message
-        return redirect()->route('invoice.index')->with('success', 'Invoice created successfully!');
+        return $pdf->download('invoice-' . $order->order_number . '.pdf');
     }
-
-   // In your InvoiceController.php
-public function show($id)
-{
-    $invoice = Invoice::with('customer')->findOrFail($id);
-    return view('invoices.show', compact('invoice'));
 }
-}
-
-
