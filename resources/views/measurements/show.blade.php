@@ -21,6 +21,9 @@
             <a href="{{ route('measurements.print', $measurement) }}" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-bold text-xs shadow">
                 <i class="fas fa-print mr-1.5"></i> Print Tailor Slip (Sizes &amp; Icons)
             </a>
+            <a href="{{ route('orders.create', ['customer_id' => $measurement->customer_id, 'measurement_id' => $measurement->id]) }}" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600">
+                <i class="fas fa-copy mr-1"></i> Copy to New Order
+            </a>
             <a href="{{ route('measurements.edit', $measurement) }}" class="px-4 py-2.5 rounded-xl bg-white/10 text-amber-300 text-xs font-semibold hover:bg-white/20">
                 <i class="fas fa-edit mr-1"></i> Edit
             </a>

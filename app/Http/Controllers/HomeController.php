@@ -4,21 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\Branch;
 use App\Models\Customer;
-use App\Models\Design;
 use App\Models\Order;
 use App\Services\BranchContext;
+use App\Services\StorefrontContext;
+use App\Services\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $activeBranch = BranchContext::active();
-        $branches = BranchContext::allActive();
+        $tenant = StorefrontContext::resolve($request);
+        $activeBranch = StorefrontContext::branch() ?: BranchContext::active();
+        $branches = $tenant
+            ? $tenant->branches()->where('is_active', true)->orderBy('display_order')->orderBy('id')->get()
+            : BranchContext::allActive();
 
-        $designQuery = Design::where('is_active', true)
-            ->when($activeBranch?->tenant_id, fn ($q) => $q->where('tenant_id', $activeBranch->tenant_id));
+        $designQuery = StorefrontContext::designsQuery();
 
         $featuredDesigns = (clone $designQuery)
             ->orderBy('display_order')
@@ -26,7 +29,6 @@ class HomeController extends Controller
             ->take(8)
             ->get();
 
-        // Dynamic categories from database
         $categories = (clone $designQuery)
             ->select('category', DB::raw('COUNT(*) as total'))
             ->groupBy('category')
@@ -34,12 +36,17 @@ class HomeController extends Controller
             ->take(4)
             ->get();
 
-        // Real database statistics
         $stats = [
             'branches' => $branches->count(),
             'designs' => (clone $designQuery)->count(),
-            'customers' => Customer::when($activeBranch, fn ($q) => $q->where('branch_id', $activeBranch->id))->count(),
-            'orders' => Order::when($activeBranch, fn ($q) => $q->where('branch_id', $activeBranch->id))->count(),
+            'customers' => Customer::withoutGlobalScopes()
+                ->when($tenant, fn ($q) => $q->where('tenant_id', $tenant->id))
+                ->when($activeBranch, fn ($q) => $q->where('branch_id', $activeBranch->id))
+                ->count(),
+            'orders' => Order::withoutGlobalScopes()
+                ->when($tenant, fn ($q) => $q->where('tenant_id', $tenant->id))
+                ->when($activeBranch, fn ($q) => $q->where('branch_id', $activeBranch->id))
+                ->count(),
         ];
 
         $settings = [
@@ -72,7 +79,24 @@ class HomeController extends Controller
             return back()->with('error', 'Selected shop branch is currently inactive.');
         }
 
-        BranchContext::setActive($branch);
+        $user = auth()->user();
+        if ($user && !$user->isMasterAdmin()) {
+            if ((int) $branch->tenant_id !== (int) $user->tenant_id) {
+                abort(404);
+            }
+            if (!$user->hasRole(['admin', 'manager']) && (int) $branch->id !== (int) $user->branch_id) {
+                abort(403, 'You can only use your assigned branch.');
+            }
+        }
+
+        if ($branch->tenant?->isLocked()) {
+            return back()->with('error', 'This shop is currently unavailable.');
+        }
+
+        if ($branch->tenant) {
+            TenantContext::setResolvedTenant($branch->tenant);
+        }
+        BranchContext::setResolvedBranch($branch);
 
         return back()->with('success', 'Switched active shop to ' . $branch->name);
     }

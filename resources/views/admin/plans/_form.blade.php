@@ -4,8 +4,12 @@
         <input type="text" name="name" value="{{ old('name', $plan?->name) }}" required class="w-full rounded-lg border-gray-300 text-sm">
     </div>
     <div>
-        <label class="block text-xs font-semibold text-gray-500 mb-1">Price (Rs.)</label>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Price (Rs)</label>
         <input type="number" name="price" step="0.01" min="0" value="{{ old('price', $plan?->price ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Billing Days</label>
+        <input type="number" name="billing_days" min="1" max="366" value="{{ old('billing_days', $plan?->billing_days ?? 30) }}" class="w-full rounded-lg border-gray-300 text-sm">
     </div>
     <div>
         <label class="block text-xs font-semibold text-gray-500 mb-1">Branch Limit (blank = unlimited)</label>

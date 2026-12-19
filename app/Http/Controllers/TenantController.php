@@ -41,9 +41,13 @@ class TenantController extends Controller
 
     public function index()
     {
-        $tenants = Tenant::withCount('branches')->with('users')->latest()->paginate(15);
+        $tenants = Tenant::withCount('branches')
+            ->with(['users', 'plan', 'subscriptionPayments' => fn ($q) => $q->latest('paid_at')->limit(3)])
+            ->latest()
+            ->paginate(15);
+        $plans = \App\Models\Plan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get();
 
-        return view('admin.tenants.index', compact('tenants'));
+        return view('admin.tenants.index', compact('tenants', 'plans'));
     }
 
     public function store(Request $request)
@@ -87,8 +91,12 @@ class TenantController extends Controller
                 'branch_limit' => $branchLimit,
                 'plan_id' => $plan?->id,
                 'status' => 'active',
+                'approval_status' => 'approved',
+                'approved_at' => now(),
                 'subscription_type' => $validated['subscription_type'],
+                'subscription_status' => $validated['subscription_type'] === 'lifetime' ? 'active' : 'active',
                 'subscription_ends_at' => $validated['subscription_type'] === 'expiring' ? ($validated['subscription_ends_at'] ?? now()->addMonth()) : null,
+                'current_period_started_at' => now()->toDateString(),
                 'grace_days' => 7,
                 'features' => $features,
             ]);
@@ -101,10 +109,10 @@ class TenantController extends Controller
                 'city' => $validated['initial_branch_city'] ?? 'Lahore',
                 'country' => 'Pakistan',
                 'currency' => 'PKR',
-                'currency_symbol' => 'Rs.',
+                'currency_symbol' => 'Rs',
                 'phone' => $validated['phone'] ?? null,
                 'email' => $validated['email'],
-                'is_main' => false,
+                'is_main' => true,
                 'is_active' => true,
             ]);
 
@@ -167,7 +175,12 @@ class TenantController extends Controller
         if ($request->input('type') === 'lifetime') {
             $tenant->update([
                 'subscription_type' => 'lifetime',
+                'subscription_status' => 'active',
                 'subscription_ends_at' => null,
+                'trial_ends_at' => null,
+                'status' => 'active',
+                'approval_status' => 'approved',
+                'approved_at' => $tenant->approved_at ?: now(),
             ]);
         } else {
             $base = $tenant->subscription_ends_at && $tenant->subscription_ends_at->isFuture()
@@ -176,10 +189,48 @@ class TenantController extends Controller
             $tenant->update([
                 'subscription_type' => 'expiring',
                 'subscription_ends_at' => $base->copy()->addDays($days),
+                'status' => 'active',
+                'approval_status' => 'approved',
+                'approved_at' => $tenant->approved_at ?: now(),
             ]);
+            $tenant->syncSubscriptionStatus();
         }
 
         return back()->with('success', "Subscription updated for {$tenant->name}.");
+    }
+
+    public function approve(Tenant $tenant)
+    {
+        app(\App\Services\SubscriptionService::class)->approve($tenant, auth()->user());
+
+        return back()->with('success', "{$tenant->name} approved. The shop can now use its trial.");
+    }
+
+    public function extendTrial(Request $request, Tenant $tenant)
+    {
+        $validated = $request->validate([
+            'days' => 'required|integer|min:1|max:365',
+        ]);
+
+        app(\App\Services\SubscriptionService::class)->extendTrial($tenant, (int) $validated['days'], auth()->user());
+
+        return back()->with('success', "Trial extended for {$tenant->name}.");
+    }
+
+    public function recordPayment(Request $request, Tenant $tenant)
+    {
+        $validated = $request->validate([
+            'plan_id' => 'required|exists:plans,id',
+            'amount' => 'required|numeric|min:0',
+            'payment_method' => 'required|in:cash,bank,online,card',
+            'paid_at' => 'required|date',
+            'reference' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $payment = app(\App\Services\SubscriptionService::class)->recordManualPayment($tenant, $validated, auth()->user());
+
+        return back()->with('success', "Payment recorded for {$tenant->name}. Subscription is active until {$payment->period_ends_at?->format('d M Y')}.");
     }
 
     public function backup()

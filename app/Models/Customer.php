@@ -80,9 +80,19 @@ class Customer extends Authenticatable
         return $this->orders()->sum('total_amount');
     }
 
-    // Get pending balance
+    // Get pending balance from the single ledger source of truth.
     public function getPendingBalanceAttribute()
     {
-        return $this->orders()->sum('remaining_amount');
+        return \App\Support\Money::fromPaisa(app(\App\Services\CustomerLedgerService::class)->outstandingPaisa($this));
+    }
+
+    public function getLedgerBalanceAttribute()
+    {
+        return app(\App\Services\CustomerLedgerService::class)->balance($this);
+    }
+
+    public function getAdvanceBalanceAttribute()
+    {
+        return \App\Support\Money::fromPaisa(app(\App\Services\CustomerLedgerService::class)->advancePaisa($this));
     }
 }

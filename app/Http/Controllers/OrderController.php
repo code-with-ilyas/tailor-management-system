@@ -48,7 +48,7 @@ class OrderController extends Controller
         }
 
         if ($request->boolean('late')) {
-            $query->whereNotIn('status', [Order::STATUS_READY, Order::STATUS_DELIVERED, Order::STATUS_CANCELLED])
+            $query->whereNotIn('status', [Order::STATUS_DELIVERED, Order::STATUS_CANCELLED])
                   ->whereDate('delivery_date', '<', now()->toDateString());
         }
 
@@ -62,15 +62,48 @@ class OrderController extends Controller
 
         $orders = $query->latest()->paginate(15)->withQueryString();
 
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('orders._results', compact('orders'));
+        }
+
         return view('orders.index', compact('orders'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $customers = Customer::where('is_active', true)->get();
-        $designs = Design::where('is_active', true)->get();
+        $customers = Customer::where('is_active', true)->orderBy('name')->get();
+        $designs = Design::where('is_active', true)->orderBy('name')->get();
         $inventoryItems = \App\Models\InventoryItem::orderBy('name')->get();
-        return view('orders.create', compact('customers', 'designs', 'inventoryItems'));
+
+        $selectedMeasurement = null;
+        $selectedCustomer = null;
+        $customerMeasurements = collect();
+
+        if ($request->filled('measurement_id')) {
+            $selectedMeasurement = Measurement::with('customer')->find($request->integer('measurement_id'));
+            if ($selectedMeasurement) {
+                $selectedCustomer = $selectedMeasurement->customer;
+                if ($request->filled('customer_id') && (int) $request->customer_id !== (int) $selectedMeasurement->customer_id) {
+                    $selectedMeasurement = null;
+                    $selectedCustomer = Customer::find($request->integer('customer_id'));
+                }
+            }
+        } elseif ($request->filled('customer_id')) {
+            $selectedCustomer = Customer::find($request->integer('customer_id'));
+        }
+
+        if ($selectedCustomer) {
+            $customerMeasurements = Measurement::where('customer_id', $selectedCustomer->id)
+                ->orderByDesc('is_default')->latest()->get();
+        }
+
+        $selectedStyles = is_array($selectedMeasurement?->style_options) ? $selectedMeasurement->style_options : [];
+        $prefillNotes = collect([
+            $selectedMeasurement?->fabric_preference ? 'Fabric preference: ' . $selectedMeasurement->fabric_preference : null,
+            $selectedMeasurement?->notes,
+        ])->filter()->implode("\n");
+
+        return view('orders.create', compact('customers', 'designs', 'inventoryItems', 'selectedCustomer', 'selectedMeasurement', 'customerMeasurements', 'selectedStyles', 'prefillNotes'));
     }
 
     public function store(Request $request)
@@ -81,6 +114,12 @@ class OrderController extends Controller
         }
 
         $validated = $this->validateOrder($request);
+        if (!empty($validated['measurement_id'])) {
+            $measurement = Measurement::find($validated['measurement_id']);
+            if (!$measurement || (int) $measurement->customer_id !== (int) $validated['customer_id']) {
+                throw ValidationException::withMessages(['measurement_id' => 'Selected measurement does not belong to this customer.']);
+            }
+        }
         $totals = $this->computeTotals($validated, $request);
 
         $order = DB::transaction(function () use ($request, $validated, $totals) {
@@ -141,7 +180,7 @@ class OrderController extends Controller
             return $order;
         });
 
-        \App\Models\ActivityLog::record('create', 'orders', "Order {$order->order_number} created (Rs. {$order->total_amount}).");
+        \App\Models\ActivityLog::record('create', 'orders', "Order {$order->order_number} created (" . Money::format($order->total_amount) . ").");
 
         return redirect()->route('orders.show', $order)
             ->with('success', 'Order created successfully! Order #: ' . $order->order_number);
@@ -152,7 +191,7 @@ class OrderController extends Controller
         $order->load(['customer', 'measurement', 'items.design', 'items.inventoryItem', 'payments', 'statusLogs.changer']);
         $order->whatsappReadyUrl = \App\Services\NotificationService::whatsappLink(
             $order->customer?->whatsapp_number ?: $order->customer?->phone,
-            "Assalam-o-Alaikum {$order->customer?->name}, your order {$order->order_number} is READY for pickup. Remaining amount: Rs. " . number_format((float) $order->remaining_amount, 0) . '. Thank you!'
+            "Assalam-o-Alaikum {$order->customer?->name}, your order {$order->order_number} is READY for pickup. Remaining amount: " . Money::format($order->remaining_amount) . '. Thank you!'
         );
         return view('orders.show', compact('order'));
     }

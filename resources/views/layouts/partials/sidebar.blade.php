@@ -84,6 +84,13 @@
                     <span class="sidebar-text text-sm">Customers</span>
                 </a>
                 @endif
+                @if($user && $user->hasRole(['admin', 'manager']))
+                <a href="{{ route('subscribers.index') }}"
+                    class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('subscribers*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
+                    <i class="fas fa-envelope-open-text w-5 text-center"></i>
+                    <span class="sidebar-text text-sm">Subscribers</span>
+                </a>
+                @endif
                 @if($user && $user->canAccessModule('designs'))
                 <a href="{{ route('designs.index') }}"
                     class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('designs*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
@@ -192,6 +199,16 @@
                     class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('users*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
                     <i class="fas fa-user-shield w-5 text-center"></i>
                     <span class="sidebar-text text-sm">Staff &amp; Users</span>
+                </a>
+                <a href="{{ route('subscription.index') }}"
+                    class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('subscription*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
+                    <i class="fas fa-crown w-5 text-center"></i>
+                    <span class="sidebar-text text-sm">My Subscription</span>
+                </a>
+                <a href="{{ route('settings.shop.edit') }}"
+                    class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('settings.shop*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
+                    <i class="fas fa-store w-5 text-center"></i>
+                    <span class="sidebar-text text-sm">Shop Settings</span>
                 </a>
             </div>
             @endif

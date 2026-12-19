@@ -50,7 +50,7 @@
 
     <script>
         function updateCartCount() {
-            fetch('{{ route('ecommerce.cart.count') }}')
+            fetch('{{ storefront_route('cart.count') }}')
                 .then(res => res.json())
                 .then(data => {
                     document.querySelectorAll('.cart-count-badge, #cart-count').forEach(el => {

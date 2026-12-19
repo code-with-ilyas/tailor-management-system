@@ -47,15 +47,15 @@
                             </div>
                             <div>
                                 <p class="text-gray-500">Total Amount:</p>
-                                <p class="font-medium">PKR {{ number_format($payment->order->total_amount, 0) }}</p>
+                                <p class="font-medium">{{ \App\Support\Money::format($payment->order->total_amount) }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-500">Total Paid:</p>
-                                <p class="font-medium text-green-600">PKR {{ number_format($payment->order->paid_amount, 0) }}</p>
+                                <p class="font-medium text-green-600">{{ \App\Support\Money::format($payment->order->paid_amount) }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-500">Remaining Balance:</p>
-                                <p class="font-medium text-red-600">PKR {{ number_format($payment->order->remaining_amount, 0) }}</p>
+                                <p class="font-medium text-red-600">{{ \App\Support\Money::format($payment->order->remaining_amount) }}</p>
                             </div>
                         </div>
                     </div>
@@ -90,7 +90,7 @@
                     <!-- Amount -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-dollar-sign mr-1 text-gray-400"></i> Amount (AED) <span class="text-red-500">*</span>
+                            <i class="fas fa-dollar-sign mr-1 text-gray-400"></i> Amount (Rs) <span class="text-red-500">*</span>
                         </label>
                         <input type="number" name="amount" step="0.01" value="{{ old('amount', $payment->amount) }}"
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 @error('amount') border-red-500 @enderror"

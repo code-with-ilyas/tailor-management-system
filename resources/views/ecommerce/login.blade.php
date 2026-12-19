@@ -13,7 +13,7 @@
             <p class="text-sm text-gray-500 mt-1">Track orders, measurements and payments.</p>
         </div>
 
-        <form method="POST" action="{{ route('ecommerce.login') }}" class="space-y-4">
+        <form method="POST" action="{{ storefront_route('login') }}" class="space-y-4">
             @csrf
             <div>
                 <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
@@ -34,7 +34,7 @@
 
         <p class="text-center text-sm text-gray-500 mt-6">
             New here?
-            <a href="{{ route('ecommerce.register') }}" class="text-amber-600 font-semibold hover:text-amber-700">Create an account</a>
+            <a href="{{ storefront_route('register') }}" class="text-amber-600 font-semibold hover:text-amber-700">Create an account</a>
         </p>
     </div>
 </div>

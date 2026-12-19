@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $currency = $activeBranch->currency_symbol ?? 'Rs.';
+    $currency = $activeBranch->currency_symbol ?? 'Rs';
 @endphp
 
 <div class="max-w-3xl mx-auto">
@@ -25,7 +25,7 @@
             @if(session('error'))
                 <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{{ session('error') }}</div>
             @endif
-            <form method="POST" action="{{ route('ecommerce.track-order.submit') }}" class="mb-6">
+            <form method="POST" action="{{ storefront_route('track-order.submit') }}" class="mb-6">
                 @csrf
                 <div class="flex flex-col sm:flex-row gap-3">
                     <input type="text" name="order_number" value="{{ old('order_number', request('order_number')) }}" required
@@ -60,7 +60,7 @@
                         @foreach($order->items as $item)
                         <div class="flex justify-between text-sm">
                             <span class="text-gray-700">{{ $item->design_name }} × {{ $item->quantity }}</span>
-                            <span class="font-semibold text-gray-900">{{ $currency }} {{ number_format($item->total, 0) }}</span>
+                            <span class="font-semibold text-gray-900">{{ \App\Support\Money::format($item->total) }}</span>
                         </div>
                         @endforeach
                     </div>
@@ -69,16 +69,16 @@
                 <div class="border-t border-gray-100 pt-4 space-y-1.5 text-sm">
                     <div class="flex justify-between">
                         <span class="text-gray-600">Total Amount:</span>
-                        <span class="font-bold text-gray-900">{{ $currency }} {{ number_format($order->total_amount, 0) }}</span>
+                        <span class="font-bold text-gray-900">{{ \App\Support\Money::format($order->total_amount) }}</span>
                     </div>
                     <div class="flex justify-between">
                         <span class="text-gray-600">Paid:</span>
-                        <span class="text-emerald-600 font-semibold">{{ $currency }} {{ number_format($order->paid_amount, 0) }}</span>
+                        <span class="text-emerald-600 font-semibold">{{ \App\Support\Money::format($order->paid_amount) }}</span>
                     </div>
                     @if($order->remaining_amount > 0)
                     <div class="flex justify-between">
                         <span class="text-gray-600">Remaining Due:</span>
-                        <span class="text-red-600 font-semibold">{{ $currency }} {{ number_format($order->remaining_amount, 0) }}</span>
+                        <span class="text-red-600 font-semibold">{{ \App\Support\Money::format($order->remaining_amount) }}</span>
                     </div>
                     @endif
                 </div>

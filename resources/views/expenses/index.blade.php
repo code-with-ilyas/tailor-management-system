@@ -11,20 +11,23 @@
     @if(session('success'))
         <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ session('success') }}</div>
     @endif
+    @if(session('error'))
+        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{{ session('error') }}</div>
+    @endif
 
     <!-- Today's Cash Summary -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm border-l-4 border-l-emerald-500">
             <p class="text-xs uppercase font-semibold text-gray-500">Today Cash Received</p>
-            <p class="text-2xl font-bold text-emerald-600 mt-1">{{ $currency }} {{ number_format($todayCashIn, 0) }}</p>
+            <p class="text-2xl font-bold text-emerald-600 mt-1">{{ \App\Support\Money::format($todayCashIn) }}</p>
         </div>
         <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm border-l-4 border-l-red-500">
             <p class="text-xs uppercase font-semibold text-gray-500">Today Cash Expenses</p>
-            <p class="text-2xl font-bold text-red-600 mt-1">{{ $currency }} {{ number_format($todayCashOut, 0) }}</p>
+            <p class="text-2xl font-bold text-red-600 mt-1">{{ \App\Support\Money::format($todayCashOut) }}</p>
         </div>
         <div class="bg-[#141418] text-white rounded-2xl p-5 border border-amber-500/30 shadow-sm">
             <p class="text-xs uppercase font-semibold text-amber-300">Filtered Total Expenses</p>
-            <p class="text-2xl font-bold text-white mt-1">{{ $currency }} {{ number_format($totalExpenses, 0) }}</p>
+            <p class="text-2xl font-bold text-white mt-1">{{ \App\Support\Money::format($totalExpenses) }}</p>
         </div>
     </div>
 
@@ -59,7 +62,15 @@
             <h3 class="font-bold text-gray-900 mb-4">Daily Cash Closing Reconciliation</h3>
             <form action="{{ route('expenses.cash-closing') }}" method="POST" class="space-y-3">
                 @csrf
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">Branch</label>
+                        <select name="branch_id" class="w-full px-3 py-2 border rounded-xl text-sm">
+                            @foreach($branches as $branch)
+                                <option value="{{ $branch->id }}" {{ ($selectedBranch?->id ?? '') == $branch->id ? 'selected' : '' }}>{{ $branch->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">Date</label>
                         <input type="date" name="closing_date" value="{{ $today }}" required class="w-full px-3 py-2 border rounded-xl text-sm">
@@ -100,7 +111,7 @@
                         <div class="text-xs text-gray-500 capitalize">{{ $exp->category }}</div>
                     </td>
                     <td class="px-5 py-3.5 capitalize">{{ $exp->payment_method }}</td>
-                    <td class="px-5 py-3.5 text-right font-bold text-red-600">{{ $currency }} {{ number_format($exp->amount, 0) }}</td>
+                    <td class="px-5 py-3.5 text-right font-bold text-red-600">{{ \App\Support\Money::format($exp->amount) }}</td>
                     <td class="px-5 py-3.5 text-right">
                         <form action="{{ route('expenses.destroy', $exp) }}" method="POST" class="inline" onsubmit="return confirm('Delete expense?')">
                             @csrf @method('DELETE')

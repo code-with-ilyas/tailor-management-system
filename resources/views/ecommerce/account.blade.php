@@ -19,26 +19,26 @@
                 </div>
                 
                 <div class="border-t pt-4 space-y-1">
-                    <a href="{{ route('ecommerce.account') }}" 
-                       class="flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-50 transition {{ request()->routeIs('ecommerce.account') ? 'bg-blue-50 text-blue-600' : '' }}">
+                    <a href="{{ storefront_route('account') }}" 
+                       class="flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-50 transition {{ request()->routeIs(['ecommerce.account', 'storefront.account']) ? 'bg-blue-50 text-blue-600' : '' }}">
                         <i class="fas fa-tachometer-alt w-5"></i>
                         <span>Dashboard</span>
                     </a>
-                    <a href="{{ route('ecommerce.orders') }}" 
-                       class="flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-50 transition {{ request()->routeIs('ecommerce.orders') ? 'bg-blue-50 text-blue-600' : '' }}">
+                    <a href="{{ storefront_route('orders') }}" 
+                       class="flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-50 transition {{ request()->routeIs(['ecommerce.orders', 'storefront.orders']) ? 'bg-blue-50 text-blue-600' : '' }}">
                         <i class="fas fa-shopping-bag w-5"></i>
                         <span>My Orders</span>
                         @if($orders->count() > 0)
                             <span class="ml-auto bg-gray-200 text-gray-700 text-xs rounded-full px-2 py-0.5">{{ $orders->count() }}</span>
                         @endif
                     </a>
-                    <a href="{{ route('ecommerce.measurements') }}" 
-                       class="flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-50 transition {{ request()->routeIs('ecommerce.measurements') ? 'bg-blue-50 text-blue-600' : '' }}">
+                    <a href="{{ storefront_route('measurements') }}" 
+                       class="flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-50 transition {{ request()->routeIs(['ecommerce.measurements', 'storefront.measurements']) ? 'bg-blue-50 text-blue-600' : '' }}">
                         <i class="fas fa-ruler-combined w-5"></i>
                         <span>My Measurements</span>
                     </a>
-                    <a href="{{ route('ecommerce.profile') }}" 
-                       class="flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-50 transition {{ request()->routeIs('ecommerce.profile') ? 'bg-blue-50 text-blue-600' : '' }}">
+                    <a href="{{ storefront_route('profile') }}" 
+                       class="flex items-center gap-3 px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-50 transition {{ request()->routeIs(['ecommerce.profile', 'storefront.profile']) ? 'bg-blue-50 text-blue-600' : '' }}">
                         <i class="fas fa-user-edit w-5"></i>
                         <span>Profile Settings</span>
                     </a>
@@ -71,7 +71,7 @@
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-5 text-center border border-gray-100">
                     <i class="fas fa-money-bill-wave text-3xl text-green-500 mb-2"></i>
-                    <p class="text-2xl font-bold text-gray-800">PKR {{ number_format($orders->sum('total_amount'), 0) }}</p>
+                    <p class="text-2xl font-bold text-gray-800">{{ \App\Support\Money::format($orders->sum('total_amount')) }}</p>
                     <p class="text-sm text-gray-500">Total Spent</p>
                 </div>
                 <div class="bg-white rounded-xl shadow-sm p-5 text-center border border-gray-100">
@@ -85,7 +85,7 @@
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
                     <h3 class="text-lg font-semibold text-gray-800">Recent Orders</h3>
-                    <a href="{{ route('ecommerce.orders') }}" class="text-sm text-blue-600 hover:text-blue-700">View All →</a>
+                    <a href="{{ storefront_route('orders') }}" class="text-sm text-blue-600 hover:text-blue-700">View All →</a>
                 </div>
                 
                 <div class="overflow-x-auto">
@@ -104,7 +104,7 @@
                             <tr class="hover:bg-gray-50">
                                 <td class="px-6 py-3 font-mono text-sm">{{ $order->order_number }}</td>
                                 <td class="px-6 py-3 text-sm">{{ $order->created_at->format('d M Y') }}</td>
-                                <td class="px-6 py-3 text-right font-semibold">PKR {{ number_format($order->total_amount, 0) }}</td>
+                                <td class="px-6 py-3 text-right font-semibold">{{ \App\Support\Money::format($order->total_amount) }}</td>
                                 <td class="px-6 py-3">
                                     <span class="px-2 py-1 text-xs rounded-full 
                                         @if($order->status == 'delivered') bg-green-100 text-green-800
@@ -115,7 +115,7 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-3 text-center">
-                                    <a href="{{ route('ecommerce.track-order', ['order_number' => $order->order_number]) }}" 
+                                    <a href="{{ storefront_route('track-order', ['order_number' => $order->order_number]) }}" 
                                        class="text-blue-600 hover:text-blue-800">
                                         <i class="fas fa-eye"></i>
                                     </a>
@@ -126,7 +126,7 @@
                                 <td colspan="5" class="px-6 py-12 text-center text-gray-500">
                                     <i class="fas fa-shopping-bag text-4xl mb-2 text-gray-300"></i>
                                     <p>No orders yet</p>
-                                    <a href="{{ route('ecommerce.shop') }}" class="text-blue-600 mt-2 inline-block">Start Shopping →</a>
+                                    <a href="{{ storefront_route('shop') }}" class="text-blue-600 mt-2 inline-block">Start Shopping →</a>
                                 </td>
                             </tr>
                             @endforelse
@@ -137,14 +137,14 @@
 
             <!-- Quick Actions -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                <a href="{{ route('ecommerce.shop') }}" class="bg-blue-50 hover:bg-blue-100 rounded-xl p-4 flex items-center justify-between transition">
+                <a href="{{ storefront_route('shop') }}" class="bg-blue-50 hover:bg-blue-100 rounded-xl p-4 flex items-center justify-between transition">
                     <div>
                         <p class="font-semibold text-gray-800">Continue Shopping</p>
                         <p class="text-sm text-gray-500">Explore our latest designs</p>
                     </div>
                     <i class="fas fa-arrow-right text-blue-600"></i>
                 </a>
-                <a href="{{ route('ecommerce.measurements') }}" class="bg-purple-50 hover:bg-purple-100 rounded-xl p-4 flex items-center justify-between transition">
+                <a href="{{ storefront_route('measurements') }}" class="bg-purple-50 hover:bg-purple-100 rounded-xl p-4 flex items-center justify-between transition">
                     <div>
                         <p class="font-semibold text-gray-800">Add Measurements</p>
                         <p class="text-sm text-gray-500">Save your body measurements</p>

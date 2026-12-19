@@ -45,4 +45,28 @@ class Money
     {
         return self::fromPaisa(max(self::toPaisa($paid) - self::toPaisa($total), 0));
     }
+
+    /** Consistent PKR display: Rs 1,234 (paisa shown only when non-zero). */
+    public static function format($amount): string
+    {
+        $paisa = self::toPaisa($amount);
+        $negative = $paisa < 0;
+        $absolute = abs($paisa);
+        $rupees = intdiv($absolute, 100);
+        $remainder = $absolute % 100;
+
+        $formatted = number_format($rupees);
+        if ($remainder > 0) {
+            $formatted .= '.' . str_pad((string) $remainder, 2, '0', STR_PAD_LEFT);
+        }
+
+        return ($negative ? '-Rs ' : 'Rs ') . $formatted;
+    }
+
+    public static function percent($rate): string
+    {
+        $value = (float) $rate;
+
+        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . '%';
+    }
 }

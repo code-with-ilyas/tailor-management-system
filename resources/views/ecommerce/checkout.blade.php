@@ -12,7 +12,7 @@
         <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Complete Your Order</span>
         <h1 class="text-2xl sm:text-3xl font-bold mt-1">Bespoke Checkout</h1>
     </div>
-    <a href="{{ route('ecommerce.cart') }}" class="text-sm text-amber-400 hover:text-amber-300 font-medium">
+    <a href="{{ storefront_route('cart') }}" class="text-sm text-amber-400 hover:text-amber-300 font-medium">
         <i class="fas fa-arrow-left mr-1"></i> Back to Cart
     </a>
 </div>
@@ -21,7 +21,7 @@
 
     <!-- Checkout Form -->
     <div class="lg:col-span-2">
-        <form action="{{ route('ecommerce.checkout.process') }}" method="POST" id="checkoutForm" class="space-y-6">
+        <form action="{{ storefront_route('checkout.process') }}" method="POST" id="checkoutForm" class="space-y-6">
             @csrf
 
             <!-- Customer Information -->
@@ -139,7 +139,15 @@
                         <input type="radio" name="payment_method" value="cash" class="mt-1 text-amber-600 focus:ring-amber-500 payment-method-radio" checked>
                         <div>
                             <span class="font-bold text-sm text-gray-900 block">Cash on Delivery</span>
-                            <span class="text-xs text-gray-500">Pay in {{ $currency }} when you receive your order</span>
+                            <span class="text-xs text-gray-500">Pay in Rs when you receive your order</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-3 p-4 border border-gray-200 rounded-xl cursor-pointer hover:border-amber-500 transition">
+                        <input type="radio" name="payment_method" value="bank" class="mt-1 text-amber-600 focus:ring-amber-500 payment-method-radio">
+                        <div>
+                            <span class="font-bold text-sm text-gray-900 block">Bank Transfer</span>
+                            <span class="text-xs text-gray-500">Place the order now and pay by bank transfer as guided by the shop</span>
                         </div>
                     </label>
 
@@ -155,7 +163,7 @@
                     <div class="flex items-start gap-3 p-4 border border-dashed border-gray-200 rounded-xl bg-gray-50">
                         <div>
                             <span class="font-bold text-sm text-gray-400 block">Card Payment (Stripe)</span>
-                            <span class="text-xs text-gray-400">Online card payment is not available right now — please choose Cash on Delivery.</span>
+                            <span class="text-xs text-gray-400">Online card payment is not available right now — please choose Cash on Delivery or Bank Transfer.</span>
                         </div>
                     </div>
                     @endif
@@ -177,7 +185,7 @@
                 @foreach($cart as $item)
                 <div class="flex justify-between text-gray-300">
                     <span>{{ $item['name'] }} × {{ $item['quantity'] }}</span>
-                    <span class="font-semibold text-white">{{ $currency }} {{ number_format($item['price'] * $item['quantity'], 0) }}</span>
+                    <span class="font-semibold text-white">{{ \App\Support\Money::format(\App\Support\Money::lineTotal($item['quantity'], $item['price'])) }}</span>
                 </div>
                 @endforeach
             </div>
@@ -185,19 +193,19 @@
             <div class="border-t border-white/10 pt-4 space-y-2 text-sm">
                 <div class="flex justify-between text-gray-300">
                     <span>Subtotal:</span>
-                    <span class="text-white">{{ $currency }} {{ number_format($total, 0) }}</span>
+                    <span class="text-white">{{ \App\Support\Money::format($subtotal) }}</span>
                 </div>
                 <div class="flex justify-between text-gray-300">
-                    <span>Shipping:</span>
-                    <span class="text-emerald-400 font-medium">Free</span>
+                    <span>Delivery Fee:</span>
+                    <span class="text-white">{{ \App\Support\Money::toPaisa($deliveryFee) > 0 ? \App\Support\Money::format($deliveryFee) : 'Free' }}</span>
                 </div>
                 <div class="flex justify-between text-gray-300">
                     <span>Tax (5%):</span>
-                    <span class="text-white">{{ $currency }} {{ number_format($total * 0.05, 0) }}</span>
+                    <span class="text-white">{{ \App\Support\Money::format($tax) }}</span>
                 </div>
                 <div class="flex justify-between pt-3 border-t border-white/10">
                     <span class="text-base font-bold text-white">Total:</span>
-                    <span class="text-xl font-bold text-amber-400">{{ $currency }} {{ number_format($total + ($total * 0.05), 0) }}</span>
+                    <span class="text-xl font-bold text-amber-400">{{ \App\Support\Money::format($total) }}</span>
                 </div>
             </div>
         </div>
@@ -212,6 +220,8 @@
             if (!checkoutBtn) return;
             if (this.value === 'card') {
                 checkoutBtn.innerHTML = '<i class="fab fa-stripe mr-2"></i> Pay with Stripe';
+            } else if (this.value === 'bank') {
+                checkoutBtn.innerHTML = '<i class="fas fa-university mr-2"></i> Place Order (Bank Transfer)';
             } else {
                 checkoutBtn.innerHTML = '<i class="fas fa-check-circle mr-2"></i> Place Order (Cash on Delivery)';
             }

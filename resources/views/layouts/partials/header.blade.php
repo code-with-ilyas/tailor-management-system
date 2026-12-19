@@ -31,9 +31,9 @@
             <!-- Desktop Navigation (with Auto-Added Custom Section Links) -->
             <nav class="hidden md:flex items-center gap-1">
                 <a href="{{ route('home') }}" class="px-3.5 py-2 text-sm font-medium rounded-full transition {{ request()->routeIs('home') || request()->is('/') ? 'bg-amber-500/20 text-amber-300' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">Home</a>
-                <a href="{{ route('ecommerce.shop') }}" class="px-3.5 py-2 text-sm font-medium rounded-full transition {{ request()->routeIs('ecommerce.shop') ? 'bg-amber-500/20 text-amber-300' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">Designs</a>
-                <a href="{{ route('ecommerce.track-order') }}" class="px-3.5 py-2 text-sm font-medium rounded-full transition {{ request()->routeIs('ecommerce.track-order') ? 'bg-amber-500/20 text-amber-300' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">Track Order</a>
-                <a href="{{ route('booking.public') }}" class="px-3.5 py-2 text-sm font-medium rounded-full transition {{ request()->routeIs('booking.public') ? 'bg-amber-500/20 text-amber-300' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">Book Online</a>
+                <a href="{{ storefront_route('shop') }}" class="px-3.5 py-2 text-sm font-medium rounded-full transition {{ request()->routeIs(['ecommerce.shop', 'storefront.shop']) ? 'bg-amber-500/20 text-amber-300' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">Designs</a>
+                <a href="{{ storefront_route('track-order') }}" class="px-3.5 py-2 text-sm font-medium rounded-full transition {{ request()->routeIs(['ecommerce.track-order', 'storefront.track-order']) ? 'bg-amber-500/20 text-amber-300' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">Track Order</a>
+                <a href="{{ storefront_route('booking.public') }}" class="px-3.5 py-2 text-sm font-medium rounded-full transition {{ request()->routeIs(['booking.public', 'ecommerce.booking.public', 'storefront.booking.public']) ? 'bg-amber-500/20 text-amber-300' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">Book Online</a>
                 @foreach($customSections as $sec)
                     @if(!empty($sec['nav_label']) && !empty($sec['slug']))
                         <a href="{{ route('home') }}#{{ $sec['slug'] }}" class="px-3.5 py-2 text-sm font-medium rounded-full text-gray-300 hover:text-amber-300 hover:bg-white/5 transition">{{ $sec['nav_label'] }}</a>
@@ -65,12 +65,12 @@
                 </div>
                 @endif
 
-                <a href="{{ route('ecommerce.cart') }}" class="relative group">
+                <a href="{{ storefront_route('cart') }}" class="relative group">
                     <div class="p-2 rounded-full bg-white/5 text-gray-200 group-hover:bg-amber-500/20 group-hover:text-amber-300 transition">
                         <i class="fas fa-shopping-bag text-lg"></i>
                     </div>
                     <span class="absolute -top-1 -right-1 bg-amber-500 text-[#141418] text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center shadow-sm">
-                        {{ session()->has('cart') ? count(session('cart')) : 0 }}
+                        {{ count(\App\Services\StorefrontContext::cart()) }}
                     </span>
                 </a>
 
@@ -81,7 +81,7 @@
                                 Dashboard
                             </a>
                         @else
-                            <a href="{{ route('ecommerce.account') }}" class="px-4 py-2 text-sm font-semibold bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] rounded-full hover:from-amber-400 hover:to-amber-500 transition shadow-sm">
+                            <a href="{{ storefront_route('account') }}" class="px-4 py-2 text-sm font-semibold bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] rounded-full hover:from-amber-400 hover:to-amber-500 transition shadow-sm">
                                 My Account
                             </a>
                         @endif
@@ -107,8 +107,8 @@
     <div id="mobileMenu" class="hidden md:hidden bg-[#1b1b20] border-t border-amber-500/20 shadow-lg">
         <div class="max-w-7xl mx-auto px-4 py-3 space-y-1">
             <a href="{{ route('home') }}" class="block px-3 py-2.5 text-gray-200 rounded-lg hover:bg-white/5">Home</a>
-            <a href="{{ route('ecommerce.shop') }}" class="block px-3 py-2.5 text-gray-200 rounded-lg hover:bg-white/5">Designs</a>
-            <a href="{{ route('ecommerce.track-order') }}" class="block px-3 py-2.5 text-gray-200 rounded-lg hover:bg-white/5">Track Order</a>
+            <a href="{{ storefront_route('shop') }}" class="block px-3 py-2.5 text-gray-200 rounded-lg hover:bg-white/5">Designs</a>
+            <a href="{{ storefront_route('track-order') }}" class="block px-3 py-2.5 text-gray-200 rounded-lg hover:bg-white/5">Track Order</a>
             @foreach($customSections as $sec)
                 @if(!empty($sec['nav_label']) && !empty($sec['slug']))
                     <a href="{{ route('home') }}#{{ $sec['slug'] }}" class="block px-3 py-2.5 text-gray-200 rounded-lg hover:bg-white/5">{{ $sec['nav_label'] }}</a>
@@ -122,7 +122,7 @@
                     @if(!auth()->user()->isCustomer())
                         <a href="{{ route('dashboard') }}" class="block px-3 py-2.5 text-amber-300 font-semibold rounded-lg hover:bg-white/5">Dashboard</a>
                     @else
-                        <a href="{{ route('ecommerce.account') }}" class="block px-3 py-2.5 text-amber-300 font-semibold rounded-lg hover:bg-white/5">My Account</a>
+                        <a href="{{ storefront_route('account') }}" class="block px-3 py-2.5 text-amber-300 font-semibold rounded-lg hover:bg-white/5">My Account</a>
                     @endif
                     <form action="{{ route('logout') }}" method="POST" class="block">
                         @csrf

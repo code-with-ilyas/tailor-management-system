@@ -24,8 +24,8 @@
                 <h3 class="text-amber-400 font-semibold mb-4 text-sm uppercase tracking-wider">Quick Links</h3>
                 <ul class="space-y-2 text-sm">
                     <li><a href="{{ route('home') }}" class="hover:text-amber-300 transition">Home</a></li>
-                    <li><a href="{{ route('ecommerce.shop') }}" class="hover:text-amber-300 transition">Designs Catalog</a></li>
-                    <li><a href="{{ route('ecommerce.track-order') }}" class="hover:text-amber-300 transition">Track Order</a></li>
+                    <li><a href="{{ storefront_route('shop') }}" class="hover:text-amber-300 transition">Designs Catalog</a></li>
+                    <li><a href="{{ storefront_route('track-order') }}" class="hover:text-amber-300 transition">Track Order</a></li>
                     <li><a href="{{ route('about-us') }}" class="hover:text-amber-300 transition">About Us</a></li>
                 </ul>
             </div>
@@ -38,7 +38,7 @@
                         @if(!auth()->user()->isCustomer())
                             <li><a href="{{ auth()->user()->isMasterAdmin() ? route('admin.dashboard') : route('dashboard') }}" class="hover:text-amber-300 transition">Dashboard</a></li>
                         @else
-                            <li><a href="{{ route('ecommerce.account') }}" class="hover:text-amber-300 transition">My Account</a></li>
+                            <li><a href="{{ storefront_route('account') }}" class="hover:text-amber-300 transition">My Account</a></li>
                         @endif
                         <li>
                             <form action="{{ route('logout') }}" method="POST" class="inline">

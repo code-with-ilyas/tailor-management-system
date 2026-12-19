@@ -88,7 +88,7 @@
                     <!-- Price -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-money-bill-wave mr-1 text-gray-400"></i> Price (AED) <span class="text-red-500">*</span>
+                            <i class="fas fa-money-bill-wave mr-1 text-gray-400"></i> Price (Rs) <span class="text-red-500">*</span>
                         </label>
                         <input type="number" 
                                name="price" 

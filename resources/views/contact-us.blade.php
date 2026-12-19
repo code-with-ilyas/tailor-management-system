@@ -101,12 +101,12 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <a href="{{ route('ecommerce.track-order') }}" class="p-5 rounded-2xl border border-gray-200 hover:border-amber-500 transition group">
+                <a href="{{ storefront_route('track-order') }}" class="p-5 rounded-2xl border border-gray-200 hover:border-amber-500 transition group">
                     <i class="fas fa-search text-2xl text-amber-600 mb-3"></i>
                     <h3 class="font-bold text-gray-900 group-hover:text-amber-600">Track Your Order</h3>
                     <p class="text-xs text-gray-500 mt-1">Check real-time cutting & stitching status</p>
                 </a>
-                <a href="{{ route('ecommerce.register') }}" class="p-5 rounded-2xl border border-gray-200 hover:border-amber-500 transition group">
+                <a href="{{ storefront_route('register') }}" class="p-5 rounded-2xl border border-gray-200 hover:border-amber-500 transition group">
                     <i class="fas fa-user-plus text-2xl text-amber-600 mb-3"></i>
                     <h3 class="font-bold text-gray-900 group-hover:text-amber-600">Customer Account</h3>
                     <p class="text-xs text-gray-500 mt-1">Register to manage orders & measurements</p>
@@ -117,7 +117,7 @@
             <div class="bg-[#141418] rounded-2xl p-6 text-white">
                 <h3 class="font-bold text-lg mb-1">Subscribe for Seasonal Collections</h3>
                 <p class="text-xs text-gray-400 mb-4">Get notified about new bespoke designs and festive tailoring slots.</p>
-                <form action="{{ route('ecommerce.subscribe') }}" method="POST" class="flex flex-col sm:flex-row gap-3">
+                <form action="{{ storefront_route('subscribe') }}" method="POST" class="flex flex-col sm:flex-row gap-3">
                     @csrf
                     <input type="email" name="email" required placeholder="Enter your email address..." class="flex-1 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-gray-400 text-sm focus:outline-none focus:border-amber-400">
                     <button type="submit" class="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-bold rounded-xl text-sm hover:from-amber-400 hover:to-amber-500 transition">

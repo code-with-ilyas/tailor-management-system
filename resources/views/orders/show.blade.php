@@ -94,31 +94,31 @@
                             </td>
                             <td class="px-4 py-3 text-sm text-gray-600">{{ ucfirst($item->category) }}</td>
                             <td class="px-4 py-3 text-right">{{ $item->quantity }}</td>
-                            <td class="px-4 py-3 text-right">PKR {{ number_format($item->unit_price, 0) }}</td>
-                            <td class="px-4 py-3 text-right font-semibold">PKR {{ number_format($item->total, 0) }}</td>
+                            <td class="px-4 py-3 text-right">{{ \App\Support\Money::format($item->unit_price) }}</td>
+                            <td class="px-4 py-3 text-right font-semibold">{{ \App\Support\Money::format($item->total) }}</td>
                         </tr>
                         @endforeach
                     </tbody>
                     <tfoot class="bg-gray-50">
                         <tr>
                             <td colspan="4" class="px-4 py-3 text-right font-bold">Subtotal:</td>
-                            <td class="px-4 py-3 text-right">PKR {{ number_format($order->subtotal, 0) }}</td>
+                            <td class="px-4 py-3 text-right">{{ \App\Support\Money::format($order->subtotal) }}</td>
                         </tr>
                         @if($order->discount > 0)
                         <tr>
                             <td colspan="4" class="px-4 py-3 text-right font-bold text-green-600">Discount:</td>
-                            <td class="px-4 py-3 text-right text-green-600">- PKR {{ number_format($order->discount, 0) }}</td>
+                            <td class="px-4 py-3 text-right text-green-600">- {{ \App\Support\Money::format($order->discount) }}</td>
                         </tr>
                         @endif
                         @if($order->tax > 0)
                         <tr>
                             <td colspan="4" class="px-4 py-3 text-right font-bold">Tax:</td>
-                            <td class="px-4 py-3 text-right">+ PKR {{ number_format($order->tax, 0) }}</td>
+                            <td class="px-4 py-3 text-right">+ {{ \App\Support\Money::format($order->tax) }}</td>
                         </tr>
                         @endif
                         <tr class="border-t-2">
                             <td colspan="4" class="px-4 py-3 text-right font-bold text-lg">Total:</td>
-                            <td class="px-4 py-3 text-right font-bold text-lg text-blue-600">PKR {{ number_format($order->total_amount, 0) }}</td>
+                            <td class="px-4 py-3 text-right font-bold text-lg text-blue-600">{{ \App\Support\Money::format($order->total_amount) }}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -128,15 +128,15 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 <div class="bg-blue-50 rounded-lg p-4 text-center">
                     <p class="text-sm text-gray-500">Total Amount</p>
-                    <p class="text-2xl font-bold text-blue-600">PKR {{ number_format($order->total_amount, 0) }}</p>
+                    <p class="text-2xl font-bold text-blue-600">{{ \App\Support\Money::format($order->total_amount) }}</p>
                 </div>
                 <div class="bg-green-50 rounded-lg p-4 text-center">
                     <p class="text-sm text-gray-500">Paid Amount</p>
-                    <p class="text-2xl font-bold text-green-600">PKR {{ number_format($order->paid_amount, 0) }}</p>
+                    <p class="text-2xl font-bold text-green-600">{{ \App\Support\Money::format($order->paid_amount) }}</p>
                 </div>
                 <div class="bg-red-50 rounded-lg p-4 text-center">
                     <p class="text-sm text-gray-500">Remaining Balance</p>
-                    <p class="text-2xl font-bold text-red-600">PKR {{ number_format($order->remaining_amount, 0) }}</p>
+                    <p class="text-2xl font-bold text-red-600">{{ \App\Support\Money::format($order->remaining_amount) }}</p>
                 </div>
             </div>
             
@@ -174,7 +174,7 @@
             <div class="mb-6 p-4 bg-yellow-50 rounded-lg">
                 <h4 class="font-semibold text-gray-800 mb-3">Update Order Status</h4>
                 @if($order->status === 'ready' && ($order->whatsappReadyUrl ?? null))
-                <a href="{{ $order->whatsappReadyUrl }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"><i class="fab fa-whatsapp"></i> WhatsApp: Order Ready (Rs. {{ number_format($order->remaining_amount, 0) }} due)</a>
+                <a href="{{ $order->whatsappReadyUrl }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"><i class="fab fa-whatsapp"></i> WhatsApp: Order Ready ({{ \App\Support\Money::format($order->remaining_amount) }} due)</a>
                 @endif
                 @if($order->stock_consumed_at)
                 <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 text-xs font-semibold"><i class="fas fa-cut"></i> Fabric issued {{ $order->stock_consumed_at->format('d M, h:i A') }}</span>

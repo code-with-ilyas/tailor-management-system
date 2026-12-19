@@ -29,12 +29,13 @@ class Plan extends Model
     ];
 
     protected $fillable = [
-        'name', 'slug', 'price', 'branch_limit', 'user_limit',
+        'name', 'slug', 'price', 'billing_days', 'branch_limit', 'user_limit',
         'monthly_order_limit', 'features', 'is_active',
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
+        'billing_days' => 'integer',
         'branch_limit' => 'integer',
         'user_limit' => 'integer',
         'monthly_order_limit' => 'integer',

@@ -34,7 +34,7 @@ class BranchContext
                 'city' => 'Lahore',
                 'country' => 'Pakistan',
                 'currency' => 'PKR',
-                'currency_symbol' => 'Rs.',
+                'currency_symbol' => 'Rs',
                 'opening_hours' => 'Mon - Sat: 10:00 AM - 9:00 PM',
                 'is_main' => true,
                 'is_active' => true,
@@ -88,7 +88,16 @@ class BranchContext
     public static function active(): ?Branch
     {
         if (static::$cachedActiveBranch !== null) {
-            return static::$cachedActiveBranch;
+            // Never trust a stale cache (long-running workers / tests):
+            // the branch must still exist and belong to the current tenant.
+            $user = auth()->user();
+            $cached = static::$cachedActiveBranch;
+            $valid = Branch::withoutGlobalScopes()->whereKey($cached->id)->exists()
+                && (!$user?->tenant_id || (int) $cached->tenant_id === (int) $user->tenant_id || $user->isMasterAdmin());
+            if ($valid) {
+                return $cached;
+            }
+            static::$cachedActiveBranch = null;
         }
 
         if (!Schema::hasTable('branches')) {
@@ -128,6 +137,14 @@ class BranchContext
     {
         session(['active_branch_id' => $branch->id]);
         static::$cachedActiveBranch = $branch;
+    }
+
+    public static function setResolvedBranch(?Branch $branch): void
+    {
+        static::$cachedActiveBranch = $branch;
+        if ($branch) {
+            session(['active_branch_id' => $branch->id]);
+        }
     }
 
     public static function resetCache(): void

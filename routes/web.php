@@ -30,6 +30,9 @@ use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\SecurityBackupController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\ShopRegistrationController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\NewsletterSubscriberController;
 
 // ========== PUBLIC ROUTES ==========
 Route::get('/', [HomeController::class, 'index']);
@@ -38,11 +41,18 @@ Route::get('/home', [HomeController::class, 'index'])->name('home');
 Route::get('/branch/switch/{branch}', [HomeController::class, 'switchBranch'])->name('branch.switch');
 Route::get('/about-us', [AboutUsController::class, 'index'])->name('about-us');
 Route::get('/contact-us', [ContactUsController::class, 'index'])->name('contact-us');
-Route::get('/book-online', [OnlineBookingController::class, 'publicForm'])->name('booking.public')->middleware('feature:bookings');
-Route::post('/book-online', [OnlineBookingController::class, 'submitPublic'])->name('booking.submit')->middleware('feature:bookings');
+Route::middleware('guest')->group(function () {
+    Route::get('/register-shop', [ShopRegistrationController::class, 'create'])->name('shop.register');
+    Route::post('/register-shop', [ShopRegistrationController::class, 'store'])->name('shop.register.store');
+});
+Route::get('/book-online', [OnlineBookingController::class, 'publicForm'])->name('booking.public')->middleware(['storefront', 'feature:bookings']);
+Route::post('/book-online', [OnlineBookingController::class, 'submitPublic'])->name('booking.submit')->middleware(['storefront', 'feature:bookings']);
 
 // ========== E-COMMERCE ROUTES (Customer Side) ==========
-Route::prefix('ecommerce')->name('ecommerce.')->middleware('feature:ecommerce')->group(function () {
+// Canonical shop URLs are /shop/{tenantSlug}/...; /ecommerce/... remains as
+// the default-shop legacy alias. Both resolve one tenant before any data
+// is read, and carts are stored per tenant.
+$registerStorefrontRoutes = function () {
 
     // Home & Shop
     Route::get('/', [EcommerceController::class, 'home'])->name('home');
@@ -57,7 +67,7 @@ Route::prefix('ecommerce')->name('ecommerce.')->middleware('feature:ecommerce')-
     Route::delete('/cart/remove/{designId}', [CartController::class, 'remove'])->name('cart.remove');
     Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
     Route::get('/cart/count', function () {
-        return response()->json(['count' => count(session()->get('cart', []))]);
+        return response()->json(['count' => count(\App\Services\StorefrontContext::cart())]);
     })->name('cart.count');
 
     // Checkout
@@ -87,7 +97,14 @@ Route::prefix('ecommerce')->name('ecommerce.')->middleware('feature:ecommerce')-
         Route::get('/profile', [EcommerceController::class, 'profile'])->name('profile');
         Route::post('/profile/update', [EcommerceController::class, 'updateProfile'])->name('profile.update');
     });
-});
+
+    // Tenant-scoped online booking for this shop.
+    Route::get('/book-online', [OnlineBookingController::class, 'publicForm'])->name('booking.public')->middleware('feature:bookings');
+    Route::post('/book-online', [OnlineBookingController::class, 'submitPublic'])->name('booking.submit')->middleware('feature:bookings');
+};
+
+Route::prefix('ecommerce')->name('ecommerce.')->middleware(['storefront', 'feature:ecommerce'])->group($registerStorefrontRoutes);
+Route::prefix('shop/{tenantSlug}')->name('storefront.')->middleware(['storefront', 'feature:ecommerce'])->group($registerStorefrontRoutes);
 
 // Stripe Payment Routes (Storefront & Admin)
 Route::get('/stripe/checkout/{order}', [StripePaymentController::class, 'checkout'])->name('stripe.checkout');
@@ -104,6 +121,10 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Own subscription / plan usage (read-only access remains while locked)
+    Route::get('/subscription', [SubscriptionController::class, 'index'])->name('subscription.index');
+    Route::get('/subscription/locked', [SubscriptionController::class, 'locked'])->name('subscription.locked');
 
     // Customers
     Route::middleware('module:customers')->group(function () {
@@ -168,7 +189,11 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
     });
     Route::middleware('role:master_admin,admin,manager,accountant')->group(function () {
         Route::post('/staff/payout', [StaffManagementController::class, 'storePayout'])->name('staff.payout');
+        Route::post('/staff/payouts/{payout}/mark-paid', [StaffManagementController::class, 'markPayoutPaid'])->name('staff.payouts.mark-paid');
+        Route::post('/staff/{user}/commission', [StaffManagementController::class, 'updateCommission'])->name('staff.commission.update');
     });
+    Route::get('/staff/payouts/{payout}/slip', [StaffManagementController::class, 'payoutSlip'])
+        ->middleware('role:master_admin,admin,manager,accountant')->name('staff.payouts.slip');
 
     // Inventory & Suppliers
     Route::middleware(['module:inventory','feature:inventory'])->group(function () {
@@ -221,10 +246,24 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
         Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
+        Route::get('/reports/outstanding', [ReportController::class, 'outstanding'])->name('reports.outstanding');
         Route::middleware('feature:reports_advanced')->group(function () {
             Route::get('/reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
+            Route::get('/reports/staff', [ReportController::class, 'staff'])->name('reports.staff');
+            Route::get('/reports/inventory', [ReportController::class, 'inventory'])->name('reports.inventory');
             Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
+            Route::get('/reports/payments/export', [ReportController::class, 'exportPayments'])->name('reports.payments.export');
+            Route::get('/reports/outstanding/export', [ReportController::class, 'exportOutstanding'])->name('reports.outstanding.export');
+            Route::get('/reports/staff/export', [ReportController::class, 'exportStaff'])->name('reports.staff.export');
+            Route::get('/reports/inventory/export', [ReportController::class, 'exportInventory'])->name('reports.inventory.export');
         });
+    });
+
+    // Newsletter subscribers collected from this shop's storefront
+    Route::middleware('role:master_admin,admin,manager')->group(function () {
+        Route::get('/subscribers', [NewsletterSubscriberController::class, 'index'])->name('subscribers.index');
+        Route::get('/subscribers/export', [NewsletterSubscriberController::class, 'export'])->name('subscribers.export');
+        Route::delete('/subscribers/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])->name('subscribers.destroy');
     });
 
     // Activity Log (admins see their own tenant; master admin sees all)
@@ -239,6 +278,9 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         Route::post('/admin/tenants/{tenant}/limit', [TenantController::class, 'updateMode'])->name('admin.tenants.limit');
         Route::post('/admin/tenants/{tenant}/toggle', [TenantController::class, 'toggleStatus'])->name('admin.tenants.toggle');
         Route::post('/admin/tenants/{tenant}/renew', [TenantController::class, 'renew'])->name('admin.tenants.renew');
+        Route::post('/admin/tenants/{tenant}/approve', [TenantController::class, 'approve'])->name('admin.tenants.approve');
+        Route::post('/admin/tenants/{tenant}/extend-trial', [TenantController::class, 'extendTrial'])->name('admin.tenants.extend-trial');
+        Route::post('/admin/tenants/{tenant}/record-payment', [TenantController::class, 'recordPayment'])->name('admin.tenants.record-payment');
         Route::get('/admin/backup', [TenantController::class, 'backup'])->name('admin.backup');
 
         Route::get('/admin/settings', [SiteSettingController::class, 'index'])->name('admin.settings.index');
@@ -259,6 +301,10 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         Route::post('/admin/tenants/{tenant}/plan', [PlanController::class, 'assign'])->name('admin.tenants.plan');
 
         Route::resource('branches', BranchController::class)->except(['show']);
+    });
+
+    // Per-shop storefront settings (tenant admins manage only their own shop)
+    Route::middleware('role:master_admin,admin')->group(function () {
         Route::get('/settings/shop', [ShopSettingController::class, 'edit'])->name('settings.shop.edit');
         Route::post('/settings/shop', [ShopSettingController::class, 'update'])->name('settings.shop.update');
     });

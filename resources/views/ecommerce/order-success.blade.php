@@ -28,7 +28,7 @@
             <div class="grid grid-cols-2 gap-4 mb-6">
                 <div class="p-4 bg-[#f8f8fa] rounded-2xl">
                     <p class="text-xs text-gray-500">Total Amount</p>
-                    <p class="text-lg font-bold text-gray-900 mt-1">{{ $currency }} {{ number_format($order->total_amount, 0) }}</p>
+                    <p class="text-lg font-bold text-gray-900 mt-1">{{ \App\Support\Money::format($order->total_amount) }}</p>
                 </div>
                 <div class="p-4 bg-[#f8f8fa] rounded-2xl">
                     <p class="text-xs text-gray-500">Payment Method</p>
@@ -37,11 +37,11 @@
             </div>
 
             <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                <a href="{{ route('ecommerce.track-order', ['order_number' => $order->order_number]) }}"
+                <a href="{{ storefront_route('track-order', ['order_number' => $order->order_number]) }}"
                    class="bg-[#141418] hover:bg-gray-900 text-amber-400 px-6 py-3 rounded-xl font-bold text-sm transition">
                     <i class="fas fa-truck mr-2"></i> Track Order
                 </a>
-                <a href="{{ route('ecommerce.shop') }}"
+                <a href="{{ storefront_route('shop') }}"
                    class="bg-amber-500 hover:bg-amber-600 text-[#141418] px-6 py-3 rounded-xl font-bold text-sm transition">
                     <i class="fas fa-shopping-bag mr-2"></i> Continue Shopping
                 </a>

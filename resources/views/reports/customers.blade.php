@@ -7,6 +7,7 @@
 @section('content')
 
 <div class="space-y-6">
+    @include('reports._filters', ['action' => route('reports.customers'), 'showDates' => false])
     
     <!-- Summary Cards -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
@@ -20,11 +21,11 @@
         </div>
         <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-purple-500">
             <p class="text-xs text-gray-500 uppercase">Total Revenue</p>
-            <p class="text-2xl font-bold text-purple-600">PKR {{ number_format($summary['total_revenue'], 0) }}</p>
+            <p class="text-2xl font-bold text-purple-600">{{ \App\Support\Money::format($summary['total_revenue']) }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-orange-500">
             <p class="text-xs text-gray-500 uppercase">Average per Customer</p>
-            <p class="text-2xl font-bold text-orange-600">PKR {{ number_format($summary['avg_per_customer'], 0) }}</p>
+            <p class="text-2xl font-bold text-orange-600">{{ \App\Support\Money::format($summary['avg_per_customer']) }}</p>
         </div>
     </div>
     
@@ -62,7 +63,7 @@
                                 {{ $customer->orders_count }} orders
                             </span>
                         </td>
-                        <td class="px-6 py-3 text-right font-semibold text-green-600">PKR {{ number_format($customer->orders_sum_total_amount ?? 0, 0) }}</td>
+                        <td class="px-6 py-3 text-right font-semibold text-green-600">{{ \App\Support\Money::format($customer->orders_sum_total_amount ?? 0) }}</td>
                         <td class="px-6 py-3 text-sm text-gray-500">{{ $customer->created_at->format('d M Y') }}</td>
                     </tr>
                     @empty

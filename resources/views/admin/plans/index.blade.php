@@ -21,7 +21,7 @@
                     <h3 class="text-lg font-bold text-gray-900">{{ $plan->name }}</h3>
                     <p class="text-xs text-gray-500">{{ $plan->tenants_count }} shop(s) on this plan</p>
                 </div>
-                <span class="px-3 py-1 rounded-full bg-[#141418] text-amber-400 text-sm font-bold">Rs. {{ number_format($plan->price, 0) }}</span>
+                <span class="px-3 py-1 rounded-full bg-[#141418] text-amber-400 text-sm font-bold">{{ \App\Support\Money::format($plan->price) }} / {{ $plan->billing_days ?? 30 }} days</span>
             </div>
             <ul class="mt-4 space-y-1.5 text-sm text-gray-700">
                 <li><i class="fas fa-store text-amber-600 mr-2"></i>Branches: <b>{{ $plan->limitLabel($plan->branch_limit) }}</b></li>

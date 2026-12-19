@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\StorefrontContext;
 use App\Services\StripeGateway;
 use App\Support\Money;
 use Illuminate\Http\Request;
@@ -29,12 +30,12 @@ class StripePaymentController extends Controller
         $this->authorizeOrderAccess($order);
 
         if (Money::toPaisa($order->remaining_amount) <= 0) {
-            return redirect()->route('ecommerce.order-success', $order->id)
+            return redirect()->to(StorefrontContext::orderSuccessUrl($order))
                 ->with('success', "Order {$order->order_number} is already fully paid.");
         }
 
         if (!$this->stripe->isConfigured()) {
-            return redirect()->route('ecommerce.order-success', $order->id)
+            return redirect()->to(StorefrontContext::orderSuccessUrl($order))
                 ->with('success', "Order {$order->order_number} placed! Online card payment is not configured yet, so please pay on delivery or at the shop.");
         }
 
@@ -67,7 +68,7 @@ class StripePaymentController extends Controller
 
             return redirect($session->url);
         } catch (\Throwable $e) {
-            return redirect()->route('ecommerce.order-success', $order->id)
+            return redirect()->to(StorefrontContext::orderSuccessUrl($order))
                 ->with('error', 'Online card payment could not be initiated. Your order ' . $order->order_number . ' is saved — you can pay at the shop or on delivery.');
         }
     }
@@ -78,25 +79,25 @@ class StripePaymentController extends Controller
         $sessionId = $request->query('session_id');
 
         if (!$this->stripe->isConfigured() || !$sessionId) {
-            return redirect()->route('ecommerce.order-success', $order->id)
+            return redirect()->to(StorefrontContext::orderSuccessUrl($order))
                 ->with('error', 'We could not verify this payment. If you paid by card, it will be confirmed automatically once Stripe notifies us.');
         }
 
         try {
             $session = $this->stripe->retrieveSession($sessionId);
         } catch (\Throwable $e) {
-            return redirect()->route('ecommerce.order-success', $order->id)
+            return redirect()->to(StorefrontContext::orderSuccessUrl($order))
                 ->with('error', 'We could not verify this payment with Stripe. Please contact the shop if you were charged.');
         }
 
         if (!$this->sessionPaysOrder($session, $order)) {
-            return redirect()->route('ecommerce.order-success', $order->id)
+            return redirect()->to(StorefrontContext::orderSuccessUrl($order))
                 ->with('error', 'This payment could not be verified for your order.');
         }
 
         $this->applyVerifiedPayment($order, (int) $session->amount_total, $session->payment_intent ?: $session->id);
 
-        return redirect()->route('ecommerce.order-success', $order->id)
+        return redirect()->to(StorefrontContext::orderSuccessUrl($order))
             ->with('success', 'Payment successful! Your order has been confirmed.');
     }
 
@@ -104,7 +105,7 @@ class StripePaymentController extends Controller
     {
         $order = Order::findOrFail($orderId);
 
-        return redirect()->route('ecommerce.order-success', $order->id)
+        return redirect()->to(StorefrontContext::orderSuccessUrl($order))
             ->with('error', 'Card payment was cancelled. Your order is saved — you can pay at the shop or on delivery.');
     }
 
@@ -196,7 +197,7 @@ class StripePaymentController extends Controller
         if (auth()->check()) {
             return; // staff (tenant scope already applied to the lookup)
         }
-        if ((int) session('last_order_id') === $order->id) {
+        if ((int) session('last_order_id') === $order->id && (int) session('last_order_tenant_id') === (int) $order->tenant_id) {
             return;
         }
         abort(403, 'This order does not belong to your session.');

@@ -143,6 +143,9 @@
                         <a href="{{ url('/?client=' . $tenant->slug) }}" target="_blank" class="text-xs text-amber-600 hover:underline">
                             /?client={{ $tenant->slug }} <i class="fas fa-external-link-alt ml-1 text-[10px]"></i>
                         </a>
+                        <a href="{{ route('storefront.home', ['tenantSlug' => $tenant->slug]) }}" target="_blank" class="block text-xs text-emerald-700 hover:underline mt-1">
+                            /shop/{{ $tenant->slug }} <i class="fas fa-store ml-1 text-[10px]"></i>
+                        </a>
                     </td>
                     <td class="px-5 py-4">
                         <div class="font-medium text-gray-800">{{ $tenant->owner_name }}</div>
@@ -161,21 +164,74 @@
                         <p class="text-[11px] text-gray-400 mt-1">{{ $tenant->branches_count }} / {{ $tenant->branch_limit ?? 'Unlimited' }} branches</p>
                     </td>
                     <td class="px-5 py-4 text-xs">
+                        @php $lifecycle = $tenant->lifecycleState(); @endphp
+                        <div class="font-semibold text-gray-800">{{ $tenant->plan?->name ?? 'No plan' }} · {{ ucfirst(str_replace('_', ' ', $lifecycle)) }}</div>
                         @if($tenant->subscription_type === 'lifetime')
-                            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">Lifetime</span>
+                            <span class="inline-block mt-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">Lifetime</span>
+                        @elseif($lifecycle === 'trial')
+                            <div class="text-gray-500 mt-1">Trial ends: {{ $tenant->trial_ends_at?->format('d M Y') }}</div>
                         @else
-                            <div class="font-semibold text-gray-800">Ends: {{ $tenant->subscription_ends_at?->format('d M Y') }}</div>
-                            <form action="{{ route('admin.tenants.renew', $tenant) }}" method="POST" class="mt-1 flex gap-1">
-                                @csrf
-                                <button name="days" value="30" class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded hover:bg-blue-100">+30d</button>
-                                <button name="type" value="lifetime" class="px-2 py-0.5 bg-amber-50 text-amber-700 rounded hover:bg-amber-100">Lifetime</button>
-                            </form>
+                            <div class="text-gray-500 mt-1">Ends: {{ $tenant->subscription_ends_at?->format('d M Y') ?? '—' }}</div>
+                            @if($lifecycle === 'past_due')<div class="text-orange-600 mt-0.5">Grace ends: {{ $tenant->grace_ends_at?->format('d M Y') }}</div>@endif
                         @endif
+
+                        <div class="mt-3 space-y-2 min-w-[230px]">
+                            @if(!$tenant->approved_at)
+                                <form action="{{ route('admin.tenants.approve', $tenant) }}" method="POST">
+                                    @csrf
+                                    <button class="w-full px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700">Approve &amp; Start Trial</button>
+                                </form>
+                            @endif
+                            <form action="{{ route('admin.tenants.extend-trial', $tenant) }}" method="POST" class="flex gap-1">
+                                @csrf
+                                <input type="number" name="days" value="7" min="1" max="90" class="w-16 px-2 py-1 border border-gray-200 rounded-lg" aria-label="Trial extension days">
+                                <button class="flex-1 px-2 py-1 bg-amber-50 text-amber-800 rounded-lg font-semibold hover:bg-amber-100">Extend Trial</button>
+                            </form>
+                            <form action="{{ route('admin.tenants.plan', $tenant) }}" method="POST" class="flex gap-1">
+                                @csrf
+                                <select name="plan_id" class="flex-1 px-2 py-1 border border-gray-200 rounded-lg">
+                                    @foreach($plans as $planOption)
+                                        <option value="{{ $planOption->id }}" {{ $tenant->plan_id === $planOption->id ? 'selected' : '' }}>{{ $planOption->name }} — {{ \App\Support\Money::format($planOption->price) }}</option>
+                                    @endforeach
+                                </select>
+                                <button class="px-2 py-1 bg-gray-800 text-amber-400 rounded-lg font-semibold">Set Plan</button>
+                            </form>
+                            <details class="rounded-lg bg-gray-50 border border-gray-200 p-2">
+                                <summary class="cursor-pointer font-semibold text-gray-700">Record Bank / Cash Payment</summary>
+                                <form action="{{ route('admin.tenants.record-payment', $tenant) }}" method="POST" class="mt-2 space-y-1.5">
+                                    @csrf
+                                    <select name="plan_id" class="w-full px-2 py-1 border border-gray-200 rounded-lg">
+                                        @foreach($plans as $planOption)
+                                            <option value="{{ $planOption->id }}" {{ $tenant->plan_id === $planOption->id ? 'selected' : '' }}>{{ $planOption->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <div class="grid grid-cols-2 gap-1">
+                                        <input type="number" name="amount" step="0.01" min="0" value="{{ $tenant->plan?->price }}" placeholder="Amount Rs" class="px-2 py-1 border border-gray-200 rounded-lg" required>
+                                        <select name="payment_method" class="px-2 py-1 border border-gray-200 rounded-lg">
+                                            <option value="bank">Bank</option>
+                                            <option value="cash">Cash</option>
+                                            <option value="online">Online</option>
+                                            <option value="card">Card</option>
+                                        </select>
+                                    </div>
+                                    <input type="text" name="reference" placeholder="Reference / receipt no." class="w-full px-2 py-1 border border-gray-200 rounded-lg">
+                                    <input type="date" name="paid_at" value="{{ now()->format('Y-m-d') }}" class="w-full px-2 py-1 border border-gray-200 rounded-lg">
+                                    <button class="w-full px-2 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700">Record &amp; Extend Period</button>
+                                </form>
+                            </details>
+                            @if($tenant->subscriptionPayments->isNotEmpty())
+                                <div class="text-[11px] text-gray-500">
+                                    Last payment: {{ \App\Support\Money::format($tenant->subscriptionPayments->first()->amount) }} on {{ $tenant->subscriptionPayments->first()->paid_at?->format('d M Y') }}
+                                </div>
+                            @endif
+                        </div>
                     </td>
                     <td class="px-5 py-4">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $tenant->status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
-                            {{ ucfirst($tenant->status) }}
+                        @php $state = $tenant->lifecycleState(); @endphp
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ match($state) { 'active' => 'bg-emerald-100 text-emerald-700', 'trial' => 'bg-amber-100 text-amber-800', 'past_due' => 'bg-orange-100 text-orange-800', 'pending_approval' => 'bg-blue-100 text-blue-800', default => 'bg-red-100 text-red-700' } }}">
+                            {{ ucfirst(str_replace('_', ' ', $state)) }}
                         </span>
+                        <div class="text-[11px] text-gray-400 mt-1">Account: {{ ucfirst($tenant->status) }}</div>
                     </td>
                     <td class="px-5 py-4 text-right space-x-2">
                         <a href="{{ route('admin.settings.index', ['tenant_id' => $tenant->id]) }}" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100">Branding</a>

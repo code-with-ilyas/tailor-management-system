@@ -12,25 +12,38 @@ use Illuminate\Http\Request;
 
 class StaffManagementController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        User::findOrFail($validated['user_id']); // tenant-scoped staff only
-
         $today = Carbon::today()->toDateString();
-
-        $staff = User::whereIn('role', [
+        $roles = [
             User::ROLE_MANAGER,
             User::ROLE_RECEPTIONIST,
             User::ROLE_CUTTING_MASTER,
             User::ROLE_TAILOR,
             User::ROLE_ACCOUNTANT,
             User::ROLE_CASHIER,
-        ])->orderBy('name')->paginate(15)->through(function (User $member) {
+        ];
+
+        $query = User::whereIn('role', $roles);
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        $query->when($request->filled('role'), fn ($q) => $q->where('role', $request->role));
+
+        $staff = $query->orderBy('name')->paginate(15)->withQueryString()->through(function (User $member) {
             $member->completed_suits = Order::where(function ($q) use ($member) {
                 $q->where('tailor_id', $member->id)->orWhere('cutting_master_id', $member->id);
             })->whereIn('status', [Order::STATUS_READY, Order::STATUS_DELIVERED])->count();
 
-            $member->total_paid_out = StaffPayout::where('user_id', $member->id)->sum('amount');
+            $member->total_paid_out = StaffPayout::where('user_id', $member->id)->where('status', StaffPayout::STATUS_PAID)->sum('amount');
+            $member->pending_commission = StaffPayout::where('user_id', $member->id)->where('status', StaffPayout::STATUS_PENDING)->sum('amount');
 
             return $member;
         });
@@ -39,9 +52,15 @@ class StaffManagementController extends Controller
             ->get()
             ->keyBy('user_id');
 
-        $recentPayouts = StaffPayout::with('user')->latest()->take(15)->get();
+        $recentPayouts = StaffPayout::with(['user', 'order'])->latest()->take(15)->get();
+        $pendingPayouts = StaffPayout::with(['user', 'order'])->where('status', StaffPayout::STATUS_PENDING)->latest()->get();
+        $allStaff = User::whereIn('role', $roles)->orderBy('name')->get();
 
-        return view('staff.index', compact('staff', 'todayAttendances', 'recentPayouts', 'today'));
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('staff._results', compact('staff', 'todayAttendances', 'today'));
+        }
+
+        return view('staff.index', compact('staff', 'allStaff', 'todayAttendances', 'recentPayouts', 'pendingPayouts', 'today'));
     }
 
     public function markAttendance(Request $request)
@@ -87,6 +106,8 @@ class StaffManagementController extends Controller
         User::findOrFail($validated['user_id']); // tenant-scoped staff only
         $validated['branch_id'] = BranchContext::active()?->id;
         $validated['suits_completed'] = $validated['suits_completed'] ?? 0;
+        $validated['status'] = StaffPayout::STATUS_PAID;
+        $validated['paid_at'] = now();
         $validated['created_by'] = auth()->id();
 
         StaffPayout::create($validated);
@@ -94,14 +115,66 @@ class StaffManagementController extends Controller
         return back()->with('success', 'Staff payout recorded successfully.');
     }
 
-    public function payouts()
+    public function payouts(Request $request)
     {
         $staff = User::whereIn('role', [
             User::ROLE_MANAGER, User::ROLE_RECEPTIONIST, User::ROLE_CUTTING_MASTER,
             User::ROLE_TAILOR, User::ROLE_ACCOUNTANT, User::ROLE_CASHIER,
         ])->orderBy('name')->get();
-        $payouts = StaffPayout::with('user')->latest('payout_date')->paginate(15);
+
+        $query = StaffPayout::with(['user', 'order']);
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('payout_type', 'like', "%{$search}%")
+                  ->orWhere('notes', 'like', "%{$search}%")
+                  ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))
+                  ->orWhereHas('order', fn ($oq) => $oq->where('order_number', 'like', "%{$search}%"));
+            });
+        }
+
+        $query->when($request->filled('status'), fn ($q) => $q->where('status', $request->status));
+
+        $payouts = $query->latest('payout_date')->paginate(15)->withQueryString();
+
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('staff._payout_results', compact('payouts', 'staff'));
+        }
 
         return view('staff.payouts', compact('staff', 'payouts'));
+    }
+
+    public function updateCommission(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'commission_rate' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $user->update(['commission_rate' => $validated['commission_rate']]);
+
+        return back()->with('success', "Commission rate for {$user->name} updated to {$validated['commission_rate']}%.");
+    }
+
+    public function markPayoutPaid(StaffPayout $payout)
+    {
+        if ($payout->status === StaffPayout::STATUS_PAID) {
+            return back()->with('success', 'This payout is already marked paid.');
+        }
+
+        $payout->update([
+            'status' => StaffPayout::STATUS_PAID,
+            'paid_at' => now(),
+            'payout_date' => now()->toDateString(),
+        ]);
+
+        return back()->with('success', 'Payout marked paid.');
+    }
+
+    public function payoutSlip(StaffPayout $payout)
+    {
+        $payout->load(['user', 'order.customer', 'branch', 'creator']);
+
+        return view('staff.payout-slip', compact('payout'));
     }
 }

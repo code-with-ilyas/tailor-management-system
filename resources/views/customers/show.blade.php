@@ -106,7 +106,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs text-gray-500 uppercase">Total Spent</p>
-                    <p class="text-2xl font-bold text-green-600">PKR {{ number_format($customer->orders->sum('total_amount'), 0) }}</p>
+                    <p class="text-2xl font-bold text-green-600">{{ \App\Support\Money::format($customer->orders->where('status', '!=', \App\Models\Order::STATUS_CANCELLED)->sum('total_amount')) }}</p>
                 </div>
                 <i class="fas fa-money-bill-wave text-3xl text-green-300"></i>
             </div>
@@ -126,7 +126,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs text-gray-500 uppercase">Pending Balance</p>
-                    <p class="text-2xl font-bold text-orange-600">PKR {{ number_format($customer->orders->sum('remaining_amount'), 0) }}</p>
+                    <p class="text-2xl font-bold text-orange-600">{{ \App\Support\Money::format($customer->balance_due) }}</p>
                 </div>
                 <i class="fas fa-clock text-3xl text-orange-300"></i>
             </div>
@@ -158,7 +158,7 @@
                     <tr class="hover:bg-gray-50">
                         <td class="px-6 py-3 font-mono text-sm">{{ $order->order_number }}</td>
                         <td class="px-6 py-3 text-sm">{{ $order->created_at->format('d M Y') }}</td>
-                        <td class="px-6 py-3 text-right font-semibold">PKR {{ number_format($order->total_amount, 0) }}</td>
+                        <td class="px-6 py-3 text-right font-semibold">{{ \App\Support\Money::format($order->total_amount) }}</td>
                         <td class="px-6 py-3">
                             <span class="px-2 py-1 text-xs rounded-full {{ $order->status_badge }}">
                                 {{ ucfirst(str_replace('_', ' ', $order->status)) }}
@@ -230,6 +230,9 @@
                         <td class="px-6 py-3 text-center">
                             <a href="{{ route('measurements.show', $measurement) }}" class="text-blue-600 hover:text-blue-800 mx-1">
                                 <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{{ route('orders.create', ['customer_id' => $customer->id, 'measurement_id' => $measurement->id]) }}" class="text-emerald-600 hover:text-emerald-800 mx-1" title="Copy to New Order">
+                                <i class="fas fa-copy"></i>
                             </a>
                             <a href="{{ route('measurements.edit', $measurement) }}" class="text-yellow-600 hover:text-yellow-800 mx-1">
                                 <i class="fas fa-edit"></i>

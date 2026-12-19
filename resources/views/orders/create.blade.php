@@ -20,6 +20,11 @@
         
         <!-- Form Body -->
         <div class="p-6">
+            @if($selectedMeasurement ?? false)
+            <div class="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">
+                <strong>Copied from measurement:</strong> {{ $selectedMeasurement->name ?? 'Standard Measurements' }} for {{ $selectedCustomer?->name }}. Customer, measurement and saved style options are prefilled.
+            </div>
+            @endif
             <form action="{{ route('orders.store') }}" method="POST" id="orderForm">
                 @csrf
                 
@@ -35,7 +40,7 @@
                                 required>
                             <option value="">-- Select Customer --</option>
                             @foreach($customers as $customer)
-                            <option value="{{ $customer->id }}" {{ old('customer_id', request()->customer_id) == $customer->id ? 'selected' : '' }}>
+                            <option value="{{ $customer->id }}" {{ old('customer_id', $selectedCustomer?->id ?? request()->customer_id) == $customer->id ? 'selected' : '' }}>
                                 {{ $customer->name }} - {{ $customer->phone ?? 'No phone' }}
                             </option>
                             @endforeach
@@ -53,6 +58,11 @@
                         <select name="measurement_id" id="measurement_id" 
                                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                             <option value="">-- Select Measurements --</option>
+                            @foreach($customerMeasurements ?? [] as $measurementOption)
+                            <option value="{{ $measurementOption->id }}" {{ old('measurement_id', $selectedMeasurement?->id) == $measurementOption->id ? 'selected' : '' }}>
+                                {{ $measurementOption->is_default ? '★ ' : '' }}{{ $measurementOption->name ?? 'Standard' }} (L:{{ $measurementOption->length ?? '-' }} C:{{ $measurementOption->chest ?? '-' }} W:{{ $measurementOption->waist ?? '-' }})
+                            </option>
+                            @endforeach
                         </select>
                         <p class="text-xs text-gray-500 mt-1">Optional - Can be added later</p>
                     </div>
@@ -95,7 +105,7 @@
                     <!-- Paid Amount -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-money-bill-wave mr-1 text-gray-400"></i> Paid Amount (AED)
+                            <i class="fas fa-money-bill-wave mr-1 text-gray-400"></i> Paid Amount (Rs)
                         </label>
                         <input type="number" name="paid_amount" step="0.01" value="{{ old('paid_amount', 0) }}" 
                                id="paid_amount"
@@ -135,7 +145,7 @@
                                     <option value="">Select Design</option>
                                     @foreach($designs as $design)
                                     <option value="{{ $design->id }}" data-price="{{ $design->price }}">
-                                        {{ $design->name }} - PKR {{ number_format($design->price, 0) }}
+                                        {{ $design->name }} - {{ \App\Support\Money::format($design->price) }}
                                     </option>
                                     @endforeach
                                 </select>
@@ -177,7 +187,7 @@
                             <div class="w-72 space-y-2">
                                 <div class="flex justify-between">
                                     <span class="text-gray-600">Subtotal:</span>
-                                    <span id="subtotal" class="font-semibold">PKR 0.00</span>
+                                    <span id="subtotal" class="font-semibold">Rs 0</span>
                                 </div>
                                 <div class="flex justify-between">
                                     <span class="text-gray-600">Discount:</span>
@@ -191,7 +201,7 @@
                                 </div>
                                 <div class="flex justify-between pt-2 border-t">
                                     <span class="text-lg font-bold text-gray-800">Total:</span>
-                                    <span id="total" class="text-xl font-bold text-blue-600">PKR 0.00</span>
+                                    <span id="total" class="text-xl font-bold text-blue-600">Rs 0</span>
                                 </div>
                                 <input type="hidden" name="subtotal" id="subtotal_input">
                                 <input type="hidden" name="total_amount" id="total_input">
@@ -201,7 +211,7 @@
                     
                     <!-- Visual Suit Select (Interactive Style Builder) -->
                     <div class="mt-6">
-                        @include('orders.partials.style-builder')
+                        @include('orders.partials.style-builder', ['selectedStyles' => old('style_options', $selectedStyles ?? [])])
                     </div>
 
                     <!-- Notes -->
@@ -210,7 +220,7 @@
                             <i class="fas fa-sticky-note mr-1 text-gray-400"></i> Order Notes
                         </label>
                         <textarea name="notes" rows="2" 
-                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">{{ old('notes') }}</textarea>
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">{{ old('notes', $prefillNotes ?? '') }}</textarea>
                     </div>
                     
                 </div>
@@ -290,7 +300,7 @@
                     <option value="">Select Design</option>
                     @foreach($designs as $design)
                     <option value="{{ $design->id }}" data-price="{{ $design->price }}">
-                        {{ $design->name }} - PKR {{ number_format($design->price, 0) }}
+                        {{ $design->name }} - {{ \App\Support\Money::format($design->price) }}
                     </option>
                     @endforeach
                 </select>
@@ -353,8 +363,8 @@
         let tax = parseFloat(document.getElementById('tax')?.value) || 0;
         let total = subtotal - discount + tax;
         
-        document.getElementById('subtotal').innerHTML = `PKR ${subtotal.toFixed(2)}`;
-        document.getElementById('total').innerHTML = `PKR ${total.toFixed(2)}`;
+        document.getElementById('subtotal').innerHTML = `Rs ${Math.round(subtotal).toLocaleString('en-US')}`;
+        document.getElementById('total').innerHTML = `Rs ${Math.round(total).toLocaleString('en-US')}`;
         document.getElementById('subtotal_input').value = subtotal;
         document.getElementById('total_input').value = total;
         

@@ -41,7 +41,7 @@
     @foreach($order->items as $item)
         <div class="row">
             <span>{{ $item->design_name }} × {{ $item->quantity }}</span>
-            <span>{{ $currency }} {{ number_format($item->total, 0) }}</span>
+            <span>{{ \App\Support\Money::format($item->total) }}</span>
         </div>
     @endforeach
 
@@ -64,9 +64,9 @@
     @endif
 
     <div class="divider"></div>
-    <div class="row"><strong>Total:</strong><strong>{{ $currency }} {{ number_format($order->total_amount, 0) }}</strong></div>
-    <div class="row"><span>Advance/Paid:</span><span>{{ $currency }} {{ number_format($order->paid_amount, 0) }}</span></div>
-    <div class="row"><strong>Balance Due:</strong><strong>{{ $currency }} {{ number_format($order->remaining_amount, 0) }}</strong></div>
+    <div class="row"><strong>Total:</strong><strong>{{ \App\Support\Money::format($order->total_amount) }}</strong></div>
+    <div class="row"><span>Advance/Paid:</span><span>{{ \App\Support\Money::format($order->paid_amount) }}</span></div>
+    <div class="row"><strong>Balance Due:</strong><strong>{{ \App\Support\Money::format($order->remaining_amount) }}</strong></div>
 
     <div class="divider"></div>
     <div class="center" style="margin-top:6px;">

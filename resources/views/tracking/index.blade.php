@@ -216,7 +216,7 @@
                 @forelse($readyOrders as $order)
                 @php
                     $waPhone = preg_replace('/[^0-9]/', '', $order->customer->whatsapp_number ?: ($order->customer->phone ?? ''));
-                    $waText = urlencode("Assalam-o-Alaikum {$order->customer->name}, your order {$order->order_number} at " . ($activeBranch->name ?? 'Bespoke Tailor') . " is READY for pickup/delivery! Remaining balance: {$currency} " . number_format($order->remaining_amount, 0));
+                    $waText = urlencode("Assalam-o-Alaikum {$order->customer->name}, your order {$order->order_number} at " . ($activeBranch->name ?? 'Bespoke Tailor') . " is READY for pickup/delivery! Remaining balance: " . \App\Support\Money::format($order->remaining_amount));
                 @endphp
                 <tr>
                     <td class="px-5 py-4 font-bold"><a href="{{ route('orders.show', $order) }}" class="hover:text-amber-600">{{ $order->order_number }}</a></td>
@@ -226,7 +226,7 @@
                     </td>
                     <td class="px-5 py-4 text-gray-700">{{ $order->ready_date?->format('d M Y') ?? $order->updated_at->format('d M Y') }}</td>
                     <td class="px-5 py-4 font-bold {{ $order->remaining_amount > 0 ? 'text-red-600' : 'text-emerald-600' }}">
-                        {{ $currency }} {{ number_format($order->remaining_amount, 0) }}
+                        {{ \App\Support\Money::format($order->remaining_amount) }}
                     </td>
                     <td class="px-5 py-4 text-right space-x-2">
                         @if($waPhone)

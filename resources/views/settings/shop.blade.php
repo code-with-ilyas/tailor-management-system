@@ -18,9 +18,11 @@
         </div>
         <form method="GET" action="{{ route('settings.shop.edit') }}" class="flex items-center gap-2">
             <select name="branch_id" onchange="this.form.submit()" class="rounded-lg border-gray-300 text-sm">
-                <option value="">Global (All Shops Default)</option>
+                @if(auth()->user()->isMasterAdmin())
+                    <option value="">Global (All Shops Default)</option>
+                @endif
                 @foreach($branches as $b)
-                    <option value="{{ $b->id }}" {{ (string)$selectedBranchId === (string)$b->id ? 'selected' : '' }}>{{ $b->name }} ({{ $b->city }})</option>
+                    <option value="{{ $b->id }}" {{ (string)$selectedBranchId === (string)$b->id ? 'selected' : '' }}>{{ $b->name }} ({{ $b->city }}){{ auth()->user()->isMasterAdmin() && $b->tenant ? ' — ' . $b->tenant->name : '' }}</option>
                 @endforeach
             </select>
         </form>
@@ -29,6 +31,30 @@
     <form action="{{ route('settings.shop.update') }}" method="POST" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-6">
         @csrf
         <input type="hidden" name="branch_id" value="{{ $selectedBranchId }}">
+
+        <div>
+            <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">Online Shop Identity &amp; Delivery</h3>
+            <p class="text-xs text-gray-500 mb-4">These settings belong to the selected shop only. The shop link is <span class="font-semibold text-amber-700">{{ $selectedBranch?->tenant ? '/shop/' . $selectedBranch->tenant->slug : '/ecommerce' }}</span>.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Shop / Branch Name</label>
+                    <input type="text" name="branch_name" value="{{ old('branch_name', $selectedBranch?->name ?? '') }}" placeholder="e.g. Main Branch" class="w-full rounded-lg border-gray-300 text-sm" {{ $selectedBranch ? '' : 'disabled' }}>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Delivery Fee (Rs)</label>
+                    <input type="number" name="delivery_fee" step="0.01" min="0" value="{{ old('delivery_fee', $settings['delivery_fee'] ?? 0) }}" class="w-full rounded-lg border-gray-300 text-sm">
+                    <p class="text-xs text-gray-500 mt-1">Added to every online order from this shop. Use 0 for free delivery.</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Logo Text — Brand Name</label>
+                    <input type="text" name="brand_name" value="{{ old('brand_name', $settings['brand_name'] ?? '') }}" placeholder="e.g. Al-Noor" class="w-full rounded-lg border-gray-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Logo Text — Accent Word</label>
+                    <input type="text" name="brand_accent" value="{{ old('brand_accent', $settings['brand_accent'] ?? '') }}" placeholder="e.g. Tailor" class="w-full rounded-lg border-gray-300 text-sm">
+                </div>
+            </div>
+        </div>
 
         <div>
             <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">Hero Section</h3>

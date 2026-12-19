@@ -23,7 +23,7 @@
         </div>
     @endif
 
-    <form action="{{ route('booking.submit') }}" method="POST" class="bg-white rounded-3xl border border-gray-100 shadow-lg p-6 sm:p-8 space-y-6">
+    <form action="{{ storefront_route('booking.submit') }}" method="POST" class="bg-white rounded-3xl border border-gray-100 shadow-lg p-6 sm:p-8 space-y-6">
         @csrf
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

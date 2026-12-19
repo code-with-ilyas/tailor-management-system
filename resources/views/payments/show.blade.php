@@ -62,7 +62,7 @@
                 </div>
                 <div class="col-span-2">
                     <p class="text-xs text-gray-500 uppercase">Amount</p>
-                    <p class="text-3xl font-bold text-green-600">PKR {{ number_format($payment->amount, 0) }}</p>
+                    <p class="text-3xl font-bold text-green-600">{{ \App\Support\Money::format($payment->amount) }}</p>
                 </div>
                 @if($payment->transaction_id)
                 <div class="col-span-2">
@@ -78,15 +78,15 @@
                 <div class="space-y-2">
                     <div class="flex justify-between">
                         <span class="text-gray-600">Order Total:</span>
-                        <span class="font-semibold">PKR {{ number_format($payment->order->total_amount, 0) }}</span>
+                        <span class="font-semibold">{{ \App\Support\Money::format($payment->order->total_amount) }}</span>
                     </div>
                     <div class="flex justify-between">
                         <span class="text-gray-600">Total Paid:</span>
-                        <span class="font-semibold text-green-600">PKR {{ number_format($payment->order->paid_amount, 0) }}</span>
+                        <span class="font-semibold text-green-600">{{ \App\Support\Money::format($payment->order->paid_amount) }}</span>
                     </div>
                     <div class="flex justify-between pt-2 border-t">
                         <span class="text-gray-600">Remaining Balance:</span>
-                        <span class="font-semibold text-red-600">PKR {{ number_format($payment->order->remaining_amount, 0) }}</span>
+                        <span class="font-semibold text-red-600">{{ \App\Support\Money::format($payment->order->remaining_amount) }}</span>
                     </div>
                 </div>
             </div>

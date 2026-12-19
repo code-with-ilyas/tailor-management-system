@@ -59,8 +59,8 @@
             <td>{{ $item->design_name }}</td>
             <td>{{ ucfirst($item->category) }}</td>
             <td class="right">{{ $item->quantity }}</td>
-            <td class="right">{{ $currency }} {{ number_format($item->unit_price, 0) }}</td>
-            <td class="right">{{ $currency }} {{ number_format($item->total, 0) }}</td>
+            <td class="right">{{ \App\Support\Money::format($item->unit_price) }}</td>
+            <td class="right">{{ \App\Support\Money::format($item->total) }}</td>
         </tr>
         @endforeach
     </tbody>
@@ -90,9 +90,9 @@
 @endif
 
 <div class="box" style="text-align:right;">
-    <div>Total: <strong>{{ $currency }} {{ number_format($order->total_amount, 0) }}</strong></div>
-    <div>Advance / Paid: <strong style="color:#059669;">{{ $currency }} {{ number_format($order->paid_amount, 0) }}</strong></div>
-    <div>Remaining Balance: <strong style="color:#dc2626;">{{ $currency }} {{ number_format($order->remaining_amount, 0) }}</strong></div>
+    <div>Total: <strong>{{ \App\Support\Money::format($order->total_amount) }}</strong></div>
+    <div>Advance / Paid: <strong style="color:#059669;">{{ \App\Support\Money::format($order->paid_amount) }}</strong></div>
+    <div>Remaining Balance: <strong style="color:#dc2626;">{{ \App\Support\Money::format($order->remaining_amount) }}</strong></div>
 </div>
 
 <table class="signatures">

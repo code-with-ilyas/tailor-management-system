@@ -12,10 +12,44 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $payments = Payment::with(['order', 'customer', 'creator'])->latest()->paginate(10);
-        return view('payments.index', compact('payments'));
+        $query = Payment::with(['order', 'customer', 'creator']);
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('transaction_id', 'like', "%{$search}%")
+                  ->orWhere('payment_method', 'like', "%{$search}%")
+                  ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$search}%")
+                      ->orWhere('phone', 'like', "%{$search}%")
+                      ->orWhere('whatsapp_number', 'like', "%{$search}%"))
+                  ->orWhereHas('order', fn ($oq) => $oq->where('order_number', 'like', "%{$search}%"));
+                if (is_numeric(str_replace(',', '', $search))) {
+                    $q->orWhere('amount', str_replace(',', '', $search));
+                }
+            });
+        }
+
+        if ($request->filled('payment_method')) {
+            $query->where('payment_method', $request->payment_method);
+        }
+
+        $summaryQuery = clone $query;
+        $summary = [
+            'count' => (clone $summaryQuery)->count(),
+            'total' => (clone $summaryQuery)->sum('amount'),
+            'this_month' => (clone $summaryQuery)->whereBetween('payment_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])->sum('amount'),
+        ];
+        $summary['average'] = $summary['count'] > 0 ? $summary['total'] / $summary['count'] : 0;
+
+        $payments = $query->latest('payment_date')->paginate(15)->withQueryString();
+
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('payments._results', compact('payments', 'summary'));
+        }
+
+        return view('payments.index', compact('payments', 'summary'));
     }
 
     public function create(Request $request)
@@ -77,14 +111,14 @@ class PaymentController extends Controller
         });
 
         $advanceNote = Money::toPaisa($order->advance_amount) > 0
-            ? ' Advance credit held: Rs. ' . number_format((float) $order->advance_amount, 2) . '.'
+            ? ' Advance credit held: ' . Money::format($order->advance_amount) . '.'
             : '';
 
         \App\Services\NotificationService::paymentReceived($payment->fresh());
-        \App\Models\ActivityLog::record('payment', 'payments', "Payment Rs. {$payment->amount} recorded for order {$order->order_number}.");
+        \App\Models\ActivityLog::record('payment', 'payments', "Payment " . Money::format($payment->amount) . " recorded for order {$order->order_number}.");
 
         return redirect()->route('orders.show', $order)
-            ->with('success', 'Payment of Rs. ' . number_format((float) $payment->amount, 2) . ' recorded successfully!' . $advanceNote);
+            ->with('success', 'Payment of ' . Money::format($payment->amount) . ' recorded successfully!' . $advanceNote);
     }
 
     public function show(Payment $payment)
@@ -120,7 +154,7 @@ class PaymentController extends Controller
             $payment->order->syncPaymentTotals();
         });
 
-        \App\Models\ActivityLog::record('update', 'payments', "Payment #{$payment->id} updated to Rs. {$payment->amount}.");
+        \App\Models\ActivityLog::record('update', 'payments', "Payment #{$payment->id} updated to " . Money::format($payment->amount) . ".");
 
         return redirect()->route('payments.show', $payment)
             ->with('success', 'Payment updated successfully!');
@@ -135,7 +169,7 @@ class PaymentController extends Controller
             $order->syncPaymentTotals();
         });
 
-        \App\Models\ActivityLog::record('delete', 'payments', "Payment Rs. {$payment->amount} deleted from order {$order->order_number}.");
+        \App\Models\ActivityLog::record('delete', 'payments', "Payment " . Money::format($payment->amount) . " deleted from order {$order->order_number}.");
 
         return redirect()->route('orders.show', $order)
             ->with('success', 'Payment deleted successfully!');

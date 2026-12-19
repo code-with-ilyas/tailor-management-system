@@ -40,82 +40,29 @@
     </div>
     @endif
 
-    <!-- Designs Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        @forelse($designs as $design)
-        <div class="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 group">
-            
-            <!-- Design Image -->
-            <div class="relative h-48 bg-gradient-to-r from-blue-500 to-indigo-600 flex items-center justify-center">
-                @if($design->image)
-                    <img src="{{ asset('uploads/designs/' . $design->image) }}" alt="{{ $design->name }}" class="w-full h-full object-cover">
-                @else
-                    <i class="fas fa-tshirt text-6xl text-white/30"></i>
-                @endif
-                
-                <!-- Status Badge -->
-                <div class="absolute top-3 right-3">
-                    @if($design->is_active)
-                        <span class="px-2 py-1 text-xs rounded-full bg-green-500 text-white">Active</span>
-                    @else
-                        <span class="px-2 py-1 text-xs rounded-full bg-red-500 text-white">Inactive</span>
-                    @endif
-                </div>
+    <form method="GET" action="{{ route('designs.index') }}" data-live-search data-live-target="#designs-results" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+                <i class="fas fa-search absolute left-4 top-3.5 text-gray-400"></i>
+                <input type="search" name="search" value="{{ request('search') }}" placeholder="Search design name, category or description..." autocomplete="off" class="w-full pl-11 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
             </div>
-            
-            <!-- Design Info -->
-            <div class="p-4">
-                <h3 class="font-bold text-lg text-gray-800 truncate">{{ $design->name }}</h3>
-                <div class="flex items-center gap-2 mt-1">
-                    <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-                        <i class="fas fa-tag mr-1"></i>{{ ucfirst($design->category) }}
-                    </span>
-                    <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600">
-                        <i class="fas fa-venus-mars mr-1"></i>{{ ucfirst($design->gender) }}
-                    </span>
-                </div>
-                <p class="text-2xl font-bold text-blue-600 mt-2">PKR {{ number_format($design->price, 0) }}</p>
-                <p class="text-xs text-gray-500 mt-1 truncate">{{ $design->description ?? 'No description' }}</p>
-            </div>
-            
-            <!-- Action Buttons -->
-            <div class="px-4 pb-4 flex gap-2">
-                <a href="{{ route('designs.show', $design) }}" 
-                   class="flex-1 text-center bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm transition">
-                    <i class="fas fa-eye mr-1"></i> View
-                </a>
-                <a href="{{ route('designs.edit', $design) }}" 
-                   class="flex-1 text-center bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1.5 rounded-lg text-sm transition">
-                    <i class="fas fa-edit mr-1"></i> Edit
-                </a>
-                @if($design->orderItems->count() == 0)
-                <form action="{{ route('designs.destroy', $design) }}" method="POST" class="flex-1">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" 
-                            class="w-full bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg text-sm transition"
-                            onclick="return confirm('Delete this design?')">
-                        <i class="fas fa-trash-alt mr-1"></i> Delete
-                    </button>
-                </form>
-                @endif
-            </div>
-            
+            <select name="category" class="px-3 py-2.5 border border-gray-200 rounded-xl text-sm">
+                <option value="">All Categories</option>
+                @foreach($categories ?? [] as $category)
+                    <option value="{{ $category }}" {{ request('category') === $category ? 'selected' : '' }}>{{ $category }}</option>
+                @endforeach
+            </select>
+            <select name="gender" class="px-3 py-2.5 border border-gray-200 rounded-xl text-sm">
+                <option value="">All Genders</option>
+                @foreach($genders ?? [] as $gender)
+                    <option value="{{ $gender }}" {{ request('gender') === $gender ? 'selected' : '' }}>{{ $gender }}</option>
+                @endforeach
+            </select>
         </div>
-        @empty
-        <div class="col-span-full text-center py-12">
-            <div class="flex flex-col items-center justify-center">
-                <i class="fas fa-tshirt text-5xl text-gray-300 mb-3"></i>
-                <p class="text-gray-500">No designs found</p>
-                <p class="text-sm text-gray-400 mt-1">Click "Add Design" to create your first design</p>
-            </div>
-        </div>
-        @endforelse
-    </div>
-    
-    <!-- Pagination -->
-    <div class="mt-4">
-        {{ $designs->links() }}
+    </form>
+
+    <div id="designs-results">
+        @include('designs._results')
     </div>
     
 </div>

@@ -8,19 +8,19 @@
     </div>
     
     <div class="border-t pt-4">
-        <a href="{{ route('ecommerce.account') }}" class="block py-2 {{ request()->routeIs('ecommerce.account') ? 'text-blue-600 font-medium' : 'text-gray-600 hover:text-blue-600' }}">
+        <a href="{{ storefront_route('account') }}" class="block py-2 {{ request()->routeIs(['ecommerce.account', 'storefront.account']) ? 'text-blue-600 font-medium' : 'text-gray-600 hover:text-blue-600' }}">
             <i class="fas fa-tachometer-alt mr-2"></i> Dashboard
         </a>
-        <a href="{{ route('ecommerce.orders') }}" class="block py-2 {{ request()->routeIs('ecommerce.orders') ? 'text-blue-600 font-medium' : 'text-gray-600 hover:text-blue-600' }}">
+        <a href="{{ storefront_route('orders') }}" class="block py-2 {{ request()->routeIs(['ecommerce.orders', 'storefront.orders']) ? 'text-blue-600 font-medium' : 'text-gray-600 hover:text-blue-600' }}">
             <i class="fas fa-shopping-bag mr-2"></i> My Orders
         </a>
-        <a href="{{ route('ecommerce.measurements') }}" class="block py-2 {{ request()->routeIs('ecommerce.measurements') ? 'text-blue-600 font-medium' : 'text-gray-600 hover:text-blue-600' }}">
+        <a href="{{ storefront_route('measurements') }}" class="block py-2 {{ request()->routeIs(['ecommerce.measurements', 'storefront.measurements']) ? 'text-blue-600 font-medium' : 'text-gray-600 hover:text-blue-600' }}">
             <i class="fas fa-ruler-combined mr-2"></i> My Measurements
         </a>
-        <a href="{{ route('ecommerce.profile') }}" class="block py-2 {{ request()->routeIs('ecommerce.profile') ? 'text-blue-600 font-medium' : 'text-gray-600 hover:text-blue-600' }}">
+        <a href="{{ storefront_route('profile') }}" class="block py-2 {{ request()->routeIs(['ecommerce.profile', 'storefront.profile']) ? 'text-blue-600 font-medium' : 'text-gray-600 hover:text-blue-600' }}">
             <i class="fas fa-user-edit mr-2"></i> Profile Settings
         </a>
-        <form action="{{ route('ecommerce.logout') }}" method="POST" class="mt-2">
+        <form action="{{ storefront_route('logout') }}" method="POST" class="mt-2">
             @csrf
             <button type="submit" class="w-full text-left py-2 text-red-600 hover:text-red-700">
                 <i class="fas fa-sign-out-alt mr-2"></i> Logout

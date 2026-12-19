@@ -2,96 +2,102 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Design;
+use App\Services\StorefrontContext;
 use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
-    /**
-     * View cart
-     */
     public function index()
     {
-        $cart = session()->get('cart', []);
-        $total = 0;
-        
-        foreach ($cart as $item) {
-            $total += $item['price'] * $item['quantity'];
-        }
-        
-        return view('ecommerce.cart', compact('cart', 'total'));
+        $cart = StorefrontContext::validatedCart();
+        $totals = StorefrontContext::cartTotals($cart);
+        $total = $totals['total'];
+        $subtotal = $totals['subtotal'];
+        $tax = $totals['tax'];
+        $deliveryFee = $totals['delivery_fee'];
+
+        return view('ecommerce.cart', compact('cart', 'total', 'subtotal', 'tax', 'deliveryFee', 'totals'));
     }
-    
-    /**
-     * Add item to cart
-     */
+
     public function add(Request $request)
     {
-        $design = Design::findOrFail($request->design_id);
-        
-        $cart = session()->get('cart', []);
-        
+        $validated = $request->validate([
+            'design_id' => 'required|integer',
+            'quantity' => 'nullable|integer|min:1|max:50',
+        ]);
+
+        $design = StorefrontContext::designsQuery()->findOrFail($validated['design_id']);
+        $cart = StorefrontContext::cart();
+        $quantity = (int) ($validated['quantity'] ?? 1);
+
         if (isset($cart[$design->id])) {
-            $cart[$design->id]['quantity'] = min($cart[$design->id]['quantity'] + 1, 50);
+            $cart[$design->id]['quantity'] = min((int) $cart[$design->id]['quantity'] + $quantity, 50);
+            $cart[$design->id]['price'] = $design->price;
+            $cart[$design->id]['name'] = $design->name;
+            $cart[$design->id]['image'] = $design->image;
         } else {
             $cart[$design->id] = [
                 'id' => $design->id,
+                'tenant_id' => $design->tenant_id,
                 'name' => $design->name,
                 'price' => $design->price,
-                'quantity' => 1,
+                'quantity' => $quantity,
                 'image' => $design->image,
             ];
         }
-        
-        session()->put('cart', $cart);
-        
-        return redirect()->route('ecommerce.cart')
+
+        StorefrontContext::putCart($cart);
+
+        return redirect()->to(storefront_route('cart'))
             ->with('success', $design->name . ' added to cart!');
     }
-    
-    /**
-     * Update cart quantity
-     */
+
     public function update(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'design_id' => 'required|integer',
             'quantity' => 'required|integer|min:1|max:50',
         ]);
 
-        $cart = session()->get('cart', []);
-        
-        if (isset($cart[$request->design_id])) {
-            $cart[$request->design_id]['quantity'] = $request->quantity;
-            session()->put('cart', $cart);
+        $design = StorefrontContext::designsQuery()->findOrFail($validated['design_id']);
+        $cart = StorefrontContext::cart();
+
+        if (isset($cart[$design->id])) {
+            $cart[$design->id]['quantity'] = (int) $validated['quantity'];
+            $cart[$design->id]['price'] = $design->price;
+            $cart[$design->id]['name'] = $design->name;
+            $cart[$design->id]['image'] = $design->image;
+            StorefrontContext::putCart($cart);
         }
-        
-        return response()->json(['success' => true]);
+
+        $validatedCart = StorefrontContext::validatedCart();
+        $totals = StorefrontContext::cartTotals($validatedCart);
+
+        return response()->json([
+            'success' => true,
+            'count' => count($validatedCart),
+            'subtotal' => $totals['subtotal'],
+            'tax' => $totals['tax'],
+            'delivery_fee' => $totals['delivery_fee'],
+            'total' => $totals['total'],
+        ]);
     }
-    
-    /**
-     * Remove item from cart
-     */
+
     public function remove($designId)
     {
-        $cart = session()->get('cart', []);
-        
-        if (isset($cart[$designId])) {
-            unset($cart[$designId]);
-            session()->put('cart', $cart);
-        }
-        
-        return redirect()->route('ecommerce.cart')
+        $cart = StorefrontContext::cart();
+        unset($cart[$designId]);
+        StorefrontContext::putCart($cart);
+
+        return redirect()->to(storefront_route('cart'))
             ->with('success', 'Item removed from cart!');
     }
-    
-    /**
-     * Clear cart
-     */
+
     public function clear()
     {
-        session()->forget('cart');
-        return redirect()->route('ecommerce.cart')
+        StorefrontContext::forgetCart();
+
+        return redirect()->to(storefront_route('cart'))
             ->with('success', 'Cart cleared!');
     }
 }

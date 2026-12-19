@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Services\BranchContext;
+use App\Services\StorefrontContext;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class InvoiceController extends Controller
@@ -12,7 +13,7 @@ class InvoiceController extends Controller
     {
         $order->load(['customer', 'items.design', 'payments', 'measurement', 'branch', 'cuttingMaster', 'tailor']);
         $branch = $order->branch ?? BranchContext::active();
-        $trackUrl = route('ecommerce.track-order', ['order_number' => $order->order_number]);
+        $trackUrl = StorefrontContext::trackOrderUrl($order);
         // QR is generated locally (SVG data URI) — no third-party service.
         $qrSvg = \App\Services\QrCodeService::svgDataUri($trackUrl);
         $qrUrl = $qrSvg;

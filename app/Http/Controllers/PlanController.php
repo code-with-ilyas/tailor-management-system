@@ -52,9 +52,8 @@ class PlanController extends Controller
         $validated = $request->validate([
             'plan_id' => 'required|exists:plans,id',
         ]);
-        $tenant->update(['plan_id' => $validated['plan_id']]);
         $plan = Plan::find($validated['plan_id']);
-        ActivityLog::record('update', 'plans', "Tenant {$tenant->name} moved to plan {$plan?->name}.");
+        app(\App\Services\SubscriptionService::class)->changePlan($tenant, $plan, auth()->user());
 
         return back()->with('success', "{$tenant->name} is now on the {$plan?->name} plan.");
     }
@@ -64,6 +63,7 @@ class PlanController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:100',
             'price' => 'nullable|numeric|min:0',
+            'billing_days' => 'nullable|integer|min:1|max:3650',
             'branch_limit' => 'nullable|integer|min:1',
             'user_limit' => 'nullable|integer|min:1',
             'monthly_order_limit' => 'nullable|integer|min:1',
@@ -77,6 +77,7 @@ class PlanController extends Controller
 
         return array_merge($validated, [
             'price' => $validated['price'] ?? 0,
+            'billing_days' => $validated['billing_days'] ?? 30,
             'features' => $features,
             'is_active' => $request->boolean('is_active', true),
         ]);

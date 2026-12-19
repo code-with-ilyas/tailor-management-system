@@ -41,13 +41,13 @@ class TenantContext
             'plans_heading' => 'Tailoring Packages & Plans',
             'plans_subheading' => 'Transparent pricing for single orders and corporate accounts.',
             'plans_cards' => json_encode([
-                ['name' => 'Standard Bespoke', 'price' => 'PKR 4,500', 'period' => 'per suit', 'features' => ['Exact Measurements Saved', 'Standard 7-Day Delivery', 'Quality Check Included']],
-                ['name' => 'Express Atelier', 'price' => 'PKR 6,500', 'period' => 'per suit', 'features' => ['Priority 48-Hour Cutting', 'Dedicated Master Tailor', 'WhatsApp Stage Alerts']],
-                ['name' => 'Royal Wedding', 'price' => 'PKR 18,000', 'period' => 'per ensemble', 'features' => ['Sherwani + Waistcoat Set', 'Custom Gold Buttons & Trim', 'Multiple Trial Fittings']],
+                ['name' => 'Standard Bespoke', 'price' => 'Rs 4,500', 'period' => 'per suit', 'features' => ['Exact Measurements Saved', 'Standard 7-Day Delivery', 'Quality Check Included']],
+                ['name' => 'Express Atelier', 'price' => 'Rs 6,500', 'period' => 'per suit', 'features' => ['Priority 48-Hour Cutting', 'Dedicated Master Tailor', 'WhatsApp Stage Alerts']],
+                ['name' => 'Royal Wedding', 'price' => 'Rs 18,000', 'period' => 'per ensemble', 'features' => ['Sherwani + Waistcoat Set', 'Custom Gold Buttons & Trim', 'Multiple Trial Fittings']],
             ]),
             'sidebar_card_image' => '',
             'sidebar_card_title' => 'Bespoke Atelier',
-            'sidebar_card_highlight' => 'PKR Ready',
+            'sidebar_card_highlight' => 'Rs Ready',
             'sidebar_card_subtitle' => 'Multi-Shop Control',
             'footer_title' => 'Bespoke Tailor',
             'footer_description' => 'Luxury bespoke tailoring combining traditional craftsmanship with modern multi-branch precision.',
@@ -70,7 +70,13 @@ class TenantContext
     public static function active(): ?Tenant
     {
         if (static::$cachedTenant !== null) {
-            return static::$cachedTenant;
+            $user = auth()->user();
+            $valid = Tenant::whereKey(static::$cachedTenant->id)->exists()
+                && (!$user?->tenant_id || (int) static::$cachedTenant->id === (int) $user->tenant_id);
+            if ($valid) {
+                return static::$cachedTenant;
+            }
+            static::$cachedTenant = null;
         }
 
         if (!Schema::hasTable('tenants')) {
@@ -104,6 +110,19 @@ class TenantContext
             session(['active_tenant_slug' => $tenant->slug]);
             static::$cachedTenant = $tenant;
         }
+    }
+
+    public static function setResolvedTenant(?Tenant $tenant): void
+    {
+        static::$cachedTenant = $tenant;
+        if ($tenant) {
+            session(['active_tenant_slug' => $tenant->slug]);
+        }
+    }
+
+    public static function resetCache(): void
+    {
+        static::$cachedTenant = null;
     }
 
     public static function get(string $key, $default = null, ?int $tenantId = null)
