@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\Design;
 use App\Models\Measurement;
 use App\Services\BranchContext;
 use Illuminate\Http\Request;
 
 class MeasurementController extends Controller
 {
+    public const NEW_SUIT_PROFILE = '__new__';
+
     /** Sensible inch ranges per field (decimal allowed). */
     public const RANGES = [
         'chest' => [20, 70], 'waist' => [18, 70], 'hip' => [20, 70],
@@ -55,13 +58,59 @@ class MeasurementController extends Controller
 
         return $request->validate(array_merge([
             'customer_id' => 'required|integer',
-            'name' => 'nullable|string|max:255',
+            'name' => 'required|string|max:255',
+            'new_suit_profile' => 'nullable|required_if:name,' . self::NEW_SUIT_PROFILE . '|string|max:255',
             'fabric_preference' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
             'style_options' => 'nullable|array',
             'style_options.extra_options' => 'nullable|array',
             'style_options.extra_options.*' => 'in:' . implode(',', array_keys(Measurement::EXTRA_OPTIONS)),
-        ], $styleRules, self::measurementRules()), [], collect(self::RANGES)->mapWithKeys(fn ($r, $f) => [$f => ucfirst(str_replace('_', ' ', $f)) . ' (inches)'])->all());
+        ], $styleRules, self::measurementRules()), [], array_merge(
+            collect(self::RANGES)->mapWithKeys(fn ($r, $f) => [$f => ucfirst(str_replace('_', ' ', $f)) . ' (inches)'])->all(),
+            ['name' => 'Suit / Profile', 'new_suit_profile' => 'New Suit Profile']
+        ));
+    }
+
+    private static function normalizeSuitProfile(?string $name): string
+    {
+        return preg_replace('/\s+/u', ' ', trim((string) $name)) ?? '';
+    }
+
+    /**
+     * Suit profiles that already exist for this tenant: distinct measurement
+     * profile names plus tenant design-catalog names. No hardcoded suits.
+     */
+    private function suitProfiles(?Measurement $current = null): array
+    {
+        $names = Measurement::query()->whereNotNull('name')->pluck('name')
+            ->merge(Design::query()->whereNotNull('name')->pluck('name'));
+
+        if ($current?->name) {
+            $names->push($current->name);
+        }
+
+        $profiles = [];
+        foreach ($names as $name) {
+            $normalized = self::normalizeSuitProfile((string) $name);
+            if ($normalized === '') {
+                continue;
+            }
+            $profiles[mb_strtolower($normalized)] ??= $normalized;
+        }
+
+        return collect($profiles)
+            ->sortBy(fn (string $name) => mb_strtolower($name))
+            ->values()
+            ->all();
+    }
+
+    private function resolveSuitProfile(Request $request): string
+    {
+        $selected = self::normalizeSuitProfile($request->input('name'));
+
+        return $selected === self::NEW_SUIT_PROFILE
+            ? self::normalizeSuitProfile($request->input('new_suit_profile'))
+            : $selected;
     }
 
     /**
@@ -126,15 +175,27 @@ class MeasurementController extends Controller
         return view('measurements.index', compact('measurements'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $customers = Customer::orderBy('name')->get();
-        return view('measurements.create', compact('customers'));
+        $suitProfiles = $this->suitProfiles();
+        $returnCustomer = $request->input('return_to') === 'workspace'
+            ? Customer::find($request->integer('customer_id'))
+            : null;
+        $returnToWorkspace = $returnCustomer !== null;
+        $hideSidebar = true;
+        $backUrl = $returnToWorkspace ? route('customers.workspace', $returnCustomer) : route('measurements.index');
+        $backLabel = $returnToWorkspace ? 'Back to Customer Page' : 'Back to Measurements';
+        $formBackUrl = $backUrl;
+        $formBackLabel = $returnToWorkspace ? 'Back to Customer Page' : 'Back to List';
+
+        return view('measurements.create', compact('customers', 'suitProfiles', 'hideSidebar', 'backUrl', 'backLabel', 'returnToWorkspace', 'formBackUrl', 'formBackLabel'));
     }
 
     public function store(Request $request)
     {
         $validated = $this->validateMeasurement($request);
+        $suitProfile = $this->resolveSuitProfile($request);
         $customer = Customer::findOrFail($request->customer_id);
 
         if ($request->has('is_default')) {
@@ -147,7 +208,7 @@ class MeasurementController extends Controller
             [
                 'branch_id' => BranchContext::active()?->id,
                 'customer_id' => $request->customer_id,
-                'name' => $request->name ?? 'Standard Measurements',
+                'name' => $suitProfile,
                 'is_default' => $request->has('is_default'),
                 'fabric_preference' => $request->fabric_preference,
                 'style_options' => $this->buildStyleOptions($request),
@@ -156,7 +217,16 @@ class MeasurementController extends Controller
         ));
 
         if ($request->boolean('save_and_print')) {
-            return redirect()->route('measurements.print', ['measurement' => $measurement->id, 'autoprint' => 1, 'return_to' => 'create']);
+            return redirect()->route('measurements.print', [
+                'measurement' => $measurement->id,
+                'autoprint' => 1,
+                'return_to' => $request->input('return_to') === 'workspace' ? 'workspace' : 'create',
+            ]);
+        }
+
+        if ($request->input('return_to') === 'workspace') {
+            return redirect()->route('customers.workspace', $customer)
+                ->with('success', 'Measurement saved successfully!');
         }
 
         return redirect()->route('measurements.create')
@@ -183,18 +253,45 @@ class MeasurementController extends Controller
                 : $order->order_number;
         }
 
-        return view('measurements.print', compact('measurement', 'branch', 'order', 'trackingDisplay'));
+        $returnTo = request('return_to');
+        if ($returnTo === 'workspace' && !$measurement->customer) {
+            $returnTo = 'index';
+        }
+        $printBackUrl = match ($returnTo) {
+            'workspace' => route('customers.workspace', $measurement->customer),
+            'create' => route('measurements.create'),
+            default => route('measurements.index'),
+        };
+        $printBackLabel = match ($returnTo) {
+            'workspace' => 'Back to Customer Page',
+            'create' => 'Back to Create Measurement',
+            default => 'Back to Measurements',
+        };
+        $afterPrintUrl = request()->boolean('autoprint') && in_array($returnTo, ['workspace', 'create', 'index'], true)
+            ? $printBackUrl
+            : null;
+
+        return view('measurements.print', compact('measurement', 'branch', 'order', 'trackingDisplay', 'printBackUrl', 'printBackLabel', 'afterPrintUrl'));
     }
 
-    public function edit(Measurement $measurement)
+    public function edit(Request $request, Measurement $measurement)
     {
         $customers = Customer::orderBy('name')->get();
-        return view('measurements.edit', compact('measurement', 'customers'));
+        $suitProfiles = $this->suitProfiles($measurement);
+        $returnToWorkspace = $request->input('return_to') === 'workspace';
+        $hideSidebar = true;
+        $backUrl = $returnToWorkspace ? route('customers.workspace', $measurement->customer) : route('measurements.index');
+        $backLabel = $returnToWorkspace ? 'Back to Customer Page' : 'Back to Measurements';
+        $formBackUrl = $backUrl;
+        $formBackLabel = $returnToWorkspace ? 'Back to Customer Page' : 'Back to List';
+
+        return view('measurements.edit', compact('measurement', 'customers', 'suitProfiles', 'hideSidebar', 'backUrl', 'backLabel', 'returnToWorkspace', 'formBackUrl', 'formBackLabel'));
     }
 
     public function update(Request $request, Measurement $measurement)
     {
         $validated = $this->validateMeasurement($request);
+        $suitProfile = $this->resolveSuitProfile($request);
         $customer = Customer::findOrFail($request->customer_id);
 
         if ($request->has('is_default')) {
@@ -208,7 +305,7 @@ class MeasurementController extends Controller
             $this->styleColumns($request),
             [
                 'customer_id' => $request->customer_id,
-                'name' => $request->name ?? 'Standard Measurements',
+                'name' => $suitProfile,
                 'is_default' => $request->has('is_default'),
                 'fabric_preference' => $request->fabric_preference,
                 'style_options' => $this->buildStyleOptions($request, $measurement),
@@ -217,7 +314,16 @@ class MeasurementController extends Controller
         ));
 
         if ($request->boolean('save_and_print')) {
-            return redirect()->route('measurements.print', ['measurement' => $measurement->id, 'autoprint' => 1]);
+            return redirect()->route('measurements.print', [
+                'measurement' => $measurement->id,
+                'autoprint' => 1,
+                'return_to' => $request->input('return_to') === 'workspace' ? 'workspace' : 'index',
+            ]);
+        }
+
+        if ($request->input('return_to') === 'workspace') {
+            return redirect()->route('customers.workspace', $customer)
+                ->with('success', 'Measurement updated successfully!');
         }
 
         return redirect()->route('measurements.index')

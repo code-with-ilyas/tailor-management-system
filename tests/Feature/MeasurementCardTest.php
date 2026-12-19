@@ -19,9 +19,11 @@ class MeasurementCardTest extends TestCase
     private Tenant $tenantA;
     private Tenant $tenantB;
     private Branch $branchA;
+    private Branch $branchB;
     private User $adminA;
     private User $adminB;
     private Customer $customerA;
+    private Customer $customerB;
     private Design $designA;
 
     protected function setUp(): void
@@ -31,12 +33,13 @@ class MeasurementCardTest extends TestCase
         $this->tenantA = Tenant::create(['name' => 'Shop A', 'slug' => 'shop-a', 'owner_name' => 'Owner A', 'email' => 'a@test.local', 'status' => 'active', 'shop_mode' => 'multiple', 'subscription_type' => 'lifetime', 'approval_status' => 'approved']);
         $this->tenantB = Tenant::create(['name' => 'Shop B', 'slug' => 'shop-b', 'owner_name' => 'Owner B', 'email' => 'b@test.local', 'status' => 'active', 'shop_mode' => 'multiple', 'subscription_type' => 'lifetime', 'approval_status' => 'approved']);
         $this->branchA = Branch::create(['tenant_id' => $this->tenantA->id, 'name' => 'A Main', 'is_main' => true, 'is_active' => true, 'currency' => 'PKR', 'currency_symbol' => 'Rs', 'whatsapp' => '03001111111']);
-        $branchB = Branch::create(['tenant_id' => $this->tenantB->id, 'name' => 'B Main', 'is_main' => true, 'is_active' => true, 'currency' => 'PKR', 'currency_symbol' => 'Rs', 'whatsapp' => '03002222222']);
+        $this->branchB = Branch::create(['tenant_id' => $this->tenantB->id, 'name' => 'B Main', 'is_main' => true, 'is_active' => true, 'currency' => 'PKR', 'currency_symbol' => 'Rs', 'whatsapp' => '03002222222']);
 
         $this->adminA = User::factory()->create(['email' => 'admina@test.local', 'role' => 'admin', 'tenant_id' => $this->tenantA->id, 'branch_id' => $this->branchA->id]);
-        $this->adminB = User::factory()->create(['email' => 'adminb@test.local', 'role' => 'admin', 'tenant_id' => $this->tenantB->id, 'branch_id' => $branchB->id]);
+        $this->adminB = User::factory()->create(['email' => 'adminb@test.local', 'role' => 'admin', 'tenant_id' => $this->tenantB->id, 'branch_id' => $this->branchB->id]);
 
         $this->customerA = Customer::create(['tenant_id' => $this->tenantA->id, 'branch_id' => $this->branchA->id, 'name' => 'Ali Raza', 'email' => 'ali@test.local', 'phone' => '03001234567', 'whatsapp_number' => '03001234567', 'is_active' => true]);
+        $this->customerB = Customer::create(['tenant_id' => $this->tenantB->id, 'branch_id' => $this->branchB->id, 'name' => 'Bilal Khan', 'email' => 'bilal@test.local', 'phone' => '03007654321', 'whatsapp_number' => '03007654321', 'is_active' => true]);
         $this->designA = Design::create(['tenant_id' => $this->tenantA->id, 'branch_id' => $this->branchA->id, 'name' => 'Alpha Suit', 'slug' => 'alpha-suit', 'category' => 'Suit', 'gender' => 'Male', 'price' => 5000, 'is_active' => true]);
     }
 
@@ -74,6 +77,32 @@ class MeasurementCardTest extends TestCase
             ->assertSessionHasNoErrors();
 
         return Measurement::latest('id')->firstOrFail();
+    }
+
+    private function makeMeasurementRecord(string $name, bool $tenantB = false): Measurement
+    {
+        return Measurement::create([
+            'tenant_id' => $tenantB ? $this->tenantB->id : $this->tenantA->id,
+            'branch_id' => $tenantB ? $this->branchB->id : $this->branchA->id,
+            'customer_id' => $tenantB ? $this->customerB->id : $this->customerA->id,
+            'name' => $name,
+            'length' => 29.5,
+            'chest' => 43,
+        ]);
+    }
+
+    /** @return array<int, array{value: string, label: string, selected: bool}> */
+    private function suitProfileOptions(string $html): array
+    {
+        $this->assertMatchesRegularExpression('/<select[^>]*name="name"[^>]*id="suitProfileSelect"[^>]*>(.*?)<\/select>/s', $html);
+        preg_match('/<select[^>]*name="name"[^>]*id="suitProfileSelect"[^>]*>(.*?)<\/select>/s', $html, $selectMatch);
+        preg_match_all('/<option\s+value="([^"]*)"([^>]*)>(.*?)<\/option>/s', $selectMatch[1], $optionMatches, PREG_SET_ORDER);
+
+        return array_map(fn (array $option) => [
+            'value' => html_entity_decode($option[1], ENT_QUOTES, 'UTF-8'),
+            'label' => trim(html_entity_decode(strip_tags($option[3]), ENT_QUOTES, 'UTF-8')),
+            'selected' => str_contains($option[2], 'selected'),
+        ], $optionMatches);
     }
 
     public function test_card_form_saves_styles_options_and_numbers(): void
@@ -132,6 +161,102 @@ class MeasurementCardTest extends TestCase
             ->assertSee('Ban')
             ->assertSee('Double Silai')
             ->assertSee('Print Card Slip');
+    }
+
+    public function test_create_and_edit_pages_hide_sidebar_but_index_keeps_it(): void
+    {
+        $measurement = $this->makeCardMeasurement();
+
+        $this->actingAs($this->adminA)->get(route('measurements.create'))
+            ->assertOk()
+            ->assertDontSee('id="admin-sidebar"', false)
+            ->assertDontSee('id="sidebar-backdrop"', false)
+            ->assertDontSee('id="mobile-menu-btn"', false)
+            ->assertSee('Back to Measurements')
+            ->assertSee(route('measurements.index'), false);
+
+        $this->actingAs($this->adminA)->get(route('measurements.edit', $measurement))
+            ->assertOk()
+            ->assertDontSee('id="admin-sidebar"', false)
+            ->assertDontSee('id="sidebar-backdrop"', false)
+            ->assertDontSee('id="mobile-menu-btn"', false)
+            ->assertSee('Back to Measurements');
+
+        $this->actingAs($this->adminA)->get(route('measurements.index'))
+            ->assertOk()
+            ->assertSee('id="admin-sidebar"', false);
+    }
+
+    public function test_suit_profile_dropdown_contains_only_existing_measurement_suits_plus_add_new(): void
+    {
+        $this->designA->delete();
+        $this->makeMeasurementRecord('Shalwar Kameez');
+        $this->makeMeasurementRecord('Kurta Pajama');
+        $this->makeMeasurementRecord('  shalwar   kameez ');
+        $this->makeMeasurementRecord('Beta Secret Suit', tenantB: true);
+
+        $response = $this->actingAs($this->adminA)->get(route('measurements.create'))->assertOk();
+        $options = $this->suitProfileOptions($response->getContent());
+
+        $this->assertSame(['', 'Kurta Pajama', 'Shalwar Kameez', '__new__'], array_column($options, 'value'));
+        $this->assertSame('+ Naya Suit Profile add karen', $options[3]['label']);
+        $response->assertDontSee('Beta Secret Suit')
+            ->assertDontSee('id="suitTypes"', false)
+            ->assertDontSee('<datalist', false);
+    }
+
+    public function test_suit_profile_dropdown_includes_only_this_tenants_design_names(): void
+    {
+        Design::create(['tenant_id' => $this->tenantA->id, 'branch_id' => $this->branchA->id, 'name' => 'Royal Sherwani', 'slug' => 'royal-sherwani-a', 'category' => 'Sherwani', 'gender' => 'Male', 'price' => 18000, 'is_active' => true]);
+        Design::create(['tenant_id' => $this->tenantB->id, 'branch_id' => $this->branchB->id, 'name' => 'Beta Design Suit', 'slug' => 'beta-design-suit', 'category' => 'Suit', 'gender' => 'Male', 'price' => 7000, 'is_active' => true]);
+
+        $response = $this->actingAs($this->adminA)->get(route('measurements.create'))->assertOk();
+        $values = array_column($this->suitProfileOptions($response->getContent()), 'value');
+
+        $this->assertContains('Alpha Suit', $values);
+        $this->assertContains('Royal Sherwani', $values);
+        $this->assertNotContains('Beta Design Suit', $values);
+    }
+
+    public function test_add_new_suit_profile_saves_normalized_name_and_then_appears_in_dropdown(): void
+    {
+        $this->actingAs($this->adminA)
+            ->post(route('measurements.store'), $this->cardPayload([
+                'name' => '__new__',
+                'new_suit_profile' => '  Prince   Coat  ',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $measurement = Measurement::latest('id')->firstOrFail();
+        $this->assertSame('Prince Coat', $measurement->name);
+
+        $response = $this->actingAs($this->adminA)->get(route('measurements.create'))->assertOk();
+        $this->assertContains('Prince Coat', array_column($this->suitProfileOptions($response->getContent()), 'value'));
+
+        $this->actingAs($this->adminA)
+            ->post(route('measurements.store'), $this->cardPayload([
+                'name' => '__new__',
+                'new_suit_profile' => '',
+            ]))
+            ->assertSessionHasErrors('new_suit_profile');
+
+        $this->actingAs($this->adminA)
+            ->post(route('measurements.store'), $this->cardPayload(['name' => '']))
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame(1, Measurement::count());
+    }
+
+    public function test_edit_preselects_current_suit_profile(): void
+    {
+        $measurement = $this->makeMeasurementRecord('Kurta Pajama');
+
+        $response = $this->actingAs($this->adminA)->get(route('measurements.edit', $measurement))->assertOk();
+        $options = $this->suitProfileOptions($response->getContent());
+        $selected = array_values(array_filter($options, fn (array $option) => $option['selected']));
+
+        $this->assertCount(1, $selected);
+        $this->assertSame('Kurta Pajama', $selected[0]['value']);
     }
 
     public function test_print_slip_renders_selected_styles_numbers_and_card_number(): void

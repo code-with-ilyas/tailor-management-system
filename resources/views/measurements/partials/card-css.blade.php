@@ -12,6 +12,8 @@
     .mcard .mmeta input, .mcard .mmeta select { width: 100%; border: 0; border-bottom: 1.5px solid #e6e2d6; padding: 6px 2px; font-size: 16px; font-weight: 600; background: transparent; color: #141418; border-radius: 0; }
     .mcard .mmeta input:focus, .mcard .mmeta select:focus { outline: none; border-bottom-color: #d4a017; box-shadow: none; }
     .mcard .mmeta .ro { font-size: 16px; font-weight: 600; padding: 6px 2px; border-bottom: 1.5px solid #e6e2d6; }
+    .mcard .mmeta .suit-help { font-size: 11px; color: #a39a7d; margin-top: 5px; line-height: 1.45; }
+    .mcard .mmeta #newSuitProfileInput { font-size: 14px; font-weight: 600; }
     .mcard .mmain { display: grid; grid-template-columns: 1fr 340px; gap: 26px; padding-top: 20px; align-items: start; }
     .mcard h3.sec { font-size: 12px; text-transform: uppercase; letter-spacing: 1.4px; color: #141418; margin-bottom: 14px; font-weight: 800; }
     .mcard h3.sec span { color: #b8860b; letter-spacing: .4px; }

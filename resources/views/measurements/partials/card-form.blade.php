@@ -12,9 +12,19 @@
     $legacy = (array) old('style_options', $m?->style_options ?? []);
     $selectedCustomerId = old('customer_id', $m?->customer_id ?? request('customer_id'));
     $selectedCustomer = $customers->firstWhere('id', (int) $selectedCustomerId);
+    $suitProfiles = collect($suitProfiles ?? []);
+    $selectedSuit = old('name', $m?->name);
+    if (!$m && $selectedSuit === null && $suitProfiles->isEmpty()) {
+        $selectedSuit = \App\Http\Controllers\MeasurementController::NEW_SUIT_PROFILE;
+    }
+    $addingSuit = $selectedSuit === \App\Http\Controllers\MeasurementController::NEW_SUIT_PROFILE;
+    $selectedSuitKey = $addingSuit ? null : mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $selectedSuit)) ?? '');
 @endphp
 
 <div class="mcard">
+    @if($returnToWorkspace ?? false)
+        <input type="hidden" name="return_to" value="workspace">
+    @endif
     <div class="mhead">
         <div>
             <h2>BESPOKE <span>TAILOR</span></h2>
@@ -27,7 +37,7 @@
         <div>
             <label>Customer Name · نام *</label>
             <input type="text" id="customerSearchInput" placeholder="Search customer name / phone..." class="mb-1" style="font-size:13px; font-weight:400;">
-            <select name="customer_id" id="customerSelect" required>
+            <select name="customer_id" id="customerSelect" required data-workspace-base="{{ url('/customers') }}">
                 <option value="">-- Select Customer --</option>
                 @foreach($customers as $customer)
                     <option value="{{ $customer->id }}"
@@ -38,6 +48,9 @@
                     </option>
                 @endforeach
             </select>
+            <a id="customerPageLink" href="{{ $selectedCustomer ? route('customers.workspace', $selectedCustomer) : '#' }}" class="{{ $selectedCustomer ? 'inline-flex' : 'hidden' }} items-center gap-2 mt-2 px-3 py-2 rounded-lg bg-[#141418] text-amber-400 text-xs font-extrabold hover:bg-gray-900 transition">
+                <i class="fas fa-id-card"></i> Customer Page kholen
+            </a>
             @error('customer_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
         <div>
@@ -49,16 +62,23 @@
             <div class="ro">{{ ($m?->created_at ?? now())->format('d M Y') }}</div>
         </div>
         <div>
-            <label>Suit / Profile · قسم</label>
-            <input type="text" name="name" value="{{ old('name', $m?->name) }}" list="suitTypes" placeholder="Shalwar Kameez">
-            <datalist id="suitTypes">
-                <option value="Shalwar Kameez"></option>
-                <option value="Shirt"></option>
-                <option value="Waistcoat"></option>
-                <option value="Sherwani"></option>
-                <option value="Kurta"></option>
-                <option value="Pant Shirt"></option>
-            </datalist>
+            <label>Suit / Profile · قسم *</label>
+            <select name="name" id="suitProfileSelect" required>
+                <option value="">-- Select Suit Profile --</option>
+                @foreach($suitProfiles as $suitProfile)
+                    <option value="{{ $suitProfile }}" {{ !$addingSuit && $selectedSuitKey === mb_strtolower($suitProfile) ? 'selected' : '' }}>{{ $suitProfile }}</option>
+                @endforeach
+                <option value="{{ \App\Http\Controllers\MeasurementController::NEW_SUIT_PROFILE }}" {{ $addingSuit ? 'selected' : '' }}>+ Naya Suit Profile add karen</option>
+            </select>
+            <div id="newSuitProfileWrap" class="{{ $addingSuit ? '' : 'hidden' }}" style="margin-top:8px;">
+                <input type="text" name="new_suit_profile" id="newSuitProfileInput" value="{{ old('new_suit_profile') }}" maxlength="255" placeholder="Naya suit profile likhen" {{ $addingSuit ? 'required' : 'disabled' }}>
+                <p class="suit-help">Save karne par ye suit system mein add ho jayega aur agli dafa dropdown mein ayega.</p>
+                @error('new_suit_profile')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+            </div>
+            @if($suitProfiles->isEmpty())
+                <p class="suit-help">System mein abhi koi suit profile nahi hai — pehla suit yahin add karen.</p>
+            @endif
+            @error('name')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
     </div>
 
@@ -146,7 +166,7 @@
             <span>Set as default measurement</span>
         </label>
         <span style="flex:1"></span>
-        <a href="{{ route('measurements.index') }}" class="mbtn mbtn-order">Back to List</a>
+        <a href="{{ $formBackUrl ?? route('measurements.index') }}" class="mbtn mbtn-order">{{ $formBackLabel ?? 'Back to List' }}</a>
         <button type="submit" name="save_and_print" value="1" class="mbtn mbtn-print">Save &amp; Print Card Slip</button>
         <button type="submit" class="mbtn mbtn-save">{{ $m ? 'Save Changes' : 'Save Measurement' }}</button>
     </div>
@@ -158,10 +178,27 @@
         var search = document.getElementById('customerSearchInput');
         var select = document.getElementById('customerSelect');
         var phone = document.getElementById('customerPhoneDisplay');
+        var customerPageLink = document.getElementById('customerPageLink');
         function syncPhone() {
             if (!select || !phone) return;
             var opt = select.options[select.selectedIndex];
             phone.value = opt ? (opt.dataset.phone || '') : '';
+        }
+        function syncCustomerPageLink() {
+            if (!select || !customerPageLink) return;
+            if (select.value) {
+                customerPageLink.href = select.dataset.workspaceBase + '/' + encodeURIComponent(select.value) + '/workspace';
+                customerPageLink.classList.remove('hidden');
+                customerPageLink.classList.add('inline-flex');
+            } else {
+                customerPageLink.href = '#';
+                customerPageLink.classList.add('hidden');
+                customerPageLink.classList.remove('inline-flex');
+            }
+        }
+        if (select) {
+            select.addEventListener('change', syncCustomerPageLink);
+            syncCustomerPageLink();
         }
         if (search && select) {
             search.addEventListener('input', function () {
@@ -174,6 +211,23 @@
             });
             select.addEventListener('change', syncPhone);
             syncPhone();
+        }
+
+        // Suit Profile: reveal the inline add-new input only for the add option.
+        var suitSelect = document.getElementById('suitProfileSelect');
+        var newSuitWrap = document.getElementById('newSuitProfileWrap');
+        var newSuitInput = document.getElementById('newSuitProfileInput');
+        function syncSuitProfile(focusNew) {
+            if (!suitSelect || !newSuitWrap || !newSuitInput) return;
+            var adding = suitSelect.value === '{{ \App\Http\Controllers\MeasurementController::NEW_SUIT_PROFILE }}';
+            newSuitWrap.classList.toggle('hidden', !adding);
+            newSuitInput.disabled = !adding;
+            newSuitInput.required = adding;
+            if (adding && focusNew) newSuitInput.focus();
+        }
+        if (suitSelect) {
+            suitSelect.addEventListener('change', function () { syncSuitProfile(true); });
+            syncSuitProfile(false);
         }
 
         // Tile steppers

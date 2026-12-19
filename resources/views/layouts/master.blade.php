@@ -34,6 +34,14 @@
         #admin-sidebar.collapsed .sidebar-group-title { display: none; }
         #admin-sidebar.collapsed .sidebar-link { justify-content: center; padding-left: 0; padding-right: 0; }
 
+        /* Focused full-width pages (measurement create/edit) */
+        body.no-sidebar main { width: 100%; }
+        body.no-sidebar #admin-header h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 640px) {
+            body.no-sidebar #admin-header h1 { font-size: 15px; }
+            body.no-sidebar .topbar-back-link { padding: 6px 8px; }
+        }
+
         /* Global Luxury Charcoal + Gold Table Theme */
         main table thead,
         main table thead tr {
@@ -108,15 +116,17 @@
     @stack('styles')
 </head>
 
-<body class="bg-[#f5f5f8] text-gray-900">
+<body class="bg-[#f5f5f8] text-gray-900 {{ ($hideSidebar ?? false) ? 'no-sidebar measurement-focus' : '' }}">
 
     <div class="flex min-h-screen relative">
 
+        @unless($hideSidebar ?? false)
         <!-- Mobile Backdrop -->
         <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
 
         <!-- Sidebar -->
         @include('layouts.partials.sidebar')
+        @endunless
 
         <!-- Main Content Area -->
         <div class="flex-1 flex flex-col min-w-0">
@@ -124,7 +134,8 @@
             <!-- Top Navigation Bar -->
             <header id="admin-header" class="bg-white border-b border-gray-200/80 shadow-sm sticky top-0 z-20 no-print">
                 <div class="px-4 lg:px-6 py-3 flex justify-between items-center gap-4">
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        @unless($hideSidebar ?? false)
                         <!-- Mobile menu button -->
                         <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100">
                             <i class="fas fa-bars text-lg"></i>
@@ -133,8 +144,17 @@
                         <button id="desktop-collapse-btn" type="button" title="Toggle Sidebar" class="hidden lg:inline-flex p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-amber-600 transition">
                             <i class="fas fa-bars"></i>
                         </button>
+                        @endunless
 
-                        <div>
+                        @if(!empty($backUrl))
+                        <a href="{{ $backUrl }}" class="topbar-back-link inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#141418] text-amber-400 text-xs font-semibold hover:bg-gray-800 transition whitespace-nowrap shrink-0">
+                            <i class="fas fa-arrow-left"></i>
+                            <span class="hidden sm:inline">{{ $backLabel ?? 'Back' }}</span>
+                            <span class="sm:hidden">Back</span>
+                        </a>
+                        @endif
+
+                        <div class="min-w-0">
                             <h1 class="text-lg lg:text-xl font-bold text-gray-900 leading-tight">@yield('page_title', 'Dashboard')</h1>
                             <p class="text-xs text-gray-500 hidden sm:block">@yield('page_subtitle', 'Welcome back, ' . Auth::user()->name)</p>
                         </div>

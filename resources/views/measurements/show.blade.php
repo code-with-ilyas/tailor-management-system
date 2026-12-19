@@ -102,9 +102,10 @@
 
             <div class="mfoot">
                 <a href="{{ route('measurements.index') }}" class="mbtn mbtn-order">Back to List</a>
+                <a href="{{ route('customers.workspace', $measurement->customer) }}" class="mbtn mbtn-order">Customer Page</a>
                 <span style="flex:1"></span>
                 <a href="{{ route('orders.create', ['customer_id' => $measurement->customer_id, 'measurement_id' => $measurement->id]) }}" class="mbtn mbtn-order">Copy to New Order</a>
-                <a href="{{ route('measurements.edit', $measurement) }}" class="mbtn mbtn-order">Edit</a>
+                <a href="{{ route('measurements.edit', ['measurement' => $measurement, 'return_to' => 'workspace']) }}" class="mbtn mbtn-order">Edit</a>
                 <a href="{{ route('measurements.print', $measurement) }}" class="mbtn mbtn-print">Print Card Slip</a>
             </div>
         </div>
