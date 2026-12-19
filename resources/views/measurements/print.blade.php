@@ -90,8 +90,8 @@
 @endphp
 
 <div class="no-print">
-    <a href="{{ request('return_to') === 'create' ? route('measurements.create') : route('measurements.index') }}" class="btn btn-light">
-        ← {{ request('return_to') === 'create' ? 'Back to Create Measurement' : 'Back to Measurements' }}
+    <a href="{{ $printBackUrl ?? route('measurements.index') }}" class="btn btn-light">
+        ← {{ $printBackLabel ?? 'Back to Measurements' }}
     </a>
     <button type="button" class="btn" onclick="window.print()">Print Card Slip</button>
 </div>
@@ -187,10 +187,8 @@
     document.addEventListener('DOMContentLoaded', function() {
         setTimeout(function() { window.print(); }, 150);
     });
-    @if(request('return_to') === 'create')
-    window.onafterprint = function() { window.location.href = "{{ route('measurements.create') }}"; };
-    @elseif(request('return_to') === 'index')
-    window.onafterprint = function() { window.location.href = "{{ route('measurements.index') }}"; };
+    @if(!empty($afterPrintUrl))
+    window.onafterprint = function() { window.location.href = @json($afterPrintUrl); };
     @endif
 </script>
 @endif

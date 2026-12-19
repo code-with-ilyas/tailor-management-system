@@ -131,6 +131,7 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
     // Customers
     Route::middleware('module:customers')->group(function () {
         Route::resource('customers', CustomerController::class)->except(['destroy']);
+        Route::get('/customers/{customer}/workspace', [CustomerController::class, 'workspace'])->name('customers.workspace');
         Route::get('/customers/{customer}/ledger', [CustomerController::class, 'ledger'])->name('customers.ledger');
         Route::get('/customers/{customer}/measurements-json', [CustomerController::class, 'measurementsJson'])->name('customers.measurements.json');
     });

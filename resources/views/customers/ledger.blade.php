@@ -22,8 +22,8 @@
             <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-amber-500 text-[#141418] text-xs font-bold hover:bg-amber-400 transition">
                 <i class="fas fa-print mr-1.5"></i> Print Statement
             </button>
-            <a href="{{ route('customers.show', $customer) }}" class="px-4 py-2 rounded-xl bg-white/10 text-gray-200 text-xs font-semibold hover:bg-white/20">
-                Back to Profile
+            <a href="{{ route('customers.workspace', $customer) }}" class="px-4 py-2 rounded-xl bg-white/10 text-gray-200 text-xs font-semibold hover:bg-white/20">
+                Back to Customer Page
             </a>
         </div>
     </div>

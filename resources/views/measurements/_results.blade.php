@@ -27,7 +27,7 @@
                                 <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center">
                                     <span class="text-xs font-bold text-white">{{ substr($measurement->customer->name, 0, 2) }}</span>
                                 </div>
-                                <span class="font-medium text-gray-800">{{ $measurement->customer->name }}</span>
+                                <span class="font-medium text-gray-800"><a href="{{ route('customers.workspace', $measurement->customer) }}" class="hover:text-amber-700 hover:underline">{{ $measurement->customer->name }}</a></span>
                             </div>
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">

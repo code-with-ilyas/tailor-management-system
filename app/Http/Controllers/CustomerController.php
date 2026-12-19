@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\Customer;
+use App\Models\Order;
+use App\Services\CustomerLedgerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -85,8 +88,37 @@ class CustomerController extends Controller
      */
     public function show(Customer $customer)
     {
-        $customer->load(['orders', 'measurements', 'payments']);
-        return view('customers.show', compact('customer'));
+        return redirect()->route('customers.workspace', $customer);
+    }
+
+    /**
+     * Full-width editable Customer Page: details, measurements and orders.
+     */
+    public function workspace(Customer $customer)
+    {
+        $customer->load([
+            'branch',
+            'measurements' => fn ($q) => $q->orderByDesc('is_default')->latest(),
+            'orders' => fn ($q) => $q->with('items')->latest('order_date')->latest('id')->limit(10),
+        ]);
+
+        $ledger = app(CustomerLedgerService::class)->row($customer);
+        $stats = [
+            'orders_count' => $customer->orders()->count(),
+            'measurements_count' => $customer->measurements()->count(),
+            'total_spent' => $customer->orders()->where('status', '!=', Order::STATUS_CANCELLED)->sum('total_amount'),
+            'billed' => $ledger['billed'],
+            'paid' => $ledger['paid'],
+            'ledger_balance' => $ledger['balance'],
+            'pending_balance' => $ledger['outstanding'],
+            'advance_balance' => $ledger['advance'],
+        ];
+        $branches = Branch::active()->get();
+        $hideSidebar = true;
+        $backUrl = route('customers.index');
+        $backLabel = 'Back to Customers';
+
+        return view('customers.workspace', compact('customer', 'ledger', 'stats', 'branches', 'hideSidebar', 'backUrl', 'backLabel'));
     }
 
     public function ledger(Customer $customer)
@@ -153,8 +185,7 @@ class CustomerController extends Controller
      */
     public function edit(Customer $customer)
     {
-        $branches = \App\Models\Branch::active()->get();
-        return view('customers.edit', compact('customer', 'branches'));
+        return redirect()->route('customers.workspace', ['customer' => $customer, 'edit' => 1]);
     }
 
     /**
@@ -181,17 +212,22 @@ class CustomerController extends Controller
         $openingBalance = $this->openingBalanceForUpdate($request, $customer);
 
         $customer->update([
-            'branch_id' => $request->branch_id ?: $customer->branch_id,
+            'branch_id' => $request->exists('branch_id') ? ($request->branch_id ?: null) : $customer->branch_id,
             'opening_balance' => $openingBalance,
-            'notes' => $request->notes ?? $customer->notes,
+            'notes' => $request->exists('notes') ? $request->notes : $customer->notes,
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
             'whatsapp_number' => $request->whatsapp_number,
             'address' => $request->address,
             'city' => $request->city,
-            'is_active' => $request->has('is_active'),
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $customer->is_active,
         ]);
+
+        if ($request->input('return_to') === 'workspace') {
+            return redirect()->route('customers.workspace', $customer)
+                ->with('success', 'Customer updated successfully!');
+        }
 
         return redirect()->route('customers.index')
             ->with('success', 'Customer updated successfully!');

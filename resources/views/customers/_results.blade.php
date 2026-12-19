@@ -25,7 +25,7 @@
                                 <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center">
                                     <span class="text-xs font-bold text-white">{{ substr($customer->name, 0, 2) }}</span>
                                 </div>
-                                <span class="font-medium text-gray-800">{{ $customer->name }}</span>
+                                <span class="font-medium text-gray-800"><a href="{{ route('customers.workspace', $customer) }}" class="hover:text-amber-700 hover:underline">{{ $customer->name }}</a></span>
                             </div>
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">
@@ -62,14 +62,14 @@
                         </td>
                         <td class="px-6 py-4 text-center">
                             <div class="flex justify-center gap-2">
-                                <a href="{{ route('customers.show', $customer) }}" 
-                                   class="text-blue-600 hover:text-blue-800 transition-colors" 
-                                   title="View Details">
-                                    <i class="fas fa-eye"></i>
+                                <a href="{{ route('customers.workspace', $customer) }}" 
+                                   class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#141418] text-amber-400 text-[11px] font-extrabold hover:bg-gray-900 transition-colors" 
+                                   title="Customer Page kholen">
+                                    <i class="fas fa-id-card"></i><span class="hidden xl:inline">Customer Page</span>
                                 </a>
-                                <a href="{{ route('customers.edit', $customer) }}" 
+                                <a href="{{ route('customers.workspace', ['customer' => $customer, 'edit' => 1]) }}" 
                                    class="text-yellow-600 hover:text-yellow-800 transition-colors" 
-                                   title="Edit Customer">
+                                   title="Edit on Customer Page">
                                     <i class="fas fa-edit"></i>
                                 </a>
                                 @if(($customer->orders_count ?? 0) == 0)
