@@ -56,6 +56,7 @@ class TenantController extends Controller
             'password' => 'required|string|min:6',
             'shop_mode' => 'required|in:single,multiple',
             'branch_limit' => 'nullable|integer|min:1',
+            'plan_id' => 'nullable|exists:plans,id',
             'subscription_type' => 'required|in:lifetime,expiring',
             'subscription_ends_at' => 'nullable|date',
             'initial_branch_name' => 'required|string|max:255',
@@ -73,6 +74,10 @@ class TenantController extends Controller
                 $features[$f] = $request->boolean("features.{$f}");
             }
 
+            $plan = !empty($validated['plan_id'])
+                ? \App\Models\Plan::find($validated['plan_id'])
+                : \App\Models\Plan::where('slug', 'starter')->first();
+
             $tenant = Tenant::create([
                 'name' => $validated['name'],
                 'owner_name' => $validated['owner_name'],
@@ -80,6 +85,7 @@ class TenantController extends Controller
                 'phone' => $validated['phone'] ?? null,
                 'shop_mode' => $validated['shop_mode'],
                 'branch_limit' => $branchLimit,
+                'plan_id' => $plan?->id,
                 'status' => 'active',
                 'subscription_type' => $validated['subscription_type'],
                 'subscription_ends_at' => $validated['subscription_type'] === 'expiring' ? ($validated['subscription_ends_at'] ?? now()->addMonth()) : null,

@@ -28,6 +28,8 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\SecurityBackupController;
+use App\Http\Controllers\PlanController;
+use App\Http\Controllers\ActivityLogController;
 
 // ========== PUBLIC ROUTES ==========
 Route::get('/', [HomeController::class, 'index']);
@@ -36,11 +38,11 @@ Route::get('/home', [HomeController::class, 'index'])->name('home');
 Route::get('/branch/switch/{branch}', [HomeController::class, 'switchBranch'])->name('branch.switch');
 Route::get('/about-us', [AboutUsController::class, 'index'])->name('about-us');
 Route::get('/contact-us', [ContactUsController::class, 'index'])->name('contact-us');
-Route::get('/book-online', [OnlineBookingController::class, 'publicForm'])->name('booking.public');
-Route::post('/book-online', [OnlineBookingController::class, 'submitPublic'])->name('booking.submit');
+Route::get('/book-online', [OnlineBookingController::class, 'publicForm'])->name('booking.public')->middleware('feature:bookings');
+Route::post('/book-online', [OnlineBookingController::class, 'submitPublic'])->name('booking.submit')->middleware('feature:bookings');
 
 // ========== E-COMMERCE ROUTES (Customer Side) ==========
-Route::prefix('ecommerce')->name('ecommerce.')->group(function () {
+Route::prefix('ecommerce')->name('ecommerce.')->middleware('feature:ecommerce')->group(function () {
 
     // Home & Shop
     Route::get('/', [EcommerceController::class, 'home'])->name('home');
@@ -63,8 +65,9 @@ Route::prefix('ecommerce')->name('ecommerce.')->group(function () {
     Route::post('/checkout/process', [CheckoutController::class, 'process'])->name('checkout.process');
     Route::get('/order-success/{order}', [CheckoutController::class, 'success'])->name('order-success');
 
-    // Track Order
+    // Track Order (phone-verified, rate-limited)
     Route::get('/track-order', [EcommerceController::class, 'trackOrder'])->name('track-order');
+    Route::post('/track-order', [EcommerceController::class, 'trackOrder'])->name('track-order.submit')->middleware('throttle:10,1');
 
      // Subscribe (ADD THIS LINE)
     Route::post('/subscribe', [EcommerceController::class, 'subscribe'])->name('subscribe');
@@ -156,7 +159,7 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         ->middleware('role:master_admin,admin')->name('payments.destroy');
 
     // Staff Attendance & Payouts
-    Route::middleware('module:staff')->group(function () {
+    Route::middleware(['module:staff','feature:staff'])->group(function () {
         Route::get('/staff', [StaffManagementController::class, 'index'])->name('staff.index');
         Route::get('/staff/payouts', [StaffManagementController::class, 'payouts'])->name('staff.payouts');
     });
@@ -168,18 +171,21 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
     });
 
     // Inventory & Suppliers
-    Route::middleware('module:inventory')->group(function () {
+    Route::middleware(['module:inventory','feature:inventory'])->group(function () {
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
         Route::get('/suppliers', [InventoryController::class, 'suppliers'])->name('suppliers.index');
     });
     Route::middleware('role:master_admin,admin,manager')->group(function () {
         Route::post('/inventory/items', [InventoryController::class, 'storeItem'])->name('inventory.items.store');
+        Route::put('/inventory/items/{item}', [InventoryController::class, 'updateItem'])->name('inventory.items.update');
+        Route::patch('/inventory/items/{item}', [InventoryController::class, 'updateItem']);
+        Route::delete('/inventory/items/{item}', [InventoryController::class, 'destroyItem'])->name('inventory.items.destroy');
         Route::post('/inventory/items/{item}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
         Route::post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'])->name('inventory.suppliers.store');
     });
 
     // Expenses & Daily Cash Closing
-    Route::middleware('module:expenses')->group(function () {
+    Route::middleware(['module:expenses','feature:expenses'])->group(function () {
         Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
         Route::get('/cash-closing', [ExpenseController::class, 'cashClosing'])->name('cash-closing.index');
     });
@@ -191,14 +197,16 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         ->middleware('role:master_admin,admin,accountant')->name('expenses.destroy');
 
     // Online Bookings Approval Queue & Notification Logs
-    Route::middleware('module:bookings')->group(function () {
+    Route::middleware(['module:bookings','feature:bookings'])->group(function () {
         Route::get('/bookings', [OnlineBookingController::class, 'index'])->name('bookings.index');
         Route::get('/notifications', [OnlineBookingController::class, 'notifications'])->name('notifications.index');
     });
     Route::middleware('role:master_admin,admin,manager,receptionist')->group(function () {
+        Route::post('/bookings/{booking}/confirm', [OnlineBookingController::class, 'confirm'])->name('bookings.confirm');
         Route::post('/bookings/{booking}/approve', [OnlineBookingController::class, 'approveAndConvert'])->name('bookings.approve');
         Route::post('/bookings/{booking}/reject', [OnlineBookingController::class, 'reject'])->name('bookings.reject');
         Route::post('/notifications/send/{order}', [OnlineBookingController::class, 'logOrderNotification'])->name('notifications.send');
+        Route::post('/notifications/{log}/mark-sent', [OnlineBookingController::class, 'markNotificationSent'])->name('notifications.mark-sent');
     });
 
     // Invoice Printing
@@ -213,9 +221,15 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
         Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
-        Route::get('/reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
-        Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
+        Route::middleware('feature:reports_advanced')->group(function () {
+            Route::get('/reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
+            Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
+        });
     });
+
+    // Activity Log (admins see their own tenant; master admin sees all)
+    Route::get('/activity', [ActivityLogController::class, 'index'])
+        ->middleware('role:master_admin,admin')->name('activity.index');
 
     // Multi-Tenant Master Admin Control (/admin/*)
     Route::middleware('role:master_admin')->group(function () {
@@ -233,6 +247,16 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         Route::get('/admin/security', [SecurityBackupController::class, 'index'])->name('admin.security.index');
         Route::post('/admin/security/backup', [SecurityBackupController::class, 'createBackup'])->name('admin.security.backup.create');
         Route::get('/admin/security/backup/{filename}', [SecurityBackupController::class, 'downloadBackup'])->name('admin.security.backup.download');
+        Route::post('/admin/security/backup/{filename}/restore', [SecurityBackupController::class, 'restoreBackup'])->name('admin.security.backup.restore');
+        Route::get('/admin/security/safe-export', [SecurityBackupController::class, 'downloadSafeExport'])->name('admin.security.safe-export');
+
+        // SaaS Plans
+        Route::get('/admin/plans', [PlanController::class, 'index'])->name('admin.plans.index');
+        Route::post('/admin/plans', [PlanController::class, 'store'])->name('admin.plans.store');
+        Route::put('/admin/plans/{plan}', [PlanController::class, 'update'])->name('admin.plans.update');
+        Route::patch('/admin/plans/{plan}', [PlanController::class, 'update']);
+        Route::delete('/admin/plans/{plan}', [PlanController::class, 'destroy'])->name('admin.plans.destroy');
+        Route::post('/admin/tenants/{tenant}/plan', [PlanController::class, 'assign'])->name('admin.tenants.plan');
 
         Route::resource('branches', BranchController::class)->except(['show']);
         Route::get('/settings/shop', [ShopSettingController::class, 'edit'])->name('settings.shop.edit');

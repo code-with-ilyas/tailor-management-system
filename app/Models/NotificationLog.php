@@ -23,6 +23,9 @@ class NotificationLog extends Model
         'message',
         'status',
         'sent_by',
+        'action_url',
+        'error',
+        'sent_at',
     ];
 
     public function order()

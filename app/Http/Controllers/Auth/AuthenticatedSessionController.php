@@ -31,6 +31,7 @@ class AuthenticatedSessionController extends Controller
 
         // Get the authenticated user
         $user = Auth::user();
+        \App\Models\ActivityLog::record('login', 'auth', "{$user->name} ({$user->role}) logged in.");
 
         // Redirect based on role
         if ($user->isMasterAdmin()) {

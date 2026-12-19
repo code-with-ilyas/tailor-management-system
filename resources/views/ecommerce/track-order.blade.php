@@ -22,15 +22,23 @@
         </div>
 
         <div class="p-6 sm:p-8">
-            <form method="GET" action="{{ route('ecommerce.track-order') }}" class="mb-6">
+            @if(session('error'))
+                <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{{ session('error') }}</div>
+            @endif
+            <form method="POST" action="{{ route('ecommerce.track-order.submit') }}" class="mb-6">
+                @csrf
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" name="order_number" value="{{ request('order_number') }}"
-                           placeholder="Enter your order number (e.g., ORD-00001)"
+                    <input type="text" name="order_number" value="{{ old('order_number', request('order_number')) }}" required
+                           placeholder="Order number (e.g., ORD-00001)"
+                           class="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-amber-500 text-sm">
+                    <input type="tel" name="phone" value="{{ old('phone') }}" required
+                           placeholder="Your phone number"
                            class="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-amber-500 text-sm">
                     <button type="submit" class="bg-[#141418] hover:bg-gray-900 text-amber-400 font-semibold px-6 py-3 rounded-xl transition text-sm">
                         <i class="fas fa-search mr-2"></i> Track Order
                     </button>
                 </div>
+                <p class="text-[11px] text-gray-400 mt-2">For your privacy, order details are shown only when the phone number matches the order.</p>
             </form>
 
             @if(isset($order))

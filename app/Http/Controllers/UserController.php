@@ -47,6 +47,15 @@ class UserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $actor = auth()->user();
+
+        // Plan user limit (master admin exempt).
+        if (!$actor->isMasterAdmin() && $actor->tenant_id) {
+            $tenant = \App\Models\Tenant::find($actor->tenant_id);
+            if ($tenant && !$tenant->canAddUser()) {
+                return back()->withInput()->with('error', 'User limit reached for your plan. Please upgrade to add more staff.');
+            }
+        }
+
         $validated = $this->validateUser($request, $actor);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -54,7 +63,8 @@ class UserController extends Controller
         $validated['tenant_id'] = $this->resolveTenantId($actor, $validated);
         $validated['current_branch_id'] = $validated['branch_id'] ?? null;
 
-        User::create($validated);
+        $user = User::create($validated);
+        \App\Models\ActivityLog::record('create', 'users', "User {$user->name} ({$user->role}) created.");
 
         return redirect()->route('users.index')->with('success', 'User / Staff account created and assigned to shop!');
     }
@@ -100,6 +110,7 @@ class UserController extends Controller
         $validated['current_branch_id'] = $validated['branch_id'] ?? $user->current_branch_id;
 
         $user->update($validated);
+        \App\Models\ActivityLog::record('update', 'users', "User {$user->name} ({$user->role}) updated.");
 
         return redirect()->route('users.index')->with('success', 'User / Staff account updated successfully!');
     }
@@ -116,7 +127,9 @@ class UserController extends Controller
             return back()->with('error', 'The last Master Admin account cannot be deleted.');
         }
 
+        $name = $user->name;
         $user->delete();
+        \App\Models\ActivityLog::record('delete', 'users', "User {$name} deleted.");
 
         return redirect()->route('users.index')->with('success', 'User deleted successfully!');
     }

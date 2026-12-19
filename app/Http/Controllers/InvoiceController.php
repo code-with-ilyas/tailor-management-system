@@ -13,9 +13,11 @@ class InvoiceController extends Controller
         $order->load(['customer', 'items.design', 'payments', 'measurement', 'branch', 'cuttingMaster', 'tailor']);
         $branch = $order->branch ?? BranchContext::active();
         $trackUrl = route('ecommerce.track-order', ['order_number' => $order->order_number]);
-        $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' . urlencode($trackUrl);
+        // QR is generated locally (SVG data URI) — no third-party service.
+        $qrSvg = \App\Services\QrCodeService::svgDataUri($trackUrl);
+        $qrUrl = $qrSvg;
 
-        return compact('order', 'branch', 'trackUrl', 'qrUrl');
+        return compact('order', 'branch', 'trackUrl', 'qrUrl', 'qrSvg');
     }
 
     public function printA4(Order $order)

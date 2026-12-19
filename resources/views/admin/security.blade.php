@@ -15,14 +15,17 @@
         <div>
             <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Database Protection</span>
             <h2 class="text-xl font-bold mt-0.5">Scheduled &amp; One-Click Backups</h2>
-            <p class="text-xs text-gray-400 mt-1">Daily automatic backup runs at 02:00 AM via Laravel Scheduler (`php artisan db:backup`).</p>
+            <p class="text-xs text-gray-400 mt-1">Daily automatic backup runs at 02:00 AM via Laravel Scheduler (`php artisan db:backup`). Newest 7 backups are kept; password hashes are never included.</p>
         </div>
+        <div class="flex gap-2">
+        <a href="{{ route('admin.security.safe-export') }}" class="px-5 py-2.5 rounded-xl bg-white/10 text-amber-300 font-bold text-xs hover:bg-white/20 transition"><i class="fas fa-file-export mr-1.5"></i> Safe Export (no passwords)</a>
         <form action="{{ route('admin.security.backup.create') }}" method="POST">
             @csrf
             <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-bold text-xs hover:from-amber-400 hover:to-amber-500 transition shadow">
                 <i class="fas fa-database mr-1.5"></i> Create Backup Now
             </button>
         </form>
+        </div>
     </div>
 
     <!-- Available Backups -->
@@ -34,7 +37,7 @@
                     <th class="px-5 py-3">Backup File</th>
                     <th class="px-5 py-3">Size</th>
                     <th class="px-5 py-3">Created</th>
-                    <th class="px-5 py-3 text-right">Download</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
@@ -47,6 +50,15 @@
                         <a href="{{ route('admin.security.backup.download', $b->name) }}" class="px-3 py-1.5 rounded-lg bg-[#141418] text-amber-400 text-xs font-semibold">
                             <i class="fas fa-download mr-1"></i> Download
                         </a>
+                        <details class="inline-block text-left align-middle">
+                            <summary class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold cursor-pointer list-none">Restore</summary>
+                            <form action="{{ route('admin.security.backup.restore', $b->name) }}" method="POST" class="mt-2 p-3 bg-red-50 rounded-xl border border-red-200 w-72 space-y-2">
+                                @csrf
+                                <p class="text-[11px] text-red-700">Restore REPLACES all current data with this backup. Admin passwords will come from .env; other users must reset their password.</p>
+                                <label class="flex items-start gap-2 text-[11px] text-red-800"><input type="checkbox" name="confirm_restore" value="1" class="mt-0.5"> I understand — restore this backup now.</label>
+                                <button class="w-full px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold">Restore Now</button>
+                            </form>
+                        </details>
                     </td>
                 </tr>
                 @empty

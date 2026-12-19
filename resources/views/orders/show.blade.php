@@ -173,6 +173,12 @@
             @if(auth()->user()->isAdmin() || auth()->user()->isTailor())
             <div class="mb-6 p-4 bg-yellow-50 rounded-lg">
                 <h4 class="font-semibold text-gray-800 mb-3">Update Order Status</h4>
+                @if($order->status === 'ready' && ($order->whatsappReadyUrl ?? null))
+                <a href="{{ $order->whatsappReadyUrl }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"><i class="fab fa-whatsapp"></i> WhatsApp: Order Ready (Rs. {{ number_format($order->remaining_amount, 0) }} due)</a>
+                @endif
+                @if($order->stock_consumed_at)
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 text-xs font-semibold"><i class="fas fa-cut"></i> Fabric issued {{ $order->stock_consumed_at->format('d M, h:i A') }}</span>
+                @endif
                 <form action="{{ route('orders.update-status', $order) }}" method="POST" class="flex flex-wrap gap-3 items-end">
                     @csrf
                     <div class="flex-1 min-w-[200px]">

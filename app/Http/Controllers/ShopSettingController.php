@@ -26,12 +26,19 @@ class ShopSettingController extends Controller
             'branches_section_title',
             'branches_section_subtitle',
             'footer_about',
+            'whatsapp_number',
+            'whatsapp_api_token',
+            'whatsapp_phone_number_id',
+            'notify_email_enabled',
         ];
 
         $settings = [];
         foreach ($keys as $key) {
             $settings[$key] = ShopSetting::getValue($key, '', $selectedBranchId ? (int) $selectedBranchId : null);
         }
+        // Email notifications default ON unless explicitly disabled.
+        $settings['notify_email_enabled'] = (string) ShopSetting::getValue('notify_email_enabled', '1', $selectedBranchId ? (int) $selectedBranchId : null) !== '0'
+            && ShopSetting::getValue('notify_email_enabled', '1', $selectedBranchId ? (int) $selectedBranchId : null) !== false;
 
         $servicesItems = ShopSetting::getValue('services_items', [], $selectedBranchId ? (int) $selectedBranchId : null);
 
@@ -54,6 +61,9 @@ class ShopSettingController extends Controller
             'branches_section_title' => 'home',
             'branches_section_subtitle' => 'home',
             'footer_about' => 'general',
+            'whatsapp_number' => 'notifications',
+            'whatsapp_api_token' => 'notifications',
+            'whatsapp_phone_number_id' => 'notifications',
         ];
 
         foreach ($textFields as $key => $group) {
@@ -69,6 +79,9 @@ class ShopSettingController extends Controller
                 ->all();
             ShopSetting::setValue('services_items', $services, $branchId, 'home', 'json');
         }
+
+        ShopSetting::setValue('notify_email_enabled', $request->boolean('notify_email_enabled') ? '1' : '0', $branchId, 'notifications', 'boolean');
+        \App\Models\ActivityLog::record('update', 'settings', 'Shop settings updated.');
 
         return back()->with('success', 'Dynamic home & shop settings updated successfully.');
     }

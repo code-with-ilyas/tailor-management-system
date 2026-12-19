@@ -87,6 +87,29 @@
         </div>
 
         <div>
+            <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">Customer Notifications (WhatsApp &amp; Email)</h3>
+            <p class="text-xs text-gray-500 mb-4">Without API keys, staff send messages through ready-made WhatsApp links (order ready, delivered, payment received). Add Meta WhatsApp Cloud API keys to send automatically.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Shop WhatsApp Number</label>
+                    <input type="text" name="whatsapp_number" value="{{ $settings['whatsapp_number'] ?? '' }}" placeholder="0300 1234567" class="w-full rounded-lg border-gray-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">WhatsApp Phone Number ID (Meta API)</label>
+                    <input type="text" name="whatsapp_phone_number_id" value="{{ $settings['whatsapp_phone_number_id'] ?? '' }}" class="w-full rounded-lg border-gray-300 text-sm">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">WhatsApp API Token (Meta Cloud API)</label>
+                    <input type="password" name="whatsapp_api_token" value="{{ $settings['whatsapp_api_token'] ?? '' }}" autocomplete="off" class="w-full rounded-lg border-gray-300 text-sm">
+                </div>
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                    <input type="checkbox" name="notify_email_enabled" value="1" {{ ($settings['notify_email_enabled'] ?? true) ? 'checked' : '' }} class="rounded border-gray-300">
+                    Send email notifications (order ready / delivered / payment)
+                </label>
+            </div>
+        </div>
+
+        <div>
             <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">Services Cards (3 Highlights)</h3>
             <div class="space-y-3">
                 @for($i = 0; $i < 3; $i++)

@@ -10,6 +10,7 @@ use App\Models\OnlineBooking;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\BranchContext;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -62,16 +63,7 @@ class OnlineBookingController extends Controller
             'status' => 'pending',
         ]);
 
-        // Log Booking Confirmation Notification
-        NotificationLog::create([
-            'branch_id' => $booking->branch_id,
-            'booking_id' => $booking->id,
-            'channel' => 'whatsapp',
-            'recipient' => $booking->whatsapp_number ?: $booking->phone,
-            'event_type' => 'booking_confirmation',
-            'message' => "Booking {$booking->booking_code} received for {$booking->suit_type}. Our team will confirm shortly.",
-            'status' => 'sent',
-        ]);
+        NotificationService::bookingReceived($booking);
 
         return back()->with('success', "Booking submitted! Your Booking Code is {$booking->booking_code}.");
     }
@@ -85,53 +77,104 @@ class OnlineBookingController extends Controller
             ->withQueryString();
 
         $notificationLogs = NotificationLog::with('order')->latest()->take(20)->get();
+        $designs = Design::where('is_active', true)->orderBy('name')->get();
 
-        return view('bookings.index', compact('bookings', 'notificationLogs'));
+        return view('bookings.index', compact('bookings', 'notificationLogs', 'designs'));
     }
 
-    public function approveAndConvert(OnlineBooking $booking)
+    /** pending -> confirmed (customer notified). */
+    public function confirm(OnlineBooking $booking)
+    {
+        if ($booking->status !== 'pending') {
+            return back()->with('error', "Booking {$booking->booking_code} cannot be confirmed from status {$booking->status}.");
+        }
+
+        $booking->update(['status' => 'confirmed', 'approved_by' => auth()->id(), 'approved_at' => now()]);
+        NotificationService::bookingConfirmed($booking);
+        \App\Models\ActivityLog::record('confirm', 'bookings', "Booking {$booking->booking_code} confirmed.");
+
+        return back()->with('success', "Booking {$booking->booking_code} confirmed. WhatsApp message is ready in Notifications.");
+    }
+
+    /** Match a design to the booked suit type (category or name), for pricing. */
+    public static function matchDesign(OnlineBooking $booking): ?Design
+    {
+        $suit = trim($booking->suit_type);
+
+        return Design::where('is_active', true)
+            ->where(function ($q) use ($suit) {
+                $q->where('category', 'like', "%{$suit}%")
+                  ->orWhere('name', 'like', "%{$suit}%");
+            })
+            ->orderBy('display_order')
+            ->first()
+            ?? Design::where('is_active', true)->orderBy('display_order')->first();
+    }
+
+    public function approveAndConvert(Request $request, OnlineBooking $booking)
     {
         if ($booking->converted_order_id || $booking->status === 'converted') {
             return back()->with('error', "Booking {$booking->booking_code} has already been converted to an order.");
         }
+        if (!in_array($booking->status, ['pending', 'confirmed'], true)) {
+            return back()->with('error', "Booking {$booking->booking_code} cannot be converted from status {$booking->status}.");
+        }
 
-        DB::transaction(function () use ($booking) {
+        $validated = $request->validate([
+            'design_id' => 'nullable|integer',
+            'unit_price' => 'nullable|numeric|min:0',
+            'quantity' => 'nullable|integer|min:1|max:100',
+        ]);
+
+        // Plan monthly order limit
+        $tenant = \App\Models\Tenant::find($booking->tenant_id);
+        if ($tenant && !$tenant->canCreateOrder()) {
+            return back()->with('error', 'Monthly order limit reached for your plan. Please upgrade to convert more bookings.');
+        }
+
+        $order = DB::transaction(function () use ($booking, $validated) {
             $locked = OnlineBooking::lockForUpdate()->findOrFail($booking->id);
             if ($locked->converted_order_id) {
                 throw new \RuntimeException('Already converted.');
             }
 
-            $customer = Customer::firstOrCreate(
-                ['phone' => $locked->phone],
-                [
+            // Customer matched by phone within the booking's branch/tenant.
+            $customer = Customer::where('phone', $locked->phone)
+                ->when($locked->branch_id, fn ($q) => $q->where('branch_id', $locked->branch_id))
+                ->first()
+                ?? Customer::create([
+                    'tenant_id' => $locked->tenant_id,
                     'branch_id' => $locked->branch_id,
                     'name' => $locked->customer_name,
+                    'phone' => $locked->phone,
                     'whatsapp_number' => $locked->whatsapp_number,
                     'is_active' => true,
-                ]
-            );
+                ]);
 
-            $mData = $locked->measurements ?? [];
+            $mData = MeasurementController::sanitizeMeasurements($locked->measurements ?? []);
             $measurement = null;
-            if (!empty(array_filter($mData))) {
-                $measurement = Measurement::create([
+            if (!empty($mData)) {
+                $measurement = Measurement::create(array_merge($mData, [
+                    'tenant_id' => $locked->tenant_id,
                     'branch_id' => $locked->branch_id,
                     'customer_id' => $customer->id,
                     'name' => 'Online Booking (' . $locked->booking_code . ')',
-                    'length' => $mData['length'] ?? null,
-                    'chest' => $mData['chest'] ?? null,
-                    'waist' => $mData['waist'] ?? null,
-                    'shoulders' => $mData['shoulders'] ?? null,
-                    'sleeves' => $mData['sleeves'] ?? null,
-                    'collar' => $mData['collar'] ?? null,
                     'fabric_preference' => $locked->fabric_choice,
-                ]);
+                ]));
             }
 
-            $design = Design::where('is_active', true)->first();
-            $price = $design?->price ?? 0;
+            // Correct pricing: chosen design (or suit-type match) + price.
+            $design = !empty($validated['design_id'])
+                ? Design::find($validated['design_id'])
+                : self::matchDesign($locked);
+            $quantity = (int) ($validated['quantity'] ?? 1);
+            $unitPrice = isset($validated['unit_price']) && $validated['unit_price'] !== null
+                ? \App\Support\Money::fromPaisa(\App\Support\Money::toPaisa($validated['unit_price']))
+                : ($design?->price ?? '0.00');
+            $total = \App\Support\Money::lineTotal($quantity, $unitPrice);
 
             $order = Order::create([
+                'tenant_id' => $locked->tenant_id,
                 'branch_id' => $locked->branch_id,
                 'order_number' => Order::generateUniqueOrderNumber(),
                 'customer_id' => $customer->id,
@@ -139,25 +182,31 @@ class OnlineBookingController extends Controller
                 'order_date' => now()->toDateString(),
                 'delivery_date' => $locked->preferred_delivery_date,
                 'status' => Order::STATUS_CONFIRMED,
-                'subtotal' => $price,
-                'total_amount' => $price,
+                'subtotal' => $total,
+                'total_amount' => $total,
                 'paid_amount' => 0,
-                'remaining_amount' => $price,
+                'remaining_amount' => $total,
                 'notes' => "Converted from {$locked->booking_code} ({$locked->suit_type}). " . $locked->notes,
                 'created_by' => auth()->id(),
             ]);
 
-            if ($design) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'design_id' => $design->id,
-                    'design_name' => $locked->suit_type . ' - ' . $design->name,
-                    'category' => $design->category,
-                    'quantity' => 1,
-                    'unit_price' => $price,
-                    'total' => $price,
-                ]);
-            }
+            OrderItem::create([
+                'tenant_id' => $locked->tenant_id,
+                'order_id' => $order->id,
+                'design_id' => $design?->id,
+                'design_name' => $locked->suit_type . ($design ? ' - ' . $design->name : ''),
+                'category' => $design?->category ?? $locked->suit_type,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'total' => $total,
+            ]);
+
+            $order->statusLogs()->create([
+                'tenant_id' => $locked->tenant_id,
+                'status' => Order::STATUS_CONFIRMED,
+                'notes' => "Converted from booking {$locked->booking_code}",
+                'changed_by' => auth()->id(),
+            ]);
 
             $locked->update([
                 'status' => 'converted',
@@ -165,53 +214,69 @@ class OnlineBookingController extends Controller
                 'approved_by' => auth()->id(),
                 'approved_at' => now(),
             ]);
+
+            return $order;
         });
 
-        return back()->with('success', "Booking {$booking->booking_code} approved and converted into a Tailor Order!");
+        $booking->refresh();
+        NotificationService::bookingConfirmed($booking);
+        \App\Models\ActivityLog::record('convert', 'bookings', "Booking {$booking->booking_code} converted to order {$order->order_number}.");
+
+        return back()->with('success', "Booking {$booking->booking_code} converted into order {$order->order_number}!");
     }
 
     public function reject(OnlineBooking $booking)
     {
         if ($booking->converted_order_id) {
-            return back()->with('error', 'Cannot reject an already converted booking.');
+            return back()->with('error', 'Cannot cancel an already converted booking.');
         }
 
-        $booking->update(['status' => 'rejected']);
+        $booking->update(['status' => 'cancelled']);
+        \App\Models\ActivityLog::record('cancel', 'bookings', "Booking {$booking->booking_code} cancelled.");
 
-        return back()->with('success', "Booking {$booking->booking_code} rejected.");
+        return back()->with('success', "Booking {$booking->booking_code} cancelled.");
     }
 
+    /** Send (or queue) a WhatsApp update for an order — honest statuses. */
     public function logOrderNotification(Request $request, Order $order)
     {
-        $eventType = $request->input('event_type', 'order_ready');
-        $channel = $request->input('channel', 'whatsapp');
+        $validated = $request->validate([
+            'event_type' => 'nullable|in:order_ready,order_delivered,payment_received,order_update',
+        ]);
+        $eventType = $validated['event_type'] ?? 'order_ready';
 
-        // Duplicate-Send Prevention
-        $alreadySent = NotificationLog::where('order_id', $order->id)
+        $alreadyQueued = NotificationLog::where('order_id', $order->id)
             ->where('event_type', $eventType)
-            ->where('channel', $channel)
+            ->where('channel', 'whatsapp')
+            ->whereIn('status', ['queued', 'sent'])
             ->where('created_at', '>=', now()->subHours(6))
             ->exists();
 
-        if ($alreadySent) {
-            return back()->with('error', "Duplicate prevented: {$eventType} via {$channel} was already sent recently for {$order->order_number}.");
+        if ($alreadyQueued) {
+            return back()->with('error', "A {$eventType} WhatsApp message was already prepared recently for {$order->order_number}. Open it from Notifications.");
         }
 
-        $recipient = $order->customer->whatsapp_number ?: ($order->customer->phone ?? '');
-        $msg = "Assalam-o-Alaikum {$order->customer->name}, your order {$order->order_number} is " . strtoupper(str_replace('_', ' ', $order->status)) . '.';
+        match ($eventType) {
+            'order_ready' => NotificationService::orderReady($order),
+            'order_delivered' => NotificationService::orderDelivered($order),
+            default => NotificationService::orderStatusChanged($order, $order->status),
+        };
 
-        NotificationLog::create([
-            'branch_id' => $order->branch_id,
-            'order_id' => $order->id,
-            'channel' => $channel,
-            'recipient' => $recipient,
-            'event_type' => $eventType,
-            'message' => $msg,
-            'status' => 'sent',
-            'sent_by' => auth()->id(),
-        ]);
+        $log = NotificationLog::where('order_id', $order->id)
+            ->where('event_type', $eventType)->latest()->first();
 
-        return back()->with('success', "Notification logged for {$order->order_number}.");
+        if ($log?->action_url && $log->status === 'queued') {
+            return redirect()->away($log->action_url);
+        }
+
+        return back()->with('success', "Notification prepared for {$order->order_number} (status: {$log?->status}).");
+    }
+
+    public function markNotificationSent(NotificationLog $log)
+    {
+        NotificationService::markSent($log);
+
+        return back()->with('success', 'Notification marked as sent.');
     }
 
     public function notifications()

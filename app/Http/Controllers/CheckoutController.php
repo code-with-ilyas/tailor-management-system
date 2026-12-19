@@ -52,6 +52,13 @@ class CheckoutController extends Controller
         $branch = BranchContext::active();
         $customer = auth()->guard('customer')->user();
 
+        // Plan monthly order limit
+        $tenant = $branch?->tenant;
+        if ($tenant && !$tenant->canCreateOrder()) {
+            return redirect()->route('ecommerce.cart')
+                ->with('error', 'This shop has reached its monthly order limit. Please contact the shop directly.');
+        }
+
         if (!$customer) {
             $request->validate([
                 'name' => 'required|string|max:255',

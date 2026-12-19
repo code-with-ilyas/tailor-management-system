@@ -46,8 +46,40 @@ class InventoryController extends Controller
         $validated['sale_price'] = $validated['sale_price'] ?? 0;
 
         InventoryItem::create($validated);
+        \App\Models\ActivityLog::record('create', 'inventory', "Inventory item {$validated['name']} added.");
 
         return back()->with('success', 'Inventory item added.');
+    }
+
+    public function updateItem(Request $request, InventoryItem $item)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'sku' => 'nullable|string|max:60',
+            'category' => 'required|string|max:50',
+            'unit' => 'required|string|max:30',
+            'min_stock_alert' => 'required|numeric|min:0',
+            'cost_price' => 'required|numeric|min:0',
+            'sale_price' => 'nullable|numeric|min:0',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+        ]);
+        $validated['sale_price'] = $validated['sale_price'] ?? 0;
+        $item->update($validated);
+        \App\Models\ActivityLog::record('update', 'inventory', "Inventory item {$item->name} updated.");
+
+        return back()->with('success', 'Inventory item updated.');
+    }
+
+    public function destroyItem(InventoryItem $item)
+    {
+        if ($item->transactions()->exists() || \App\Models\OrderItem::where('inventory_item_id', $item->id)->exists()) {
+            return back()->with('error', 'This item has stock history or order usage and cannot be deleted.');
+        }
+        $name = $item->name;
+        $item->delete();
+        \App\Models\ActivityLog::record('delete', 'inventory', "Inventory item {$name} deleted.");
+
+        return back()->with('success', 'Inventory item deleted.');
     }
 
     public function adjustStock(Request $request, InventoryItem $item)
@@ -56,10 +88,12 @@ class InventoryController extends Controller
             'type' => 'required|in:in,out',
             'quantity' => 'required|numeric|min:0.01',
             'unit_cost' => 'nullable|numeric|min:0',
+            'supplier_id' => 'nullable|exists:suppliers,id',
             'notes' => 'nullable|string|max:255',
         ]);
 
-        DB::transaction(function () use ($item, $validated) {
+        try {
+            DB::transaction(function () use ($item, $validated) {
             $locked = InventoryItem::lockForUpdate()->findOrFail($item->id);
 
             if ($validated['type'] === 'out' && $locked->quantity < $validated['quantity']) {
@@ -73,20 +107,32 @@ class InventoryController extends Controller
             }
 
             $unitCost = $validated['unit_cost'] ?? $locked->cost_price;
+            $supplierId = $validated['supplier_id'] ?? $locked->supplier_id;
+            $totalCost = round($unitCost * $validated['quantity'], 2);
 
             StockTransaction::create([
                 'branch_id' => BranchContext::active()?->id,
                 'inventory_item_id' => $locked->id,
-                'supplier_id' => $locked->supplier_id,
+                'supplier_id' => $supplierId,
                 'type' => $validated['type'],
                 'quantity' => $validated['quantity'],
                 'unit_cost' => $unitCost,
-                'total_cost' => $unitCost * $validated['quantity'],
+                'total_cost' => $totalCost,
                 'transaction_date' => now()->toDateString(),
-                'notes' => $validated['notes'] ?? null,
+                'notes' => $validated['notes'] ?? ($validated['type'] === 'in' ? 'Stock purchase' : 'Stock issued'),
                 'created_by' => auth()->id(),
             ]);
-        });
+
+            // Purchases increase what we owe the supplier.
+            if ($validated['type'] === 'in' && $supplierId) {
+                Supplier::where('id', $supplierId)->increment('balance', $totalCost);
+            }
+            });
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        \App\Models\ActivityLog::record('stock', 'inventory', "Stock {$validated['type']} {$validated['quantity']} {$item->unit} for {$item->name}.");
 
         return back()->with('success', 'Stock updated successfully.');
     }

@@ -5,6 +5,15 @@
 @section('page_subtitle', $measurement->customer->name ?? 'Customer')
 
 @section('content')
+@if($errors->any())
+    <div class="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+        <div class="font-bold mb-1">Please fix these measurements:</div>
+        <ul class="list-disc ml-5">
+            @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+        </ul>
+    </div>
+@endif
+
 <div class="max-w-6xl mx-auto">
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
 

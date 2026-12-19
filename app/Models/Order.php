@@ -47,6 +47,7 @@ class Order extends Model
         'guest_email',
         'guest_phone',
         'created_by',
+        'stock_consumed_at',
     ];
 
     protected $casts = [
@@ -67,6 +68,7 @@ class Order extends Model
         'paid_amount' => 'decimal:2',
         'remaining_amount' => 'decimal:2',
         'style_options' => 'array',
+        'stock_consumed_at' => 'datetime',
     ];
 
     // Status constants
@@ -229,16 +231,33 @@ class Order extends Model
         }
 
         $changed = $newStatus !== $this->status;
-        $this->update($updates);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($newStatus, $updates, $changed, $notes) {
+            // Fabric leaves inventory when cutting starts; a shortage
+            // blocks the transition with a clear message.
+            if ($newStatus === self::STATUS_CUTTING) {
+                \App\Services\StockService::consumeForOrder($this);
+            }
+            if ($newStatus === self::STATUS_CANCELLED) {
+                \App\Services\StockService::releaseForOrder($this);
+            }
+
+            $this->update($updates);
+
+            if ($changed) {
+                OrderStatusLog::create([
+                    'tenant_id' => $this->tenant_id,
+                    'order_id' => $this->id,
+                    'status' => $newStatus,
+                    'notes' => $notes,
+                    'changed_by' => auth()->id(),
+                ]);
+            }
+        });
 
         if ($changed) {
-            OrderStatusLog::create([
-                'tenant_id' => $this->tenant_id,
-                'order_id' => $this->id,
-                'status' => $newStatus,
-                'notes' => $notes,
-                'changed_by' => auth()->id(),
-            ]);
+            \App\Services\NotificationService::orderStatusChanged($this->fresh(), $newStatus);
+            \App\Models\ActivityLog::record('status', 'orders', "Order {$this->order_number} moved to {$newStatus}.");
         }
     }
 
