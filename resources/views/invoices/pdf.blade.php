@@ -31,6 +31,7 @@
     <tr>
         <td style="border:none; width:72%; vertical-align:top;">
             <strong>Order #:</strong> {{ $order->order_number }}<br>
+            <strong>Tracking ID:</strong> {{ $order->tracking_code }}<br>
             <strong>Customer:</strong> {{ $order->customer->name ?? 'N/A' }} ({{ $order->customer->phone ?? '' }})<br>
             <strong>Order Date:</strong> {{ $order->order_date?->format('d M Y') }} |
             <strong>Delivery Date:</strong> {{ $order->delivery_date?->format('d M Y') ?? 'TBD' }}<br>

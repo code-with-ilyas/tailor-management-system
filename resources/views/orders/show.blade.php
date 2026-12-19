@@ -18,7 +18,7 @@
                     </div>
                     <div>
                         <h2 class="text-2xl font-bold text-gray-800">{{ $order->order_number }}</h2>
-                        <p class="text-sm text-gray-500">Ordered on {{ $order->order_date->format('d M Y') }}</p>
+                        <p class="text-sm text-gray-500">Ordered on {{ $order->order_date->format('d M Y') }} · Tracking ID: <span class="font-semibold text-gray-700">{{ $order->tracking_code }}</span></p>
                     </div>
                 </div>
                 <div>

@@ -35,7 +35,7 @@
                 <form action="{{ storefront_route('track-order') }}" method="GET" class="bg-white/5 border border-amber-500/25 rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-xl">
                     <div class="flex-1 flex items-center px-3">
                         <i class="fas fa-receipt text-amber-400 mr-2.5"></i>
-                        <input type="text" name="order_number" placeholder="Enter Order # to track status..." class="w-full bg-transparent border-0 text-white placeholder-gray-400 text-sm focus:outline-none py-2">
+                        <input type="text" name="tracking_code" placeholder="Enter Tracking ID (e.g., TRK-7K9X2P4M)..." class="w-full bg-transparent border-0 text-white placeholder-gray-400 text-sm focus:outline-none py-2 uppercase">
                     </div>
                     <button type="submit" class="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-bold rounded-xl text-sm hover:from-amber-400 hover:to-amber-500 transition">
                         Track Order

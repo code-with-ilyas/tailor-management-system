@@ -194,20 +194,31 @@ class Phase2WorkflowTest extends TestCase
 
     // ------------------------------------------------------------ tracking
 
-    public function test_public_tracking_requires_matching_phone(): void
+    public function test_public_tracking_by_tracking_id_only(): void
     {
         $order = $this->makeOrder();
+        $this->assertNotEmpty($order->tracking_code);
 
-        // Wrong phone -> generic not found, no order data leaked
+        // Order number alone no longer works (no phone, no number lookup)
         $this->post(route('ecommerce.track-order.submit'), [
-            'order_number' => 'ORD-00001', 'phone' => '03999999999',
+            'tracking_code' => 'ORD-00001',
         ])->assertSessionHas('error');
         $this->get(route('ecommerce.track-order'))->assertOk()->assertDontSee('Remaining Due');
 
-        // Correct phone -> details shown
+        // Wrong tracking ID -> generic not found, no order data leaked
         $this->post(route('ecommerce.track-order.submit'), [
-            'order_number' => 'ORD-00001', 'phone' => '0300-1111111',
+            'tracking_code' => 'TRK-XXXX9999',
+        ])->assertSessionHas('error');
+
+        // Correct tracking ID (no phone needed) -> details shown
+        $this->post(route('ecommerce.track-order.submit'), [
+            'tracking_code' => $order->tracking_code,
         ])->assertOk()->assertSee('ORD-00001')->assertSee('Remaining Due');
+
+        // Lowercase without prefix also works
+        $this->post(route('ecommerce.track-order.submit'), [
+            'tracking_code' => strtolower(str_replace('TRK-', '', $order->tracking_code)),
+        ])->assertOk()->assertSee('ORD-00001');
     }
 
     // ------------------------------------------------------------ plans
