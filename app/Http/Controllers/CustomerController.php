@@ -26,7 +26,7 @@ class CustomerController extends Controller
             });
         }
 
-        $customers = $query->latest()->paginate(15)->withQueryString();
+        $customers = $query->withCount('orders')->latest()->paginate(15)->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {
             return view('customers._results', compact('customers'));
@@ -239,6 +239,21 @@ class CustomerController extends Controller
         if ($customer->orders()->count() > 0) {
             return redirect()->route('customers.index')
                 ->with('error', 'Cannot delete customer with existing orders!');
+        }
+
+        if ($customer->payments()->count() > 0) {
+            return redirect()->route('customers.index')
+                ->with('error', 'Cannot delete customer with payment history!');
+        }
+
+        if ($customer->measurements()->count() > 0) {
+            return redirect()->route('customers.index')
+                ->with('error', 'Cannot delete customer with saved measurements. Delete the measurements first if this customer was created by mistake.');
+        }
+
+        if (\App\Support\Money::toPaisa($customer->opening_balance ?? 0) !== 0) {
+            return redirect()->route('customers.index')
+                ->with('error', 'Cannot delete customer with an opening balance. Set the opening balance to zero first.');
         }
 
         $customer->delete();

@@ -58,10 +58,12 @@ class EcommerceController extends Controller
         return view('ecommerce.shop', compact('designs', 'categories', 'genders'));
     }
 
-    public function design($slug)
+    public function design(Request $request)
     {
+        // Read the slug by route-parameter name: on /shop/{tenantSlug}/...
+        // routes a positional $slug argument receives the tenant slug.
         $design = StorefrontContext::designsQuery()
-            ->where('slug', $slug)
+            ->where('slug', $request->route('slug'))
             ->firstOrFail();
 
         $relatedDesigns = StorefrontContext::designsQuery()

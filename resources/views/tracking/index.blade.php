@@ -19,13 +19,6 @@
 
 <div class="space-y-6">
 
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
-            <i class="fas fa-check-circle text-emerald-600"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    @endif
-
     <!-- Top Search & Tab Bar -->
     <div class="bg-[#141418] text-white rounded-2xl p-5 border border-amber-500/20 space-y-4">
         <form method="GET" action="{{ route('tracking.index') }}" class="flex flex-col sm:flex-row gap-3">
@@ -234,7 +227,7 @@
                                 <i class="fab fa-whatsapp"></i> Alert
                             </a>
                         @endif
-                        <a href="{{ route('invoices.thermal', $order) }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-800 text-xs font-semibold hover:bg-gray-200">
+                        <a href="{{ route('invoices.thermal', ['order' => $order, 'print' => 1]) }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-800 text-xs font-semibold hover:bg-gray-200">
                             <i class="fas fa-print"></i> Slip
                         </a>
                         <form action="{{ route('tracking.assign', $order) }}" method="POST" class="inline">

@@ -58,6 +58,27 @@
                     });
                 }).catch(() => {});
         }
+
+        // Double-submit guard for checkout/cart/auth forms.
+        document.querySelectorAll('form').forEach(function(form) {
+            var method = (form.getAttribute('method') || 'GET').toUpperCase();
+            if (method === 'GET' || form.hasAttribute('data-no-guard')) return;
+            form.addEventListener('submit', function(event) {
+                if (form.dataset.submitting === '1') {
+                    event.preventDefault();
+                    return;
+                }
+                form.dataset.submitting = '1';
+                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function(btn) {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-60', 'cursor-not-allowed');
+                    if (btn.tagName === 'BUTTON' && !btn.dataset.originalHtml) {
+                        btn.dataset.originalHtml = btn.innerHTML;
+                        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i>Please wait…';
+                    }
+                });
+            });
+        });
     </script>
 
     @stack('scripts')

@@ -111,6 +111,11 @@ class CheckoutController extends Controller
             }
         }
 
+        if (!\App\Support\FormToken::consume($request, 'checkout')) {
+            return redirect()->to(storefront_route('cart'))
+                ->with('error', 'This checkout was already submitted. Please check your orders before placing another one.');
+        }
+
         $order = DB::transaction(function () use ($request, $validated, $cart, $customer, $tenant, $branch, $measurementId) {
             $designIds = collect($cart)->pluck('id')->map(fn ($id) => (int) $id)->all();
             $designs = StorefrontContext::designsQuery()
@@ -248,8 +253,13 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function success(Order $order)
+    public function success(Request $request)
     {
+        // Resolve by route-parameter name: on /shop/{tenantSlug}/... routes
+        // implicit binding does not reach this argument (the tenant slug
+        // string is passed positionally), which 500s the confirmation page.
+        $order = Order::withoutGlobalScopes()->findOrFail($request->route('order'));
+
         $tenant = StorefrontContext::tenant();
         if ($tenant && (int) $order->tenant_id !== (int) $tenant->id) {
             abort(404);

@@ -65,7 +65,19 @@ class PaymentController extends Controller
             }
         }
 
-        $orders = Order::where('remaining_amount', '>', 0)->get();
+        // Open orders for the dropdown, plus the requested order even
+        // when fully paid (advance payments stay possible). Cancelled
+        // orders never accept payments, so they are excluded.
+        $orders = Order::with('customer')
+            ->where('status', '!=', Order::STATUS_CANCELLED)
+            ->where(function ($q) use ($order) {
+                $q->where('remaining_amount', '>', 0);
+                if ($order) {
+                    $q->orWhere('id', $order->id);
+                }
+            })
+            ->latest()
+            ->get();
         $customers = Customer::all();
 
         return view('payments.create', compact('orders', 'customers', 'order', 'remainingAmount'));
@@ -90,6 +102,10 @@ class PaymentController extends Controller
         }
 
         // Overpayment is allowed and held as advance credit; remaining floors at 0.
+        if (!\App\Support\FormToken::consume($request, 'payment-create')) {
+            return back()->withInput()->with('error', 'This payment form was already submitted. Please check the payments list before recording another payment.');
+        }
+
         $payment = DB::transaction(function () use ($validated, $order) {
             $payment = Payment::create([
                 'tenant_id' => $order->tenant_id,
@@ -125,6 +141,15 @@ class PaymentController extends Controller
     {
         $payment->load(['order', 'customer', 'creator']);
         return view('payments.show', compact('payment'));
+    }
+
+    /** Standalone thermal receipt (auto-prints with ?print=1, returns after print). */
+    public function receipt(Payment $payment)
+    {
+        $payment->load(['order', 'customer', 'creator', 'branch']);
+        $branch = $payment->branch ?: $payment->order?->branch;
+
+        return view('payments.receipt', compact('payment', 'branch'));
     }
 
     public function edit(Payment $payment)

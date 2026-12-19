@@ -8,12 +8,6 @@
 @php $currency = $activeBranch->currency_symbol ?? 'PKR'; @endphp
 
 <div class="space-y-6">
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ session('success') }}</div>
-    @endif
-    @if(session('error'))
-        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{{ session('error') }}</div>
-    @endif
 
     <!-- Today's Cash Summary -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">

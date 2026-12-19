@@ -4,11 +4,15 @@ namespace App\Services;
 
 use App\Models\SiteSetting;
 use App\Models\Tenant;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache;
+use Illuminate\Support\Facades\DB;
 
 class TenantContext
 {
     protected static ?Tenant $cachedTenant = null;
+
+    /** PDO object id the defaults were last ensured for (test DBs swap PDOs). */
+    protected static ?int $defaultsEnsuredForPdo = null;
 
     public static function defaults(): array
     {
@@ -58,13 +62,33 @@ class TenantContext
 
     public static function ensureDefaults(): void
     {
-        if (!Schema::hasTable('site_settings') || SiteSetting::whereNull('tenant_id')->count() > 0) {
+        if (!SchemaCache::hasTable('site_settings')) {
             return;
         }
 
-        foreach (static::defaults() as $key => $value) {
-            SiteSetting::setValue($key, $value, null);
+        $pdoId = spl_object_id(DB::connection()->getPdo());
+        if (static::$defaultsEnsuredForPdo === $pdoId) {
+            return;
         }
+        static::$defaultsEnsuredForPdo = $pdoId;
+
+        // One bulk insert for any missing platform defaults instead of
+        // an updateOrCreate (SELECT + INSERT) per key on first hit.
+        $existing = SiteSetting::globalMap();
+        $missing = array_diff_key(static::defaults(), $existing);
+        if ($missing === []) {
+            return;
+        }
+
+        $now = now();
+        SiteSetting::insert(collect($missing)->map(fn ($value, $key) => [
+            'tenant_id' => null,
+            'key' => $key,
+            'value' => $value,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->values()->all());
+        SiteSetting::forgetCache(null);
     }
 
     public static function active(): ?Tenant
@@ -79,7 +103,7 @@ class TenantContext
             static::$cachedTenant = null;
         }
 
-        if (!Schema::hasTable('tenants')) {
+        if (!SchemaCache::hasTable('tenants')) {
             return null;
         }
 
@@ -127,7 +151,7 @@ class TenantContext
 
     public static function get(string $key, $default = null, ?int $tenantId = null)
     {
-        if (!Schema::hasTable('site_settings')) {
+        if (!SchemaCache::hasTable('site_settings')) {
             return $default;
         }
 
@@ -139,16 +163,16 @@ class TenantContext
 
     public static function allFor(?int $tenantId = null): array
     {
-        if (!Schema::hasTable('site_settings')) {
+        if (!SchemaCache::hasTable('site_settings')) {
             return static::defaults();
         }
 
         static::ensureDefaults();
         $resolvedTenantId = $tenantId ?? static::active()?->id;
 
-        $globals = SiteSetting::whereNull('tenant_id')->pluck('value', 'key')->toArray();
+        $globals = SiteSetting::globalMap();
         $overrides = $resolvedTenantId
-            ? SiteSetting::where('tenant_id', $resolvedTenantId)->pluck('value', 'key')->toArray()
+            ? SiteSetting::tenantMap((int) $resolvedTenantId)
             : [];
 
         $merged = array_merge(static::defaults(), $globals, array_filter($overrides, fn ($v) => $v !== null && $v !== ''));

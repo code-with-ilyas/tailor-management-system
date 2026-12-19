@@ -7,6 +7,12 @@ use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
+    /** JSON cart item count for the storefront header badge. */
+    public function count()
+    {
+        return response()->json(['count' => count(StorefrontContext::cart())]);
+    }
+
     public function index()
     {
         $cart = StorefrontContext::validatedCart();
@@ -83,10 +89,12 @@ class CartController extends Controller
         ]);
     }
 
-    public function remove($designId)
+    public function remove(Request $request)
     {
+        // Read by route-parameter name: on /shop/{tenantSlug}/... routes a
+        // positional $designId argument receives the tenant slug instead.
         $cart = StorefrontContext::cart();
-        unset($cart[$designId]);
+        unset($cart[$request->route('designId')]);
         StorefrontContext::putCart($cart);
 
         return redirect()->to(storefront_route('cart'))

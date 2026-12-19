@@ -8,9 +8,6 @@
 @php $currency = $activeBranch->currency_symbol ?? 'PKR'; @endphp
 
 <div class="space-y-6">
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ session('success') }}</div>
-    @endif
 
     <form method="GET" action="{{ route('staff.index') }}" data-live-search data-live-target="#staff-results" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
         <div class="flex flex-col sm:flex-row gap-3">
@@ -49,7 +46,7 @@
                     <td class="px-5 py-3 text-right font-bold text-amber-900">{{ \App\Support\Money::format($p->amount) }}</td>
                     <td class="px-5 py-3 text-right">
                         <form action="{{ route('staff.payouts.mark-paid', $p) }}" method="POST" class="inline">@csrf<button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">Mark Paid</button></form>
-                        <a href="{{ route('staff.payouts.slip', $p) }}" target="_blank" class="ml-2 text-amber-800 hover:underline text-xs font-semibold">Slip</a>
+                        <a href="{{ route('staff.payouts.slip', ['payout' => $p, 'print' => 1]) }}" target="_blank" class="ml-2 text-amber-800 hover:underline text-xs font-semibold">Slip</a>
                     </td>
                 </tr>
                 @endforeach
@@ -123,7 +120,7 @@
                         <td class="px-5 py-3 capitalize">{{ $p->payout_type }}@if($p->order)<div class="text-xs text-gray-500 normal-case">{{ $p->order->order_number }}</div>@endif</td>
                         <td class="px-5 py-3">
                             <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $p->status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">{{ ucfirst($p->status) }}</span>
-                            <a href="{{ route('staff.payouts.slip', $p) }}" target="_blank" class="ml-1 text-amber-700 hover:underline text-xs font-semibold">Slip</a>
+                            <a href="{{ route('staff.payouts.slip', ['payout' => $p, 'print' => 1]) }}" target="_blank" class="ml-1 text-amber-700 hover:underline text-xs font-semibold">Slip</a>
                         </td>
                         <td class="px-5 py-3 text-right font-bold text-emerald-600">{{ \App\Support\Money::format($p->amount) }}</td>
                     </tr>

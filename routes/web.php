@@ -35,6 +35,10 @@ use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\NewsletterSubscriberController;
 
 // ========== PUBLIC ROUTES ==========
+// Health probe for uptime monitors / deploy checks (no tenant data).
+Route::get('/up', \App\Http\Controllers\HealthController::class)->name('health');
+Route::get('/health', \App\Http\Controllers\HealthController::class);
+
 Route::get('/', [HomeController::class, 'index']);
 
 Route::get('/home', [HomeController::class, 'index'])->name('home');
@@ -66,9 +70,7 @@ $registerStorefrontRoutes = function () {
     Route::post('/cart/update', [CartController::class, 'update'])->name('cart.update');
     Route::delete('/cart/remove/{designId}', [CartController::class, 'remove'])->name('cart.remove');
     Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
-    Route::get('/cart/count', function () {
-        return response()->json(['count' => count(\App\Services\StorefrontContext::cart())]);
-    })->name('cart.count');
+    Route::get('/cart/count', [CartController::class, 'count'])->name('cart.count');
 
     // Checkout
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
@@ -171,6 +173,7 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
     // Payments (financial module; deletes are admin-only)
     Route::middleware('module:payments')->group(function () {
         Route::resource('payments', PaymentController::class)->except(['update', 'destroy']);
+        Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
     });
     Route::middleware('role:master_admin,admin,accountant')->group(function () {
         Route::put('/payments/{payment}', [PaymentController::class, 'update'])->name('payments.update');
@@ -194,6 +197,8 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
     });
     Route::get('/staff/payouts/{payout}/slip', [StaffManagementController::class, 'payoutSlip'])
         ->middleware('role:master_admin,admin,manager,accountant')->name('staff.payouts.slip');
+    Route::delete('/staff/payouts/{payout}', [StaffManagementController::class, 'destroyPayout'])
+        ->middleware('role:master_admin,admin,accountant')->name('staff.payouts.destroy');
 
     // Inventory & Suppliers
     Route::middleware(['module:inventory','feature:inventory'])->group(function () {
@@ -207,7 +212,10 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         Route::delete('/inventory/items/{item}', [InventoryController::class, 'destroyItem'])->name('inventory.items.destroy');
         Route::post('/inventory/items/{item}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
         Route::post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'])->name('inventory.suppliers.store');
+        Route::post('/inventory/suppliers/{supplier}/pay', [InventoryController::class, 'paySupplier'])->name('inventory.suppliers.pay');
     });
+    Route::delete('/inventory/supplier-payments/{payment}', [InventoryController::class, 'deleteSupplierPayment'])
+        ->middleware('role:master_admin,admin,accountant')->name('inventory.supplier-payments.destroy');
 
     // Expenses & Daily Cash Closing
     Route::middleware(['module:expenses','feature:expenses'])->group(function () {
@@ -299,7 +307,11 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
         Route::patch('/admin/plans/{plan}', [PlanController::class, 'update']);
         Route::delete('/admin/plans/{plan}', [PlanController::class, 'destroy'])->name('admin.plans.destroy');
         Route::post('/admin/tenants/{tenant}/plan', [PlanController::class, 'assign'])->name('admin.tenants.plan');
+    });
 
+    // Branches: master admin manages all shops; a shop admin manages
+    // only their own branches (tenant scope + forced tenant_id).
+    Route::middleware('role:master_admin,admin')->group(function () {
         Route::resource('branches', BranchController::class)->except(['show']);
     });
 

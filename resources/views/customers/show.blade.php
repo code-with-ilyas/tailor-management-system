@@ -264,7 +264,7 @@
             <span>Create Order</span>
         </a>
         <a href="{{ route('measurements.create', ['customer_id' => $customer->id]) }}" 
-           class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg transition duration-200">
+           class="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg transition duration-200">
             <i class="fas fa-ruler-combined"></i>
             <span>Add Measurements</span>
         </a>

@@ -50,7 +50,7 @@ class ProfileController extends Controller
                 }
             }
             $file = $request->file('profile_image');
-            $filename = 'profile_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $filename = 'profile_' . $user->id . '_' . time() . '.' . $file->extension();
             $file->move($uploadDir, $filename);
             $data['profile_image'] = $filename;
         }

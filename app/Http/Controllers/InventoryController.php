@@ -136,9 +136,10 @@ class InventoryController extends Controller
                 'created_by' => auth()->id(),
             ]);
 
-            // Purchases increase what we owe the supplier.
+            // Purchases increase what we owe the supplier; balance is
+            // always purchases − payments, recomputed exactly.
             if ($validated['type'] === 'in' && $supplierId) {
-                Supplier::where('id', $supplierId)->increment('balance', $totalCost);
+                Supplier::find($supplierId)?->syncBalance();
             }
             });
         } catch (\RuntimeException $e) {
@@ -167,7 +168,54 @@ class InventoryController extends Controller
 
     public function suppliers()
     {
-        $suppliers = Supplier::withCount('items')->latest()->paginate(15);
+        $suppliers = Supplier::withCount('items')
+            ->with(['payments' => fn ($q) => $q->with('creator')->take(5)])
+            ->latest()->paginate(15);
+
         return view('inventory.suppliers', compact('suppliers'));
+    }
+
+    /** Record a payment to a supplier; balance = purchases − payments. */
+    public function paySupplier(Request $request, Supplier $supplier)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0.01',
+            'method' => 'required|in:cash,bank,online,cheque',
+            'paid_at' => 'required|date',
+            'notes' => 'nullable|string|max:255',
+        ]);
+
+        DB::transaction(function () use ($supplier, $validated) {
+            \App\Models\SupplierPayment::create([
+                'tenant_id' => $supplier->tenant_id,
+                'branch_id' => $supplier->branch_id ?: BranchContext::active()?->id,
+                'supplier_id' => $supplier->id,
+                'amount' => \App\Support\Money::fromPaisa(\App\Support\Money::toPaisa($validated['amount'])),
+                'method' => $validated['method'],
+                'paid_at' => $validated['paid_at'],
+                'notes' => $validated['notes'] ?? null,
+                'created_by' => auth()->id(),
+            ]);
+
+            $supplier->syncBalance();
+        });
+
+        \App\Models\ActivityLog::record('payment', 'inventory', "Paid " . \App\Support\Money::format($validated['amount']) . " to supplier {$supplier->name}.");
+
+        return back()->with('success', 'Supplier payment recorded. Remaining balance: ' . \App\Support\Money::format($supplier->fresh()->balance) . '.');
+    }
+
+    public function deleteSupplierPayment(\App\Models\SupplierPayment $payment)
+    {
+        $supplier = $payment->supplier;
+
+        DB::transaction(function () use ($payment, $supplier) {
+            $payment->delete();
+            $supplier?->syncBalance();
+        });
+
+        \App\Models\ActivityLog::record('delete', 'inventory', "Deleted supplier payment of " . \App\Support\Money::format($payment->amount) . " for {$supplier?->name}.");
+
+        return back()->with('success', 'Supplier payment deleted and balance updated.');
     }
 }

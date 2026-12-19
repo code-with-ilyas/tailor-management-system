@@ -47,24 +47,33 @@ class CustomerLedgerService
     {
         $asOf = ($asOf ?: now())->copy()->startOfDay();
 
-        $ordersQuery = Order::withoutGlobalScopes()
+        $orders = Order::withoutGlobalScopes()
             ->where('tenant_id', $customer->tenant_id)
             ->where('customer_id', $customer->id)
             ->where('status', '!=', Order::STATUS_CANCELLED)
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('order_date')
-            ->orderBy('id');
+            ->orderBy('id')
+            ->get();
 
-        $paymentsQuery = Payment::withoutGlobalScopes()
+        $payments = Payment::withoutGlobalScopes()
             ->where('tenant_id', $customer->tenant_id)
             ->where('customer_id', $customer->id)
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->orderBy('payment_date')
-            ->orderBy('id');
+            ->orderBy('id')
+            ->get();
 
-        $orders = $ordersQuery->get();
-        $payments = $paymentsQuery->get();
+        return $this->computeRow($customer, $orders, $payments, $branchId, $asOf);
+    }
 
+    /**
+     * @param  Collection<int,Order>  $orders
+     * @param  Collection<int,Payment>  $payments
+     * @return array<string,mixed>
+     */
+    private function computeRow(Customer $customer, Collection $orders, Collection $payments, ?int $branchId, Carbon $asOf): array
+    {
         $openingPaisa = Money::toPaisa($customer->opening_balance ?? 0);
         if ($branchId && (int) $customer->branch_id !== $branchId) {
             // A branch report should not pull another branch's opening baqaya.
@@ -180,13 +189,59 @@ class CustomerLedgerService
             ->orderBy('name')
             ->get();
 
-        $rows = $customers->map(fn (Customer $customer) => $this->row($customer, $branchId));
+        $rows = $this->rowsForCustomers($customers, $branchId);
 
         if ($balanceOnly) {
             $rows = $rows->filter(fn ($row) => $row['balance_paisa'] !== 0);
         }
 
         return $rows->sortByDesc('outstanding_paisa')->values();
+    }
+
+    /**
+     * Batch ledger rows for many customers in two queries total
+     * (orders + payments grouped in PHP) instead of two per customer.
+     *
+     * @param  Collection<int,Customer>  $customers
+     * @return Collection<int,array<string,mixed>>
+     */
+    public function rowsForCustomers(Collection $customers, ?int $branchId = null, ?Carbon $asOf = null): Collection
+    {
+        $asOf = ($asOf ?: now())->copy()->startOfDay();
+
+        if ($customers->isEmpty()) {
+            return collect();
+        }
+
+        $customerIds = $customers->pluck('id')->all();
+        $tenantIds = $customers->pluck('tenant_id')->unique()->all();
+
+        $ordersByCustomer = Order::withoutGlobalScopes()
+            ->whereIn('tenant_id', $tenantIds)
+            ->whereIn('customer_id', $customerIds)
+            ->where('status', '!=', Order::STATUS_CANCELLED)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->orderBy('order_date')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('customer_id');
+
+        $paymentsByCustomer = Payment::withoutGlobalScopes()
+            ->whereIn('tenant_id', $tenantIds)
+            ->whereIn('customer_id', $customerIds)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->orderBy('payment_date')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('customer_id');
+
+        return $customers->map(fn (Customer $customer) => $this->computeRow(
+            $customer,
+            $ordersByCustomer->get($customer->id, collect()),
+            $paymentsByCustomer->get($customer->id, collect()),
+            $branchId,
+            $asOf
+        ));
     }
 
     /**

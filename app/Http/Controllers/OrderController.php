@@ -66,7 +66,10 @@ class OrderController extends Controller
             return view('orders._results', compact('orders'));
         }
 
-        return view('orders.index', compact('orders'));
+        // One grouped query for the stat cards instead of a COUNT per status.
+        $statusCounts = Order::selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return view('orders.index', compact('orders', 'statusCounts'));
     }
 
     public function create(Request $request)
@@ -121,6 +124,10 @@ class OrderController extends Controller
             }
         }
         $totals = $this->computeTotals($validated, $request);
+
+        if (!\App\Support\FormToken::consume($request, 'order-create')) {
+            return back()->withInput()->with('error', 'This order form was already submitted. Please check the orders list before creating another order.');
+        }
 
         $order = DB::transaction(function () use ($request, $validated, $totals) {
             $order = Order::create([

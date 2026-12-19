@@ -12,8 +12,10 @@
         .divider { border-top: 1px dashed #000; margin: 6px 0; }
         .row { display: flex; justify-content: space-between; margin-bottom: 2px; }
         .no-print { text-align: center; margin-bottom: 10px; }
-        .btn { padding: 6px 12px; background: #141418; color: #fbbf24; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; margin: 0 3px; }
-        @media print { .no-print { display: none; } body { background: #fff; padding: 0; } .receipt { border: none; } }
+        .btn { padding: 6px 12px; background: #141418; color: #fbbf24; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; margin: 0 3px; text-decoration: none; display: inline-block; }
+        #print-done-bar { display: none; max-width: 420px; margin: 0 auto 10px; background: #141418; color: #f9fafb; border: 1px solid rgba(245,158,11,.4); border-radius: 10px; padding: 12px 14px; font-family: Arial, sans-serif; font-size: 13px; text-align: center; }
+        #print-done-bar a { color: #fbbf24; font-weight: bold; }
+        @media print { .no-print, #print-done-bar { display: none !important; } body { background: #fff; padding: 0; } .receipt { border: none; } }
     </style>
 </head>
 <body>
@@ -22,6 +24,10 @@
     <button class="btn" onclick="document.getElementById('receiptBox').classList.remove('w58')">80mm</button>
     <button class="btn" onclick="document.getElementById('receiptBox').classList.add('w58')">58mm</button>
     <button class="btn" onclick="window.print()">Print Receipt</button>
+    <a class="btn" href="{{ route('orders.show', $order) }}">Back to Order</a>
+</div>
+<div id="print-done-bar">
+    Print finished. <a href="{{ route('orders.show', $order) }}">Back to Order</a> — or close this tab.
 </div>
 
 <div id="receiptBox" class="receipt">
@@ -74,5 +80,18 @@
         <p style="font-size:9px; margin-top:3px;">Scan QR to Track Order</p>
     </div>
 </div>
+<script>
+(function() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('print') === '1') {
+        window.addEventListener('load', function() { setTimeout(function() { window.print(); }, 250); });
+    }
+    window.onafterprint = function() {
+        if (window.opener) { window.close(); return; }
+        var bar = document.getElementById('print-done-bar');
+        if (bar) bar.style.display = 'block';
+    };
+})();
+</script>
 </body>
 </html>

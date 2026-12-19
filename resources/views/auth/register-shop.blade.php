@@ -61,9 +61,17 @@
             @if(session('error'))
                 <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{{ session('error') }}</div>
             @endif
+            @if($errors->any())
+                <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                    <ul class="list-disc pl-5 space-y-1">
+                        @foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach
+                    </ul>
+                </div>
+            @endif
 
             <form method="POST" action="{{ route('shop.register.store') }}" class="space-y-4">
                 @csrf
+                {!! \App\Support\FormToken::field('shop-register') !!}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label for="shop_name" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">Shop Name</label>

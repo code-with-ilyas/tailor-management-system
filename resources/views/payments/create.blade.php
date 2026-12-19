@@ -22,6 +22,7 @@
         <div class="p-6">
             <form action="{{ route('payments.store') }}" method="POST">
                 @csrf
+                {!! \App\Support\FormToken::field('payment-create') !!}
                 
                 <div class="space-y-4">
                     
@@ -39,10 +40,10 @@
                                     data-total="{{ $orderItem->total_amount }}"
                                     data-paid="{{ $orderItem->paid_amount }}"
                                     data-remaining="{{ $orderItem->remaining_amount }}"
-                                    data-customer="{{ $orderItem->customer->name }}"
+                                    data-customer="{{ $orderItem->customer?->name ?? $orderItem->guest_name ?? 'Guest' }}"
                                     data-order="{{ $orderItem->order_number }}"
                                     {{ isset($order) && $order->id == $orderItem->id ? 'selected' : '' }}>
-                                {{ $orderItem->order_number }} - {{ $orderItem->customer->name }} 
+                                {{ $orderItem->order_number }} - {{ $orderItem->customer?->name ?? $orderItem->guest_name ?? 'Guest' }} 
                                 (Due: {{ \App\Support\Money::format($orderItem->remaining_amount) }})
                             </option>
                             @endforeach
@@ -116,7 +117,8 @@
                                placeholder="0.00"
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 @error('amount') border-red-500 @enderror"
                                required>
-                        <p class="text-xs text-gray-500 mt-1">Maximum: <span id="maxAmount">{{ \App\Support\Money::format($remainingAmount ?? 0) }}</span></p>
+                        <p class="text-xs text-gray-500 mt-1">Remaining due: <span id="maxAmount">{{ \App\Support\Money::format($remainingAmount ?? 0) }}</span></p>
+                        <p class="text-xs text-emerald-600 mt-1 hidden" id="advanceHint"></p>
                         @error('amount')
                         <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                         @enderror
@@ -197,7 +199,6 @@
             document.getElementById('paid_amount').innerHTML = `Rs ${Math.round(paid).toLocaleString('en-US')}`;
             document.getElementById('remaining_amount').innerHTML = `Rs ${Math.round(remaining).toLocaleString('en-US')}`;
             document.getElementById('maxAmount').innerText = remaining.toFixed(2);
-            document.getElementById('amount').max = remaining;
             document.getElementById('amount').value = remaining;
         } else {
             orderDetails.classList.add('hidden');
@@ -217,13 +218,17 @@
         });
     });
     
-    // Amount validation
+    // Overpayment is welcome: the extra is held as advance credit
+    // (server enforces this too) — show a gentle hint, never a popup.
     document.getElementById('amount').addEventListener('input', function() {
         let max = parseFloat(document.getElementById('maxAmount').innerText) || 0;
         let value = parseFloat(this.value) || 0;
-        if (value > max) {
-            alert('Amount cannot exceed remaining balance!');
-            this.value = max;
+        let hint = document.getElementById('advanceHint');
+        if (value > max && max > 0) {
+            hint.textContent = 'Rs ' + Math.round(value - max).toLocaleString('en-US') + ' extra will be kept as advance credit for this customer.';
+            hint.classList.remove('hidden');
+        } else {
+            hint.classList.add('hidden');
         }
     });
     

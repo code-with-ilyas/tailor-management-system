@@ -12,16 +12,6 @@
 </section>
 
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    @if(session('success'))
-        <div class="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-            <i class="fas fa-check-circle mr-2 text-emerald-600"></i>{{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm">
-            <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
-        </div>
-    @endif
 
     <form action="{{ storefront_route('booking.submit') }}" method="POST" class="bg-white rounded-3xl border border-gray-100 shadow-lg p-6 sm:p-8 space-y-6">
         @csrf

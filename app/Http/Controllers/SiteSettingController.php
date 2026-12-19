@@ -23,6 +23,34 @@ class SiteSettingController extends Controller
 
     public function update(Request $request)
     {
+        // Real file-type checks on every upload + sane length limits on text.
+        $imageRule = 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096';
+        $request->validate([
+            'brand_logo' => $imageRule,
+            'hero_image' => $imageRule,
+            'sidebar_card_image' => $imageRule,
+            'showcase_cards.*.image' => $imageRule,
+            'custom_sections.*.new_images.*' => $imageRule,
+            'brand_name' => 'nullable|string|max:120',
+            'brand_accent' => 'nullable|string|max:120',
+            'brand_tagline' => 'nullable|string|max:255',
+            'hero_badge' => 'nullable|string|max:120',
+            'hero_headline' => 'nullable|string|max:255',
+            'hero_subtitle' => 'nullable|string|max:500',
+            'footer_email' => 'nullable|email|max:255',
+            'platform_whatsapp_number' => 'nullable|string|max:30',
+            'showcase_cards.*.badge' => 'nullable|string|max:80',
+            'showcase_cards.*.title' => 'nullable|string|max:160',
+            'showcase_cards.*.description' => 'nullable|string|max:500',
+            'plans_cards.*.name' => 'nullable|string|max:80',
+            'plans_cards.*.price' => 'nullable|string|max:40',
+            'plans_cards.*.period' => 'nullable|string|max:40',
+            'custom_sections.*.title' => 'nullable|string|max:160',
+            'custom_sections.*.nav_label' => 'nullable|string|max:80',
+            'custom_sections.*.description' => 'nullable|string|max:1000',
+            'custom_sections.*.cta_url' => 'nullable|string|max:500',
+        ]);
+
         $tenantId = $request->filled('tenant_id') ? (int) $request->input('tenant_id') : null;
         $uploadDir = public_path('uploads/branding');
         if (!is_dir($uploadDir)) {
@@ -61,7 +89,8 @@ class SiteSettingController extends Controller
                 SiteSetting::setValue($imgKey, '', $tenantId);
             } elseif ($request->hasFile($imgKey)) {
                 $file = $request->file($imgKey);
-                $filename = $imgKey . '_' . ($tenantId ?? 'global') . '_' . time() . '.' . $file->getClientOriginalExtension();
+                // Extension comes from the validated MIME type, never the client filename.
+                $filename = $imgKey . '_' . ($tenantId ?? 'global') . '_' . time() . '.' . $file->extension();
                 $file->move($uploadDir, $filename);
                 SiteSetting::setValue($imgKey, $filename, $tenantId);
             }
@@ -74,7 +103,7 @@ class SiteSettingController extends Controller
                 $image = $card['existing_image'] ?? '';
                 if ($request->hasFile("showcase_cards.{$idx}.image")) {
                     $file = $request->file("showcase_cards.{$idx}.image");
-                    $image = 'showcase_' . $idx . '_' . ($tenantId ?? 'global') . '_' . time() . '.' . $file->getClientOriginalExtension();
+                    $image = 'showcase_' . $idx . '_' . ($tenantId ?? 'global') . '_' . time() . '.' . $file->extension();
                     $file->move($uploadDir, $image);
                 }
                 $cards[] = [
@@ -114,7 +143,7 @@ class SiteSettingController extends Controller
 
             if ($request->hasFile("custom_sections.{$idx}.new_images")) {
                 foreach ($request->file("custom_sections.{$idx}.new_images") as $imgIdx => $file) {
-                    $fname = 'section_' . $idx . '_' . $imgIdx . '_' . time() . '.' . $file->getClientOriginalExtension();
+                    $fname = 'section_' . $idx . '_' . $imgIdx . '_' . time() . '.' . $file->extension();
                     $file->move($uploadDir, $fname);
                     $images[] = $fname;
                 }
