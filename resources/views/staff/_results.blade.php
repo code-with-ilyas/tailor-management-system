@@ -1,5 +1,5 @@
     <!-- Staff Attendance & Performance Table -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
             <h3 class="font-bold text-gray-900">Staff Roster &amp; Today's Attendance ({{ $today }})</h3>
         </div>
@@ -8,8 +8,8 @@
                 <tr>
                     <th class="px-5 py-3.5">Staff Member</th>
                     <th class="px-5 py-3.5">Role &amp; Rate</th>
-                    <th class="px-5 py-3.5">Suits Completed</th>
-                    <th class="px-5 py-3.5">Paid Out</th>
+                    <th class="px-5 py-3.5 col-med">Suits Completed</th>
+                    <th class="px-5 py-3.5 col-low">Paid Out</th>
                     <th class="px-5 py-3.5">Pending Commission</th>
                     <th class="px-5 py-3.5">Today Attendance &amp; Check-In/Out</th>
                 </tr>
@@ -32,8 +32,8 @@
                             <button type="submit" class="px-2 py-1 bg-[#141418] text-amber-400 rounded-lg text-xs font-semibold">Save</button>
                         </form>
                     </td>
-                    <td class="px-5 py-4 font-bold text-gray-900">{{ $member->completed_suits }}</td>
-                    <td class="px-5 py-4 font-bold text-emerald-600">{{ \App\Support\Money::format($member->total_paid_out) }}</td>
+                    <td class="px-5 py-4 font-bold text-gray-900 col-med">{{ $member->completed_suits }}</td>
+                    <td class="px-5 py-4 font-bold text-emerald-600 col-low">{{ \App\Support\Money::format($member->total_paid_out) }}</td>
                     <td class="px-5 py-4 font-bold text-amber-700">{{ \App\Support\Money::format($member->pending_commission ?? 0) }}</td>
                     <td class="px-5 py-4">
                         <form action="{{ route('staff.attendance') }}" method="POST" class="flex flex-wrap items-center gap-2">

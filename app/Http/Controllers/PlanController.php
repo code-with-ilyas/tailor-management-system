@@ -12,7 +12,7 @@ class PlanController extends Controller
     public function index()
     {
         $plans = Plan::withCount('tenants')->orderBy('price')->get();
-        $tenants = Tenant::with('plan')->orderBy('name')->get();
+        $tenants = Tenant::with('plan')->orderBy('name')->paginate(5, ['*'], 'tenants_page')->withQueryString();
 
         return view('admin.plans.index', compact('plans', 'tenants'));
     }

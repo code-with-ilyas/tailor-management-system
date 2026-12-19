@@ -21,14 +21,14 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 table-wrap">
         <table class="w-full text-sm text-left">
             <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
                 <tr>
                     <th class="px-5 py-3.5">Shop Name</th>
-                    <th class="px-5 py-3.5">Code</th>
-                    <th class="px-5 py-3.5">City / Phone</th>
-                    <th class="px-5 py-3.5">Currency</th>
+                    <th class="px-5 py-3.5 col-med">Code</th>
+                    <th class="px-5 py-3.5 col-med">City / Phone</th>
+                    <th class="px-5 py-3.5 col-low">Currency</th>
                     <th class="px-5 py-3.5">Status</th>
                     <th class="px-5 py-3.5 text-right">Actions</th>
                 </tr>
@@ -42,12 +42,12 @@
                             <span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-100 text-amber-800">Main Branch</span>
                         @endif
                     </td>
-                    <td class="px-5 py-4 font-mono text-xs text-gray-600">{{ $branch->code }}</td>
-                    <td class="px-5 py-4">
+                    <td class="px-5 py-4 font-mono text-xs text-gray-600 col-med">{{ $branch->code }}</td>
+                    <td class="px-5 py-4 col-med">
                         <div class="text-gray-800">{{ $branch->city ?? '-' }}</div>
                         <div class="text-xs text-gray-500">{{ $branch->phone ?? '-' }}</div>
                     </td>
-                    <td class="px-5 py-4">{{ $branch->currency }} ({{ $branch->currency_symbol }})</td>
+                    <td class="px-5 py-4 col-low">{{ $branch->currency }} ({{ $branch->currency_symbol }})</td>
                     <td class="px-5 py-4">
                         @if($branch->is_active)
                             <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">Active</span>

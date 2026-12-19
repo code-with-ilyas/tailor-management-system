@@ -15,7 +15,7 @@ class SecurityBackupController extends Controller
             ->when($request->filled('module'), fn ($q) => $q->where('module', $request->module))
             ->when($request->filled('search'), fn ($q) => $q->where('description', 'like', '%' . trim($request->search) . '%'))
             ->latest()
-            ->paginate(20)
+            ->paginate(5)
             ->withQueryString();
 
         $backups = BackupService::list();

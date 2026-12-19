@@ -22,16 +22,16 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr>
                     <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Order #</th>
                     <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Customer</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Branch</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Date</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 col-low">Branch</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 col-med">Date</th>
                     <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Total</th>
                     <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Status</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Paid</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-med">Paid</th>
                     <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Due</th>
                 </tr></thead>
                 <tbody class="divide-y divide-gray-100">
@@ -39,11 +39,11 @@
                     <tr class="hover:bg-gray-50">
                         <td class="px-5 py-3 font-mono">{{ $order->order_number }}</td>
                         <td class="px-5 py-3">{{ $order->customer?->name ?? $order->guest_name ?? '-' }}</td>
-                        <td class="px-5 py-3">{{ $order->branch?->name ?? '-' }}</td>
-                        <td class="px-5 py-3">{{ \Carbon\Carbon::parse($order->order_date ?: $order->created_at)->format('d M Y') }}</td>
+                        <td class="px-5 py-3 col-low">{{ $order->branch?->name ?? '-' }}</td>
+                        <td class="px-5 py-3 col-med">{{ \Carbon\Carbon::parse($order->order_date ?: $order->created_at)->format('d M Y') }}</td>
                         <td class="px-5 py-3 text-right font-semibold">{{ \App\Support\Money::format($order->total_amount) }}</td>
                         <td class="px-5 py-3"><span class="px-2 py-1 text-xs rounded-full {{ $order->status_badge }}">{{ ucfirst(str_replace('_', ' ', $order->status)) }}</span></td>
-                        <td class="px-5 py-3 text-right text-green-600">{{ \App\Support\Money::format($order->paid_amount) }}</td>
+                        <td class="px-5 py-3 text-right text-green-600 col-med">{{ \App\Support\Money::format($order->paid_amount) }}</td>
                         <td class="px-5 py-3 text-right text-red-600">{{ \App\Support\Money::format($order->remaining_amount) }}</td>
                     </tr>
                     @empty

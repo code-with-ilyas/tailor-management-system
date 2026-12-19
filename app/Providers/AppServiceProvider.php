@@ -20,7 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-    Paginator::useBootstrapFive();
+    // Tailwind pagination (the app loads Tailwind, not Bootstrap —
+    // Bootstrap markup rendered as unstyled stacked links).
+    Paginator::useTailwind();
 
     // Dashboard aggregates are cached 60s; bump the version on any
     // write that can change them so the next load is always fresh.

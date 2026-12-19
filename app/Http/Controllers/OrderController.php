@@ -72,7 +72,7 @@ class OrderController extends Controller
             $query->whereDate('order_date', '<=', $request->to_date);
         }
 
-        $orders = $query->latest()->paginate(15)->withQueryString();
+        $orders = $query->latest()->paginate(5)->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {
             return view('orders._results', compact('orders'));

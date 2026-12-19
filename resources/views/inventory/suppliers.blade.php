@@ -19,13 +19,13 @@
         </form>
     </div>
 
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Supplier Name</th>
-                    <th class="px-5 py-3.5">Phone</th>
-                    <th class="px-5 py-3.5 text-center">Linked Items</th>
+                    <th class="px-5 py-3.5 col-med">Phone</th>
+                    <th class="px-5 py-3.5 text-center col-low">Linked Items</th>
                     <th class="px-5 py-3.5 text-right">Balance</th>
                     <th class="px-5 py-3.5 text-right">Action</th>
                 </tr>
@@ -38,8 +38,8 @@
                         <div class="font-bold text-gray-900">{{ $sup->name }}</div>
                         <div class="text-xs text-gray-500">{{ $sup->email ?? '' }}{{ $sup->address ? ' · ' . $sup->address : '' }}</div>
                     </td>
-                    <td class="px-5 py-3.5 text-gray-600">{{ $sup->phone ?? '-' }}</td>
-                    <td class="px-5 py-3.5 text-center font-bold">{{ $sup->items_count }}</td>
+                    <td class="px-5 py-3.5 text-gray-600 col-med">{{ $sup->phone ?? '-' }}</td>
+                    <td class="px-5 py-3.5 text-center font-bold col-low">{{ $sup->items_count }}</td>
                     <td class="px-5 py-3.5 text-right">
                         @if($owedPaisa > 0)
                             <span class="font-bold text-red-600">{{ \App\Support\Money::format($sup->balance) }}</span>

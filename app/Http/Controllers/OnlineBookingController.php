@@ -103,10 +103,10 @@ class OnlineBookingController extends Controller
             })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
             ->latest()
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
-        $notificationLogs = NotificationLog::with('order')->latest()->take(20)->get();
+        $notificationLogs = NotificationLog::with('order')->latest()->paginate(5, ['*'], 'logs_page')->withQueryString();
         $designs = Design::where('is_active', true)->orderBy('name')->get();
 
         if ($request->ajax() || $request->boolean('ajax')) {
@@ -324,7 +324,7 @@ class OnlineBookingController extends Controller
 
     public function notifications()
     {
-        $notificationLogs = NotificationLog::with('order')->latest()->paginate(20);
+        $notificationLogs = NotificationLog::with('order')->latest()->paginate(5);
         return view('bookings.notifications', compact('notificationLogs'));
     }
 }

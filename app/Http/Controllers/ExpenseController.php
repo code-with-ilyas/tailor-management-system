@@ -28,7 +28,7 @@ class ExpenseController extends Controller
             $query->whereDate('expense_date', '<=', $request->to_date);
         }
 
-        $expenses = $query->latest('expense_date')->paginate(15)->withQueryString();
+        $expenses = $query->latest('expense_date')->paginate(5)->withQueryString();
         $totalExpenses = (clone $query)->sum('amount');
 
         // Today Cash Closing Summary
@@ -38,7 +38,7 @@ class ExpenseController extends Controller
         $branchId = $selectedBranch?->id;
         $todayCashIn = Payment::where('branch_id', $branchId)->whereDate('payment_date', $today)->where('payment_method', 'cash')->sum('amount');
         $todayCashOut = Expense::where('branch_id', $branchId)->whereDate('expense_date', $today)->where('payment_method', 'cash')->sum('amount');
-        $closings = CashClosing::with('branch')->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->latest('closing_date')->take(10)->get();
+        $closings = CashClosing::with('branch')->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->latest('closing_date')->take(5)->get();
 
         return view('expenses.index', compact('expenses', 'totalExpenses', 'today', 'todayCashIn', 'todayCashOut', 'closings', 'branches', 'selectedBranch'));
     }
@@ -130,7 +130,7 @@ class ExpenseController extends Controller
         $closings = CashClosing::with('branch')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->latest('closing_date')
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         return view('expenses.cash-closing', compact('today', 'closingDate', 'todayCashIn', 'todayCashOut', 'netCash', 'closings', 'branches', 'selectedBranch', 'alreadyClosed'));

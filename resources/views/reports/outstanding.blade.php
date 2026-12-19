@@ -23,18 +23,18 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr>
                     <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Customer</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Opening</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Billed</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Paid</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-low">Opening</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-med">Billed</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-med">Paid</th>
                     <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Outstanding</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Current</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">31–60</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">61–90</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">90+</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-med">Current</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-low">31–60</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-low">61–90</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-low">90+</th>
                     <th class="px-5 py-3 text-center text-xs font-semibold text-gray-500 no-print">Action</th>
                 </tr></thead>
                 <tbody class="divide-y divide-gray-100">
@@ -45,14 +45,14 @@
                             <div class="text-xs text-gray-500">{{ $row['customer']->phone ?? '' }}</div>
                             @if($row['advance_paisa'] > 0)<div class="text-xs text-teal-600 font-semibold">Advance {{ \App\Support\Money::format($row['advance']) }}</div>@endif
                         </td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($row['opening']) }}</td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($row['billed']) }}</td>
-                        <td class="px-5 py-3 text-right text-green-600">{{ \App\Support\Money::format($row['paid']) }}</td>
+                        <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($row['opening']) }}</td>
+                        <td class="px-5 py-3 text-right col-med">{{ \App\Support\Money::format($row['billed']) }}</td>
+                        <td class="px-5 py-3 text-right text-green-600 col-med">{{ \App\Support\Money::format($row['paid']) }}</td>
                         <td class="px-5 py-3 text-right font-bold text-red-600">{{ \App\Support\Money::format($row['outstanding']) }}</td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($row['aging']['current']) }}</td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($row['aging']['days_31_60']) }}</td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($row['aging']['days_61_90']) }}</td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($row['aging']['over_90']) }}</td>
+                        <td class="px-5 py-3 text-right col-med">{{ \App\Support\Money::format($row['aging']['current']) }}</td>
+                        <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($row['aging']['days_31_60']) }}</td>
+                        <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($row['aging']['days_61_90']) }}</td>
+                        <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($row['aging']['over_90']) }}</td>
                         <td class="px-5 py-3 text-center no-print whitespace-nowrap">
                             <a href="{{ route('customers.ledger', $row['customer']) }}" class="text-amber-700 hover:underline text-xs font-semibold">Ledger</a>
                             @php $wa = $row['customer']->whatsapp_number ?: $row['customer']->phone; @endphp
@@ -67,14 +67,14 @@
                 </tbody>
                 <tfoot class="bg-gray-50 font-bold"><tr>
                     <td class="px-5 py-3 text-right">Totals</td>
-                    <td class="px-5 py-3 text-right">{{ \App\Support\Money::format(\App\Support\Money::fromPaisa($totals['opening_paisa'])) }}</td>
-                    <td class="px-5 py-3 text-right">{{ \App\Support\Money::format(\App\Support\Money::fromPaisa($totals['billed_paisa'])) }}</td>
-                    <td class="px-5 py-3 text-right">{{ \App\Support\Money::format(\App\Support\Money::fromPaisa($totals['paid_paisa'])) }}</td>
+                    <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format(\App\Support\Money::fromPaisa($totals['opening_paisa'])) }}</td>
+                    <td class="px-5 py-3 text-right col-med">{{ \App\Support\Money::format(\App\Support\Money::fromPaisa($totals['billed_paisa'])) }}</td>
+                    <td class="px-5 py-3 text-right col-med">{{ \App\Support\Money::format(\App\Support\Money::fromPaisa($totals['paid_paisa'])) }}</td>
                     <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($totals['outstanding']) }}</td>
-                    <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($totals['aging']['current']) }}</td>
-                    <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($totals['aging']['days_31_60']) }}</td>
-                    <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($totals['aging']['days_61_90']) }}</td>
-                    <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($totals['aging']['over_90']) }}</td>
+                    <td class="px-5 py-3 text-right col-med">{{ \App\Support\Money::format($totals['aging']['current']) }}</td>
+                    <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($totals['aging']['days_31_60']) }}</td>
+                    <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($totals['aging']['days_61_90']) }}</td>
+                    <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($totals['aging']['over_90']) }}</td>
                     <td class="no-print"></td>
                 </tr></tfoot>
             </table>

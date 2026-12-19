@@ -53,15 +53,15 @@
     </div>
 
     <!-- Ledger Table -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Date</th>
                     <th class="px-5 py-3.5">Description</th>
-                    <th class="px-5 py-3.5">Order / Ref</th>
-                    <th class="px-5 py-3.5 text-right">Debit (+)</th>
-                    <th class="px-5 py-3.5 text-right">Credit (-)</th>
+                    <th class="px-5 py-3.5 col-med">Order / Ref</th>
+                    <th class="px-5 py-3.5 text-right col-med">Debit (+)</th>
+                    <th class="px-5 py-3.5 text-right col-med">Credit (-)</th>
                     <th class="px-5 py-3.5 text-right">Balance</th>
                 </tr>
             </thead>
@@ -73,9 +73,9 @@
                         <div class="font-semibold text-gray-900">{{ $entry->type }}</div>
                         <div class="text-xs text-gray-500">{{ $entry->notes }}</div>
                     </td>
-                    <td class="px-5 py-3.5 font-mono text-xs text-gray-700">{{ $entry->ref }}</td>
-                    <td class="px-5 py-3.5 text-right font-semibold text-gray-900">{{ $entry->debit > 0 ? \App\Support\Money::format($entry->debit) : '-' }}</td>
-                    <td class="px-5 py-3.5 text-right font-semibold text-emerald-600">{{ $entry->credit > 0 ? \App\Support\Money::format($entry->credit) : '-' }}</td>
+                    <td class="px-5 py-3.5 font-mono text-xs text-gray-700 col-med">{{ $entry->ref }}</td>
+                    <td class="px-5 py-3.5 text-right font-semibold text-gray-900 col-med">{{ $entry->debit > 0 ? \App\Support\Money::format($entry->debit) : '-' }}</td>
+                    <td class="px-5 py-3.5 text-right font-semibold text-emerald-600 col-med">{{ $entry->credit > 0 ? \App\Support\Money::format($entry->credit) : '-' }}</td>
                     <td class="px-5 py-3.5 text-right font-bold {{ $entry->balance > 0 ? 'text-red-600' : 'text-emerald-600' }}">{{ \App\Support\Money::format($entry->balance) }}</td>
                 </tr>
                 @empty

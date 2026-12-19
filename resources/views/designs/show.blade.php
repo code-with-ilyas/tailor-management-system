@@ -108,13 +108,13 @@
                     Orders Using This Design
                 </h3>
                 
-                <div class="overflow-x-auto">
+                <div class="table-wrap">
                     <table class="w-full">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500">Order #</th>
                                 <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500">Customer</th>
-                                <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500">Quantity</th>
+                                <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500 col-med">Quantity</th>
                                 <th class="px-4 py-2 text-right text-xs font-semibold text-gray-500">Total</th>
                             </tr>
                         </thead>
@@ -127,7 +127,7 @@
                                     </a>
                                 </td>
                                 <td class="px-4 py-2">{{ $item->order->customer->name }}</td>
-                                <td class="px-4 py-2 text-right">{{ $item->quantity }}<\/td>
+                                <td class="px-4 py-2 text-right col-med">{{ $item->quantity }}<\/td>
                                 <td class="px-4 py-2 text-right font-semibold">{{ \App\Support\Money::format($item->total) }}<\/td>
                             </tr>
                             @empty

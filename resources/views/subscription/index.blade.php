@@ -106,16 +106,16 @@
                 <h3 class="font-bold text-gray-900">Subscription Payments</h3>
                 <span class="text-xs text-gray-500">Manual bank / cash payments recorded by platform owner</span>
             </div>
-            <div class="overflow-x-auto">
+            <div class="table-wrap">
                 <table class="w-full text-sm text-left">
-                    <thead><tr><th class="px-5 py-3">Date</th><th class="px-5 py-3">Plan</th><th class="px-5 py-3">Method</th><th class="px-5 py-3">Period</th><th class="px-5 py-3 text-right">Amount</th></tr></thead>
+                    <thead><tr><th class="px-5 py-3">Date</th><th class="px-5 py-3">Plan</th><th class="px-5 py-3 col-med">Method</th><th class="px-5 py-3 col-low">Period</th><th class="px-5 py-3 text-right">Amount</th></tr></thead>
                     <tbody class="divide-y divide-gray-100">
                         @forelse($payments as $payment)
                             <tr>
                                 <td class="px-5 py-3">{{ $payment->paid_at?->format('d M Y') }}</td>
                                 <td class="px-5 py-3">{{ $payment->plan?->name ?? '—' }}</td>
-                                <td class="px-5 py-3">{{ ucfirst($payment->payment_method) }}@if($payment->reference)<span class="block text-xs text-gray-400">{{ $payment->reference }}</span>@endif</td>
-                                <td class="px-5 py-3">{{ $payment->period_started_at?->format('d M Y') }} – {{ $payment->period_ends_at?->format('d M Y') }}</td>
+                                <td class="px-5 py-3 col-med">{{ ucfirst($payment->payment_method) }}@if($payment->reference)<span class="block text-xs text-gray-400">{{ $payment->reference }}</span>@endif</td>
+                                <td class="px-5 py-3 col-low">{{ $payment->period_started_at?->format('d M Y') }} – {{ $payment->period_ends_at?->format('d M Y') }}</td>
                                 <td class="px-5 py-3 text-right font-semibold">{{ \App\Support\Money::format($payment->amount) }}</td>
                             </tr>
                         @empty

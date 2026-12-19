@@ -69,14 +69,14 @@
                 <i class="fas fa-boxes text-green-500"></i>
                 Order Items
             </h3>
-            <div class="overflow-x-auto mb-6">
+            <div class="table-wrap mb-6">
                 <table class="w-full">
                     <thead class="bg-gray-50">
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500">Design</th>
-                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500">Category</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 col-med">Category</th>
                             <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500">Quantity</th>
-                            <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500">Unit Price</th>
+                            <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 col-med">Unit Price</th>
                             <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500">Total</th>
                         </tr>
                     </thead>
@@ -92,9 +92,9 @@
                                 <p class="text-xs text-gray-500 mt-1">Note: {{ $item->customization_notes }}</p>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-sm text-gray-600">{{ ucfirst($item->category) }}</td>
+                            <td class="px-4 py-3 text-sm text-gray-600 col-med">{{ ucfirst($item->category) }}</td>
                             <td class="px-4 py-3 text-right">{{ $item->quantity }}</td>
-                            <td class="px-4 py-3 text-right">{{ \App\Support\Money::format($item->unit_price) }}</td>
+                            <td class="px-4 py-3 text-right col-med">{{ \App\Support\Money::format($item->unit_price) }}</td>
                             <td class="px-4 py-3 text-right font-semibold">{{ \App\Support\Money::format($item->total) }}</td>
                         </tr>
                         @endforeach

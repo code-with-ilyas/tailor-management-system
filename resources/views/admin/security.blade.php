@@ -26,13 +26,13 @@
     </div>
 
     <!-- Available Backups -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <div class="px-6 py-4 border-b border-gray-100 font-bold text-gray-900">Saved Database Snapshots</div>
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3">Backup File</th>
-                    <th class="px-5 py-3">Size</th>
+                    <th class="px-5 py-3 col-med">Size</th>
                     <th class="px-5 py-3">Created</th>
                     <th class="px-5 py-3 text-right">Actions</th>
                 </tr>
@@ -40,8 +40,8 @@
             <tbody class="divide-y divide-gray-100">
                 @forelse($backups as $b)
                 <tr>
-                    <td class="px-5 py-3.5 font-mono text-xs text-gray-800">{{ $b->name }}</td>
-                    <td class="px-5 py-3.5 text-gray-600">{{ $b->size_kb }} KB</td>
+                    <td class="px-5 py-3.5 font-mono text-xs text-gray-800 cell-truncate">{{ $b->name }}</td>
+                    <td class="px-5 py-3.5 text-gray-600 col-med">{{ $b->size_kb }} KB</td>
                     <td class="px-5 py-3.5 text-gray-600">{{ $b->modified }}</td>
                     <td class="px-5 py-3.5 text-right">
                         <a href="{{ route('admin.security.backup.download', $b->name) }}" class="px-3 py-1.5 rounded-lg bg-[#141418] text-amber-400 text-xs font-semibold">
@@ -66,7 +66,7 @@
     </div>
 
     <!-- Audit / Activity Logs -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <div class="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h3 class="font-bold text-gray-900">User Activity &amp; Audit Logs</h3>
             <form method="GET" action="{{ route('admin.security.index') }}" class="flex gap-2">
@@ -80,8 +80,8 @@
                     <th class="px-5 py-3">Time</th>
                     <th class="px-5 py-3">User</th>
                     <th class="px-5 py-3">Module / Action</th>
-                    <th class="px-5 py-3">Description</th>
-                    <th class="px-5 py-3">IP</th>
+                    <th class="px-5 py-3 col-low">Description</th>
+                    <th class="px-5 py-3 col-low">IP</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
@@ -90,8 +90,8 @@
                     <td class="px-5 py-3 text-xs text-gray-500">{{ $log->created_at->format('d M Y, h:i A') }}</td>
                     <td class="px-5 py-3 text-xs font-semibold text-gray-900">{{ $log->user->name ?? 'System' }}</td>
                     <td class="px-5 py-3 text-xs"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold">{{ $log->module }}</span> • {{ $log->action }}</td>
-                    <td class="px-5 py-3 text-xs text-gray-700">{{ $log->description }}</td>
-                    <td class="px-5 py-3 text-xs font-mono text-gray-500">{{ $log->ip_address ?? '-' }}</td>
+                    <td class="px-5 py-3 text-xs text-gray-700 col-low cell-truncate">{{ $log->description }}</td>
+                    <td class="px-5 py-3 text-xs font-mono text-gray-500 col-low">{{ $log->ip_address ?? '-' }}</td>
                 </tr>
                 @empty
                 <tr><td colspan="5" class="px-5 py-8 text-center text-gray-500">No activity logs recorded yet.</td></tr>

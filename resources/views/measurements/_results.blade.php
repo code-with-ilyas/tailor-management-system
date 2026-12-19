@@ -1,25 +1,25 @@
     <!-- Measurements Table -->
     <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full">
                 <thead class="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                     <tr>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">#</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">#</th>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Chest</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Waist</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Length</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Shoulders</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Sleeves</th>
-                        <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Default</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">Chest</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Waist</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Length</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Shoulders</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Sleeves</th>
+                        <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">Default</th>
                         <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                     @forelse($measurements as $index => $measurement)
                     <tr class="hover:bg-gray-50 transition-colors duration-200">
-                        <td class="px-6 py-4 text-sm text-gray-500">
+                        <td class="px-6 py-4 text-sm text-gray-500 col-med">
                             {{ $measurements->firstItem() + $index }}
                         </td>
                         <td class="px-6 py-4">
@@ -46,12 +46,12 @@
                                 </div>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $measurement->chest ?? '-' }}\"</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $measurement->waist ?? '-' }}\"</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $measurement->length ?? '-' }}\"</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $measurement->shoulders ?? '-' }}\"</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $measurement->sleeves ?? '-' }}\"</td>
-                        <td class="px-6 py-4 text-center">
+                        <td class="px-6 py-4 text-sm text-gray-600 col-med">{{ $measurement->chest ?? '-' }}\"</td>
+                        <td class="px-6 py-4 text-sm text-gray-600 col-low">{{ $measurement->waist ?? '-' }}\"</td>
+                        <td class="px-6 py-4 text-sm text-gray-600 col-low">{{ $measurement->length ?? '-' }}\"</td>
+                        <td class="px-6 py-4 text-sm text-gray-600 col-low">{{ $measurement->shoulders ?? '-' }}\"</td>
+                        <td class="px-6 py-4 text-sm text-gray-600 col-low">{{ $measurement->sleeves ?? '-' }}\"</td>
+                        <td class="px-6 py-4 text-center col-med">
                             @if($measurement->is_default)
                                 <i class="fas fa-star text-yellow-500 text-lg"></i>
                             @else

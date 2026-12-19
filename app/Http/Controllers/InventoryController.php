@@ -26,12 +26,12 @@ class InventoryController extends Controller
             ->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))
             ->when($request->boolean('low_stock'), fn ($q) => $q->whereColumn('quantity', '<=', 'min_stock_alert'))
             ->latest()
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         $lowStockCount = InventoryItem::whereColumn('quantity', '<=', 'min_stock_alert')->count();
         $suppliers = Supplier::orderBy('name')->get();
-        $recentTransactions = StockTransaction::with(['item', 'supplier'])->latest()->take(10)->get();
+        $recentTransactions = StockTransaction::with(['item', 'supplier'])->latest()->take(5)->get();
         $categories = InventoryItem::query()->select('category')->distinct()->orderBy('category')->pluck('category');
 
         if ($request->ajax() || $request->boolean('ajax')) {
@@ -170,7 +170,7 @@ class InventoryController extends Controller
     {
         $suppliers = Supplier::withCount('items')
             ->with(['payments' => fn ($q) => $q->with('creator')->take(5)])
-            ->latest()->paginate(15);
+            ->latest()->paginate(5);
 
         return view('inventory.suppliers', compact('suppliers'));
     }

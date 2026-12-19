@@ -1,15 +1,15 @@
     <!-- Orders Table -->
     <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full">
                 <thead class="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                     <tr>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Order #</th>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
-                        <th class="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Total</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">Date</th>
+                        <th class="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">Total</th>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Paid</th>
+                        <th class="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Paid</th>
                         <th class="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Due</th>
                         <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
@@ -18,7 +18,7 @@
                     @forelse($orders as $order)
                     <tr class="hover:bg-gray-50 transition-colors duration-200">
                         <td class="px-6 py-4">
-                            <span class="font-mono text-sm font-semibold text-blue-600">{{ $order->order_number }}</span>
+                            <span class="font-mono text-sm font-semibold text-blue-600 cell-nowrap">{{ $order->order_number }}</span>
                         </td>
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-2">
@@ -28,15 +28,15 @@
                                 <span class="font-medium text-gray-800">{{ $order->customer?->name ?? $order->guest_name ?? 'Guest' }}</span>
                             </div>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $order->order_date->format('d M Y') }}</td>
-                        <td class="px-6 py-4 text-right font-semibold text-gray-800">{{ \App\Support\Money::format($order->total_amount) }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600 col-med">{{ $order->order_date->format('d M Y') }}</td>
+                        <td class="px-6 py-4 text-right font-semibold text-gray-800 col-med">{{ \App\Support\Money::format($order->total_amount) }}</td>
                         <td class="px-6 py-4">
                             <span class="px-2 py-1 text-xs rounded-full {{ $order->status_badge }}">
                                 {{ ucfirst(str_replace('_', ' ', $order->status)) }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 text-right text-green-600 font-semibold">{{ \App\Support\Money::format($order->paid_amount) }}</td>
-                        <td class="px-6 py-4 text-right text-red-600 font-semibold">{{ \App\Support\Money::format($order->remaining_amount) }}</td>
+                        <td class="px-6 py-4 text-right text-green-600 font-semibold col-low">{{ \App\Support\Money::format($order->paid_amount) }}</td>
+                        <td class="px-6 py-4 text-right text-red-600 font-semibold cell-nowrap">{{ \App\Support\Money::format($order->remaining_amount) }}</td>
                         <td class="px-6 py-4 text-center">
                             <div class="flex justify-center gap-2">
                                 <a href="{{ route('orders.show', $order) }}" 

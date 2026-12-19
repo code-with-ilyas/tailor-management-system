@@ -165,7 +165,7 @@ class MeasurementController extends Controller
                   ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%")->orWhere('whatsapp_number', 'like', "%{$s}%"));
             })
             ->latest()
-            ->paginate(15)
+            ->paginate(5)
             ->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {

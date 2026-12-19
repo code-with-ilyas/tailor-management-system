@@ -41,7 +41,7 @@ class EcommerceController extends Controller
                 });
             })
             ->orderBy('display_order')
-            ->paginate(12)
+            ->paginate(5)
             ->withQueryString();
 
         $categories = StorefrontContext::designsQuery()
@@ -79,7 +79,7 @@ class EcommerceController extends Controller
     public function account()
     {
         $user = StorefrontContext::customer();
-        $orders = $this->customerOrders($user)->paginate(10);
+        $orders = $this->customerOrders($user)->paginate(5);
         $measurements = $user
             ? $user->measurements()->withoutGlobalScopes()->where('tenant_id', $user->tenant_id)->latest()->get()
             : collect();
@@ -151,7 +151,7 @@ class EcommerceController extends Controller
     public function orders()
     {
         $user = StorefrontContext::customer();
-        $orders = $this->customerOrders($user)->paginate(10);
+        $orders = $this->customerOrders($user)->paginate(5);
 
         return view('ecommerce.orders', compact('orders', 'user'));
     }

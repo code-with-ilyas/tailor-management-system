@@ -1,23 +1,23 @@
     <!-- Payments Table -->
     <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full">
                 <thead class="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                     <tr>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">#</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">#</th>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Order #</th>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Method</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">Date</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Method</th>
                         <th class="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Amount</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Transaction ID</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Transaction ID</th>
                         <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                     @forelse($payments as $index => $payment)
                     <tr class="hover:bg-gray-50 transition-colors duration-200">
-                        <td class="px-6 py-4 text-sm text-gray-500">
+                        <td class="px-6 py-4 text-sm text-gray-500 col-med">
                             {{ $payments->firstItem() + $index }}
                         </td>
                         <td class="px-6 py-4">
@@ -33,8 +33,8 @@
                                 <span class="font-medium text-gray-800">{{ $payment->customer->name }}</span>
                             </div>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $payment->payment_date->format('d M Y') }}</td>
-                        <td class="px-6 py-4">
+                        <td class="px-6 py-4 text-sm text-gray-600 col-med">{{ $payment->payment_date->format('d M Y') }}</td>
+                        <td class="px-6 py-4 col-low">
                             <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {{ $payment->payment_method_badge['color'] }}">
                                 <i class="fas 
                                     {{ $payment->payment_method == 'cash' ? 'fa-money-bill-wave' : '' }}
@@ -44,7 +44,7 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 text-right font-semibold text-green-600">{{ \App\Support\Money::format($payment->amount) }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-500">{{ $payment->transaction_id ?? '-' }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500 col-low cell-truncate">{{ $payment->transaction_id ?? '-' }}</td>
                         <td class="px-6 py-4 text-center">
                             <div class="flex justify-center gap-2">
                                 <a href="{{ route('payments.show', $payment) }}" 

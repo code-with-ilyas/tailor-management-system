@@ -1,12 +1,12 @@
     <!-- Inventory Items Table -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Item &amp; Category</th>
-                    <th class="px-5 py-3.5">Supplier</th>
+                    <th class="px-5 py-3.5 col-med">Supplier</th>
                     <th class="px-5 py-3.5">Stock Qty</th>
-                    <th class="px-5 py-3.5">Cost Price</th>
+                    <th class="px-5 py-3.5 col-med">Cost Price</th>
                     <th class="px-5 py-3.5">Stock In / Out</th>
                 </tr>
             </thead>
@@ -17,14 +17,14 @@
                         <div class="font-bold text-gray-900">{{ $item->name }}</div>
                         <div class="text-xs text-gray-500 capitalize">{{ $item->category }} {{ $item->sku ? '• SKU: ' . $item->sku : '' }}</div>
                     </td>
-                    <td class="px-5 py-4 text-gray-600">{{ $item->supplier->name ?? '-' }}</td>
+                    <td class="px-5 py-4 text-gray-600 col-med">{{ $item->supplier->name ?? '-' }}</td>
                     <td class="px-5 py-4">
                         <span class="font-bold {{ $item->isLowStock() ? 'text-red-600' : 'text-gray-900' }}">{{ $item->quantity }} {{ $item->unit }}</span>
                         @if($item->isLowStock())
                             <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white">LOW</span>
                         @endif
                     </td>
-                    <td class="px-5 py-4 text-gray-700">{{ \App\Support\Money::format($item->cost_price) }}</td>
+                    <td class="px-5 py-4 text-gray-700 col-med">{{ \App\Support\Money::format($item->cost_price) }}</td>
                     <td class="px-5 py-4">
                         <form action="{{ route('inventory.adjust', $item) }}" method="POST" class="flex flex-wrap items-center gap-1.5">
                             @csrf

@@ -85,7 +85,7 @@ class ReportController extends Controller
         $orders = $this->salesQuery($start, $end, $branch?->id)
             ->with(['customer', 'branch'])
             ->orderByDesc('order_date')->orderByDesc('id')
-            ->paginate(20)->withQueryString();
+            ->paginate(5)->withQueryString();
 
         $summary = $this->salesSummary($start, $end, $branch?->id);
 
@@ -101,7 +101,7 @@ class ReportController extends Controller
         $payments = $this->paymentsQuery($start, $end, $branch?->id)
             ->with(['order', 'customer', 'branch'])
             ->orderByDesc('payment_date')->orderByDesc('id')
-            ->paginate(20)->withQueryString();
+            ->paginate(5)->withQueryString();
 
         $summary = $this->paymentsSummary($start, $end, $branch?->id);
 
@@ -115,7 +115,7 @@ class ReportController extends Controller
         $rows = $this->outstandingRows($branch?->id, $request->input('search'));
         $totals = $this->ledger->totals(auth()->user()?->tenant_id, $branch?->id);
 
-        $perPage = 20;
+        $perPage = 5;
         $page = max((int) $request->input('page', 1), 1);
         $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
             $rows->forPage($page, $perPage)->values(),
@@ -165,7 +165,7 @@ class ReportController extends Controller
             'sale_value' => Money::fromPaisa($items->sum('sale_value_paisa')),
         ];
 
-        $perPage = 25;
+        $perPage = 5;
         $page = max((int) $request->input('page', 1), 1);
         $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
             $items->forPage($page, $perPage)->values(),
@@ -192,7 +192,7 @@ class ReportController extends Controller
             ->withSum('orders', 'total_amount')
             ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
             ->orderBy('orders_count', 'desc')
-            ->paginate(20)->withQueryString();
+            ->paginate(5)->withQueryString();
 
         $revenue = Order::where('status', '!=', Order::STATUS_CANCELLED)
             ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))

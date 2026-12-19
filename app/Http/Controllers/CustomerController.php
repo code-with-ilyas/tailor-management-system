@@ -29,7 +29,7 @@ class CustomerController extends Controller
             });
         }
 
-        $customers = $query->withCount('orders')->latest()->paginate(15)->withQueryString();
+        $customers = $query->withCount('orders')->latest()->paginate(5)->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {
             return view('customers._results', compact('customers'));

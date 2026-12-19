@@ -208,7 +208,7 @@
                         <img id="sec-main-img-{{ $sIdx }}" src="{{ asset('uploads/branding/' . $sec['images'][0]) }}" class="w-full h-full object-cover">
                     </div>
                     @if(count($sec['images']) > 1)
-                    <div class="flex gap-2 overflow-x-auto pb-1">
+                    <div class="flex flex-wrap gap-2 pb-1">
                         @foreach($sec['images'] as $gImg)
                             <button type="button" onclick="document.getElementById('sec-main-img-{{ $sIdx }}').src='{{ asset('uploads/branding/' . $gImg) }}'"
                                 class="w-16 h-16 rounded-xl overflow-hidden border-2 border-transparent hover:border-amber-500 shrink-0">
