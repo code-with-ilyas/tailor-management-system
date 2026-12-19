@@ -179,6 +179,10 @@
                                 <label class="block text-xs font-medium text-gray-500 mb-1">Fabric Qty per Suit</label>
                                 <input type="number" name="items[0][fabric_quantity]" step="0.01" min="0" placeholder="e.g. 2.5" class="w-full border rounded-lg px-3 py-2 text-sm">
                             </div>
+                            <div class="col-span-12">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Style / Customization Notes @if(!empty($measurementStyleSummary))<span class="text-amber-600">(from measurement card)</span>@endif</label>
+                                <input type="text" name="items[0][customization_notes]" value="{{ old('items.0.customization_notes', $measurementStyleSummary ?? '') }}" placeholder="e.g. Collar: Ban · Cuff: Square" class="w-full border rounded-lg px-3 py-2 text-sm">
+                            </div>
                         </div>
                     </div>
                     
@@ -326,6 +330,10 @@
                             <div class="col-span-5">
                                 <label class="block text-xs font-medium text-gray-500 mb-1">Fabric Qty per Suit</label>
                                 <input type="number" name="items[${itemIndex}][fabric_quantity]" step="0.01" min="0" placeholder="e.g. 2.5" class="w-full border rounded-lg px-3 py-2 text-sm">
+                            </div>
+                            <div class="col-span-12">
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Style / Customization Notes</label>
+                                <input type="text" name="items[${itemIndex}][customization_notes]" placeholder="e.g. Collar: Ban · Cuff: Square" class="w-full border rounded-lg px-3 py-2 text-sm">
                             </div>
                             <div class="col-span-1">
                 <button type="button" class="remove-item text-red-600 hover:text-red-800">

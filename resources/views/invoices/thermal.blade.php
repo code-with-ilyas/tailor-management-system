@@ -49,6 +49,9 @@
             <span>{{ $item->design_name }} × {{ $item->quantity }}</span>
             <span>{{ \App\Support\Money::format($item->total) }}</span>
         </div>
+        @if($item->customization_notes)
+        <div style="font-size:9px;color:#555;padding-left:6px;">{{ $item->customization_notes }}</div>
+        @endif
     @endforeach
 
     @if(!empty($order->style_options))
@@ -66,6 +69,9 @@
     <div style="font-size:10px;">
         <strong>Measurements:</strong>
         L:{{ $order->measurement->length ?? '-' }} C:{{ $order->measurement->chest ?? '-' }} W:{{ $order->measurement->waist ?? '-' }} Sh:{{ $order->measurement->shoulders ?? '-' }} Sl:{{ $order->measurement->sleeves ?? '-' }} Col:{{ $order->measurement->collar ?? '-' }}
+        @if($order->measurement->styleSummary() !== '')
+        <div><strong>Style:</strong> {{ $order->measurement->styleSummary() }}</div>
+        @endif
     </div>
     @endif
 

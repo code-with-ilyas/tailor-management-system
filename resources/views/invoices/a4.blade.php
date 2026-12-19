@@ -71,7 +71,7 @@
         <tbody>
             @foreach($order->items as $item)
             <tr>
-                <td>{{ $item->design_name }}</td>
+                <td>{{ $item->design_name }}@if($item->customization_notes)<div style="font-size:9px;color:#666;margin-top:2px;">{{ $item->customization_notes }}</div>@endif</td>
                 <td>{{ ucfirst($item->category) }}</td>
                 <td style="text-align:right;">{{ $item->quantity }}</td>
                 <td style="text-align:right;">{{ \App\Support\Money::format($item->unit_price) }}</td>
@@ -92,6 +92,9 @@
         Collar: {{ $order->measurement->collar ?? '-' }}" |
         Shalwar: {{ $order->measurement->shalwar_length ?? '-' }}" |
         Bottom: {{ $order->measurement->bottom ?? '-' }}"
+        @if($order->measurement->styleSummary() !== '')
+        <div style="margin-top:4px;"><strong>Style:</strong> {{ $order->measurement->styleSummary() }}</div>
+        @endif
     </div>
     @endif
 
