@@ -31,23 +31,23 @@
     
     <!-- Customers Table -->
     <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full">
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">#</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 col-med">#</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Customer Name</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Phone</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">City</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 col-med">Phone</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 col-low">City</th>
                         <th class="px-6 py-3 text-center text-xs font-semibold text-gray-500">Orders</th>
                         <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500">Total Spent</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Joined</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 col-low">Joined</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                     @forelse($customers as $index => $customer)
                     <tr class="hover:bg-gray-50">
-                        <td class="px-6 py-3 text-sm text-gray-500">{{ $customers->firstItem() + $index }}</td>
+                        <td class="px-6 py-3 text-sm text-gray-500 col-med">{{ $customers->firstItem() + $index }}</td>
                         <td class="px-6 py-3">
                             <div class="flex items-center gap-2">
                                 <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center">
@@ -56,15 +56,15 @@
                                 <span class="font-medium text-gray-800">{{ $customer->name }}</span>
                             </div>
                         </td>
-                        <td class="px-6 py-3 text-sm text-gray-600">{{ $customer->phone ?? '-' }}</td>
-                        <td class="px-6 py-3 text-sm text-gray-600">{{ $customer->city ?? '-' }}</td>
+                        <td class="px-6 py-3 text-sm text-gray-600 col-med">{{ $customer->phone ?? '-' }}</td>
+                        <td class="px-6 py-3 text-sm text-gray-600 col-low">{{ $customer->city ?? '-' }}</td>
                         <td class="px-6 py-3 text-center">
                             <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                                 {{ $customer->orders_count }} orders
                             </span>
                         </td>
                         <td class="px-6 py-3 text-right font-semibold text-green-600">{{ \App\Support\Money::format($customer->orders_sum_total_amount ?? 0) }}</td>
-                        <td class="px-6 py-3 text-sm text-gray-500">{{ $customer->created_at->format('d M Y') }}</td>
+                        <td class="px-6 py-3 text-sm text-gray-500 col-low">{{ $customer->created_at->format('d M Y') }}</td>
                     </tr>
                     @empty
                     <tr>

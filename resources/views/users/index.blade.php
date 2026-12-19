@@ -56,25 +56,25 @@
 
     <!-- Users Table -->
     <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full">
                 <thead class="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                     <tr>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">#</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">#</th>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">User</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Phone</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Email</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-med">Phone</th>
                         <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Role</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Assigned Shop</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Assigned Shop</th>
                         <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Last Login</th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider col-low">Last Login</th>
                         <th class="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                     @forelse($users as $index => $user)
                     <tr class="hover:bg-gray-50 transition-colors duration-200">
-                        <td class="px-6 py-4 text-sm text-gray-500">
+                        <td class="px-6 py-4 text-sm text-gray-500 col-med">
                             {{ $users->firstItem() + $index }}
                         </td>
                         <td class="px-6 py-4">
@@ -90,8 +90,8 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $user->email }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $user->phone ?? '-' }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600 col-low cell-truncate">{{ $user->email }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-600 col-med">{{ $user->phone ?? '-' }}</td>
                         <td class="px-6 py-4">
                             <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {{ $user->role_badge }}">
                                 <i class="fas 
@@ -102,7 +102,7 @@
                                 {{ ucfirst(str_replace('_', ' ', $user->role)) }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 text-sm">
+                        <td class="px-6 py-4 text-sm col-low">
                             @if($user->branch)
                                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">{{ $user->branch->name }}</span>
                             @else
@@ -120,7 +120,7 @@
                                 </span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-500">{{ $user->last_login_at ? \Carbon\Carbon::parse($user->last_login_at)->diffForHumans() : 'Never' }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500 col-low">{{ $user->last_login_at ? \Carbon\Carbon::parse($user->last_login_at)->diffForHumans() : 'Never' }}</td>
                         <td class="px-6 py-4 text-center">
                             <div class="flex justify-center gap-2">
                                 <a href="{{ route('users.show', $user) }}" 

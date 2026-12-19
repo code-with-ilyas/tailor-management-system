@@ -67,17 +67,17 @@
         @endif
     </div>
 
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <div class="px-6 py-4 border-b border-gray-100 font-bold text-gray-900">Closing History — {{ $selectedBranch?->name }}</div>
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Date</th>
                     <th class="px-5 py-3.5">Branch</th>
-                    <th class="px-5 py-3.5 text-right">Opening</th>
-                    <th class="px-5 py-3.5 text-right">Cash In</th>
-                    <th class="px-5 py-3.5 text-right">Cash Out</th>
-                    <th class="px-5 py-3.5 text-right">Expected</th>
+                    <th class="px-5 py-3.5 text-right col-low">Opening</th>
+                    <th class="px-5 py-3.5 text-right col-low">Cash In</th>
+                    <th class="px-5 py-3.5 text-right col-low">Cash Out</th>
+                    <th class="px-5 py-3.5 text-right col-med">Expected</th>
                     <th class="px-5 py-3.5 text-right">Actual</th>
                     <th class="px-5 py-3.5 text-right">Variance</th>
                 </tr>
@@ -87,10 +87,10 @@
                 <tr>
                     <td class="px-5 py-3.5 font-semibold">{{ $c->closing_date?->format('d M Y') }}</td>
                     <td class="px-5 py-3.5">{{ $c->branch?->name ?? '-' }}</td>
-                    <td class="px-5 py-3.5 text-right">{{ \App\Support\Money::format($c->opening_cash) }}</td>
-                    <td class="px-5 py-3.5 text-right text-emerald-600">{{ \App\Support\Money::format($c->cash_received) }}</td>
-                    <td class="px-5 py-3.5 text-right text-red-600">{{ \App\Support\Money::format($c->cash_expenses) }}</td>
-                    <td class="px-5 py-3.5 text-right font-semibold">{{ \App\Support\Money::format($c->expected_closing) }}</td>
+                    <td class="px-5 py-3.5 text-right col-low">{{ \App\Support\Money::format($c->opening_cash) }}</td>
+                    <td class="px-5 py-3.5 text-right text-emerald-600 col-low">{{ \App\Support\Money::format($c->cash_received) }}</td>
+                    <td class="px-5 py-3.5 text-right text-red-600 col-low">{{ \App\Support\Money::format($c->cash_expenses) }}</td>
+                    <td class="px-5 py-3.5 text-right font-semibold col-med">{{ \App\Support\Money::format($c->expected_closing) }}</td>
                     <td class="px-5 py-3.5 text-right font-bold">{{ \App\Support\Money::format($c->actual_cash) }}</td>
                     <td class="px-5 py-3.5 text-right font-bold {{ $c->difference < 0 ? 'text-red-600' : 'text-emerald-600' }}">{{ \App\Support\Money::format($c->difference) }}</td>
                 </tr>

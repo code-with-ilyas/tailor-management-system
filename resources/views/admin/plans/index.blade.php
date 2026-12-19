@@ -79,6 +79,7 @@
                     @endforelse
                 </tbody>
             </table>
+            <div class="px-5 py-3">{{ $tenants->links() }}</div>
         </div>
     </div>
 </div>

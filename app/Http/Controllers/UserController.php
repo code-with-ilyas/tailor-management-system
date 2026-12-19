@@ -30,7 +30,7 @@ class UserController extends Controller
             $query->where('branch_id', $request->branch_id);
         }
 
-        $users = $query->latest()->paginate(15)->withQueryString();
+        $users = $query->latest()->paginate(5)->withQueryString();
         $branches = Branch::active()->get();
 
         return view('users.index', compact('users', 'branches'));

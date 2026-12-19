@@ -30,7 +30,7 @@ class DesignController extends Controller
 
         $categories = Design::query()->select('category')->distinct()->orderBy('category')->pluck('category');
         $genders = Design::query()->select('gender')->distinct()->orderBy('gender')->pluck('gender');
-        $designs = $query->latest()->paginate(12)->withQueryString();
+        $designs = $query->latest()->paginate(5)->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {
             return view('designs._results', compact('designs', 'categories', 'genders'));

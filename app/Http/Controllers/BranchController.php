@@ -10,7 +10,7 @@ class BranchController extends Controller
 {
     public function index()
     {
-        $branches = Branch::orderBy('display_order')->orderBy('id')->paginate(15);
+        $branches = Branch::orderBy('display_order')->orderBy('id')->paginate(5);
 
         return view('branches.index', compact('branches'));
     }

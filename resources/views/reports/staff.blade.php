@@ -22,26 +22,26 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr>
                     <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Staff</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Role</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Orders Completed</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Suits</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 col-med">Role</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-low">Orders Completed</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-med">Suits</th>
                     <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Commission Earned</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Paid</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-med">Paid</th>
                     <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Pending</th>
                 </tr></thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($rows as $row)
                     <tr class="hover:bg-gray-50">
                         <td class="px-5 py-3 font-semibold text-gray-900">{{ $row['user']->name }}</td>
-                        <td class="px-5 py-3 capitalize">{{ str_replace('_', ' ', $row['user']->role) }}</td>
-                        <td class="px-5 py-3 text-right font-bold">{{ $row['completed_orders'] }}</td>
-                        <td class="px-5 py-3 text-right">{{ $row['suits'] }}</td>
+                        <td class="px-5 py-3 capitalize col-med">{{ str_replace('_', ' ', $row['user']->role) }}</td>
+                        <td class="px-5 py-3 text-right font-bold col-low">{{ $row['completed_orders'] }}</td>
+                        <td class="px-5 py-3 text-right col-med">{{ $row['suits'] }}</td>
                         <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($row['commission_earned']) }}</td>
-                        <td class="px-5 py-3 text-right text-emerald-600">{{ \App\Support\Money::format($row['commission_paid']) }}</td>
+                        <td class="px-5 py-3 text-right text-emerald-600 col-med">{{ \App\Support\Money::format($row['commission_paid']) }}</td>
                         <td class="px-5 py-3 text-right text-amber-700">{{ \App\Support\Money::format($row['commission_pending']) }}</td>
                     </tr>
                     @empty

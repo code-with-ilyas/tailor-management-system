@@ -51,14 +51,14 @@
 
     <!-- A) CUTTING -->
     @if($tab === 'A')
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Order #</th>
                     <th class="px-5 py-3.5">Customer &amp; Suit Type</th>
-                    <th class="px-5 py-3.5">Cutting Date</th>
-                    <th class="px-5 py-3.5">Delivery Date</th>
+                    <th class="px-5 py-3.5 col-med">Cutting Date</th>
+                    <th class="px-5 py-3.5 col-med">Delivery Date</th>
                     <th class="px-5 py-3.5">Cutting Master &amp; Action</th>
                 </tr>
             </thead>
@@ -73,8 +73,8 @@
                         <div class="font-semibold text-gray-900">{{ $order->customer->name ?? 'N/A' }}</div>
                         <div class="text-xs text-gray-500">{{ $order->items->pluck('design_name')->implode(', ') ?: 'Custom Suit' }}</div>
                     </td>
-                    <td class="px-5 py-4 text-gray-700">{{ $order->cutting_date?->format('d M Y') ?? 'Not started' }}</td>
-                    <td class="px-5 py-4 text-gray-700">{{ $order->delivery_date?->format('d M Y') ?? '-' }}</td>
+                    <td class="px-5 py-4 text-gray-700 col-med">{{ $order->cutting_date?->format('d M Y') ?? 'Not started' }}</td>
+                    <td class="px-5 py-4 text-gray-700 col-med">{{ $order->delivery_date?->format('d M Y') ?? '-' }}</td>
                     <td class="px-5 py-4">
                         <form action="{{ route('tracking.assign', $order) }}" method="POST" class="flex flex-wrap items-center gap-2">
                             @csrf
@@ -102,14 +102,14 @@
 
     <!-- B) TAILOR KE PAAS -->
     @if($tab === 'B')
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Order #</th>
                     <th class="px-5 py-3.5">Customer</th>
-                    <th class="px-5 py-3.5">Assigned Tailor</th>
-                    <th class="px-5 py-3.5">Assigned / Expected Return</th>
+                    <th class="px-5 py-3.5 col-med">Assigned Tailor</th>
+                    <th class="px-5 py-3.5 col-low">Assigned / Expected Return</th>
                     <th class="px-5 py-3.5">Update Stitching</th>
                 </tr>
             </thead>
@@ -121,8 +121,8 @@
                         <div class="font-semibold">{{ $order->customer->name ?? 'N/A' }}</div>
                         <div class="text-xs text-gray-500">{{ $order->items->pluck('design_name')->implode(', ') }}</div>
                     </td>
-                    <td class="px-5 py-4 font-medium text-indigo-700">{{ $order->tailor->name ?? 'Unassigned' }}</td>
-                    <td class="px-5 py-4 text-xs text-gray-600">
+                    <td class="px-5 py-4 font-medium text-indigo-700 col-med">{{ $order->tailor->name ?? 'Unassigned' }}</td>
+                    <td class="px-5 py-4 text-xs text-gray-600 col-low">
                         <div>Assigned: {{ $order->tailor_assigned_date?->format('d M Y') ?? '-' }}</div>
                         <div>Expected: {{ $order->expected_return_date?->format('d M Y') ?? ($order->delivery_date?->format('d M Y') ?? '-') }}</div>
                     </td>
@@ -194,13 +194,13 @@
 
     <!-- D) READY SUITS -->
     @if($tab === 'D')
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Order #</th>
                     <th class="px-5 py-3.5">Customer</th>
-                    <th class="px-5 py-3.5">Ready Date</th>
+                    <th class="px-5 py-3.5 col-med">Ready Date</th>
                     <th class="px-5 py-3.5">Balance Due</th>
                     <th class="px-5 py-3.5 text-right">WhatsApp / Print / Deliver</th>
                 </tr>
@@ -217,7 +217,7 @@
                         <div class="font-semibold">{{ $order->customer->name ?? 'N/A' }}</div>
                         <div class="text-xs text-gray-500">{{ $order->customer->phone ?? '' }}</div>
                     </td>
-                    <td class="px-5 py-4 text-gray-700">{{ $order->ready_date?->format('d M Y') ?? $order->updated_at->format('d M Y') }}</td>
+                    <td class="px-5 py-4 text-gray-700 col-med">{{ $order->ready_date?->format('d M Y') ?? $order->updated_at->format('d M Y') }}</td>
                     <td class="px-5 py-4 font-bold {{ $order->remaining_amount > 0 ? 'text-red-600' : 'text-emerald-600' }}">
                         {{ \App\Support\Money::format($order->remaining_amount) }}
                     </td>
@@ -247,14 +247,14 @@
 
     <!-- E) PENDING / LATE -->
     @if($tab === 'E')
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Order #</th>
                     <th class="px-5 py-3.5">Customer</th>
-                    <th class="px-5 py-3.5">Due Date</th>
-                    <th class="px-5 py-3.5">Pending Days</th>
+                    <th class="px-5 py-3.5 col-med">Due Date</th>
+                    <th class="px-5 py-3.5 col-low">Pending Days</th>
                     <th class="px-5 py-3.5">Delay Reason &amp; Action</th>
                 </tr>
             </thead>
@@ -269,8 +269,8 @@
                         <div class="font-semibold">{{ $order->customer->name ?? 'N/A' }}</div>
                         <div class="text-xs text-gray-500">{{ ucfirst($order->status) }}</div>
                     </td>
-                    <td class="px-5 py-4 text-red-600 font-medium">{{ $order->delivery_date?->format('d M Y') ?? 'Not set' }}</td>
-                    <td class="px-5 py-4">
+                    <td class="px-5 py-4 text-red-600 font-medium col-med">{{ $order->delivery_date?->format('d M Y') ?? 'Not set' }}</td>
+                    <td class="px-5 py-4 col-low">
                         @if($overdueDays > 0)
                             <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-600 text-white">{{ $overdueDays }} Days Late</span>
                         @else

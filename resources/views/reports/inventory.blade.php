@@ -21,16 +21,16 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr>
                     <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Item</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Branch</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 col-med">Branch</th>
                     <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Quantity</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Cost Price</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Cost Value</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Sale Price</th>
-                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Sale Value</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-low">Cost Price</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-med">Cost Value</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-low">Sale Price</th>
+                    <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500 col-med">Sale Value</th>
                     <th class="px-5 py-3 text-center text-xs font-semibold text-gray-500">Stock</th>
                 </tr></thead>
                 <tbody class="divide-y divide-gray-100">
@@ -38,12 +38,12 @@
                     @php $item = $row['item']; @endphp
                     <tr class="hover:bg-gray-50">
                         <td class="px-5 py-3"><div class="font-semibold text-gray-900">{{ $item->name }}</div><div class="text-xs text-gray-500">{{ $item->sku ?? '' }} · {{ ucfirst($item->category) }}</div></td>
-                        <td class="px-5 py-3">{{ $item->branch?->name ?? '-' }}</td>
+                        <td class="px-5 py-3 col-med">{{ $item->branch?->name ?? '-' }}</td>
                         <td class="px-5 py-3 text-right">{{ rtrim(rtrim(number_format($item->quantity, 2, '.', ''), '0'), '.') }} {{ $item->unit }}</td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($item->cost_price) }}</td>
-                        <td class="px-5 py-3 text-right font-semibold">{{ \App\Support\Money::format($row['cost_value']) }}</td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($item->sale_price) }}</td>
-                        <td class="px-5 py-3 text-right">{{ \App\Support\Money::format($row['sale_value']) }}</td>
+                        <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($item->cost_price) }}</td>
+                        <td class="px-5 py-3 text-right font-semibold col-med">{{ \App\Support\Money::format($row['cost_value']) }}</td>
+                        <td class="px-5 py-3 text-right col-low">{{ \App\Support\Money::format($item->sale_price) }}</td>
+                        <td class="px-5 py-3 text-right col-med">{{ \App\Support\Money::format($row['sale_value']) }}</td>
                         <td class="px-5 py-3 text-center">@if($row['is_low_stock'])<span class="px-2 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">Low</span>@else<span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">OK</span>@endif</td>
                     </tr>
                     @empty

@@ -120,14 +120,14 @@
     </div>
 
     <!-- Tenants Table -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Client &amp; Branded URL</th>
-                    <th class="px-5 py-3.5">Owner &amp; Contact</th>
-                    <th class="px-5 py-3.5">Mode &amp; Limit</th>
-                    <th class="px-5 py-3.5">Subscription</th>
+                    <th class="px-5 py-3.5 col-med">Owner &amp; Contact</th>
+                    <th class="px-5 py-3.5 col-low">Mode &amp; Limit</th>
+                    <th class="px-5 py-3.5 col-med">Subscription</th>
                     <th class="px-5 py-3.5">Status</th>
                     <th class="px-5 py-3.5 text-right">Controls</th>
                 </tr>
@@ -144,11 +144,11 @@
                             /shop/{{ $tenant->slug }} <i class="fas fa-store ml-1 text-[10px]"></i>
                         </a>
                     </td>
-                    <td class="px-5 py-4">
+                    <td class="px-5 py-4 col-med">
                         <div class="font-medium text-gray-800">{{ $tenant->owner_name }}</div>
                         <div class="text-xs text-gray-500">{{ $tenant->email }}</div>
                     </td>
-                    <td class="px-5 py-4">
+                    <td class="px-5 py-4 col-low">
                         <form action="{{ route('admin.tenants.limit', $tenant) }}" method="POST" class="flex items-center gap-1.5">
                             @csrf
                             <select name="shop_mode" class="px-2 py-1 border border-gray-200 rounded-lg text-xs">
@@ -160,7 +160,7 @@
                         </form>
                         <p class="text-[11px] text-gray-400 mt-1">{{ $tenant->branches_count }} / {{ $tenant->branch_limit ?? 'Unlimited' }} branches</p>
                     </td>
-                    <td class="px-5 py-4 text-xs">
+                    <td class="px-5 py-4 text-xs col-med">
                         @php $lifecycle = $tenant->lifecycleState(); @endphp
                         <div class="font-semibold text-gray-800">{{ $tenant->plan?->name ?? 'No plan' }} · {{ ucfirst(str_replace('_', ' ', $lifecycle)) }}</div>
                         @if($tenant->subscription_type === 'lifetime')
@@ -172,7 +172,7 @@
                             @if($lifecycle === 'past_due')<div class="text-orange-600 mt-0.5">Grace ends: {{ $tenant->grace_ends_at?->format('d M Y') }}</div>@endif
                         @endif
 
-                        <div class="mt-3 space-y-2 min-w-[230px]">
+                        <div class="mt-3 space-y-2 min-w-0">
                             @if(!$tenant->approved_at)
                                 <form action="{{ route('admin.tenants.approve', $tenant) }}" method="POST">
                                     @csrf

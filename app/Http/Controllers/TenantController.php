@@ -44,7 +44,7 @@ class TenantController extends Controller
         $tenants = Tenant::withCount('branches')
             ->with(['users', 'plan', 'subscriptionPayments' => fn ($q) => $q->latest('paid_at')->limit(3)])
             ->latest()
-            ->paginate(15);
+            ->paginate(5);
         $plans = \App\Models\Plan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get();
 
         return view('admin.tenants.index', compact('tenants', 'plans'));

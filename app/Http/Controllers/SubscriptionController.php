@@ -30,7 +30,7 @@ class SubscriptionController extends Controller
             'customers' => \App\Models\Customer::withoutGlobalScopes()->where('tenant_id', $tenant->id)->count(),
             'designs' => \App\Models\Design::withoutGlobalScopes()->where('tenant_id', $tenant->id)->count(),
         ]);
-        $payments = $tenant->subscriptionPayments()->with('plan')->latest('paid_at')->paginate(10);
+        $payments = $tenant->subscriptionPayments()->with('plan')->latest('paid_at')->paginate(5);
         $platformWhatsApp = SiteSetting::getValue('platform_whatsapp_number', '', null)
             ?: SiteSetting::getValue('footer_email', '', null);
 

@@ -27,16 +27,16 @@
     </div>
 
     <!-- WhatsApp / SMS Notification Logs -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <div class="px-6 py-4 border-b border-gray-100 font-bold text-gray-900">Recent WhatsApp / SMS Notification Logs</div>
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3">Date</th>
-                    <th class="px-5 py-3">Channel</th>
+                    <th class="px-5 py-3 col-med">Channel</th>
                     <th class="px-5 py-3">Recipient</th>
-                    <th class="px-5 py-3">Event</th>
-                    <th class="px-5 py-3">Message</th>
+                    <th class="px-5 py-3 col-low">Event</th>
+                    <th class="px-5 py-3 col-low">Message</th>
                     <th class="px-5 py-3">Status</th>
                     <th class="px-5 py-3 text-right">Action</th>
                 </tr>
@@ -45,10 +45,10 @@
                 @forelse($notificationLogs as $log)
                 <tr>
                     <td class="px-5 py-3 text-xs text-gray-500">{{ $log->created_at->format('d M Y, h:i A') }}</td>
-                    <td class="px-5 py-3 uppercase text-xs font-bold text-emerald-700">{{ $log->channel }}</td>
+                    <td class="px-5 py-3 uppercase text-xs font-bold text-emerald-700 col-med">{{ $log->channel }}</td>
                     <td class="px-5 py-3 text-xs text-gray-700">{{ $log->recipient }}</td>
-                    <td class="px-5 py-3 text-xs">{{ ucfirst(str_replace('_', ' ', $log->event_type)) }}</td>
-                    <td class="px-5 py-3 text-xs text-gray-600">{{ $log->message }}</td>
+                    <td class="px-5 py-3 text-xs col-low">{{ ucfirst(str_replace('_', ' ', $log->event_type)) }}</td>
+                    <td class="px-5 py-3 text-xs text-gray-600 col-low cell-truncate">{{ $log->message }}</td>
                     <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $log->status === 'sent' ? 'bg-emerald-100 text-emerald-700' : ($log->status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800') }}">{{ $log->status }}</span></td>
                     <td class="px-5 py-3 text-right space-x-1">
                         @if($log->action_url && $log->status === 'queued')
@@ -62,6 +62,7 @@
                 @endforelse
             </tbody>
         </table>
+        <div class="px-5 py-3">{{ $notificationLogs->links() }}</div>
     </div>
 </div>
 @endsection

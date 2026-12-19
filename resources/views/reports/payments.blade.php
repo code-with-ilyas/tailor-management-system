@@ -23,27 +23,27 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="table-wrap">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50"><tr>
                     <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Date</th>
                     <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Customer</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Order #</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Branch</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Method</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 col-med">Order #</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 col-low">Branch</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 col-med">Method</th>
                     <th class="px-5 py-3 text-right text-xs font-semibold text-gray-500">Amount</th>
-                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500">Transaction</th>
+                    <th class="px-5 py-3 text-left text-xs font-semibold text-gray-500 col-low">Transaction</th>
                 </tr></thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($payments as $payment)
                     <tr class="hover:bg-gray-50">
                         <td class="px-5 py-3">{{ $payment->payment_date?->format('d M Y') }}</td>
                         <td class="px-5 py-3">{{ $payment->customer?->name ?? '-' }}</td>
-                        <td class="px-5 py-3 font-mono">@if($payment->order)<a href="{{ route('orders.show', $payment->order) }}" class="text-amber-700 hover:underline">{{ $payment->order->order_number }}</a>@else - @endif</td>
-                        <td class="px-5 py-3">{{ $payment->branch?->name ?? '-' }}</td>
-                        <td class="px-5 py-3 capitalize">{{ $payment->payment_method }}</td>
+                        <td class="px-5 py-3 font-mono col-med">@if($payment->order)<a href="{{ route('orders.show', $payment->order) }}" class="text-amber-700 hover:underline">{{ $payment->order->order_number }}</a>@else - @endif</td>
+                        <td class="px-5 py-3 col-low">{{ $payment->branch?->name ?? '-' }}</td>
+                        <td class="px-5 py-3 capitalize col-med">{{ $payment->payment_method }}</td>
                         <td class="px-5 py-3 text-right font-semibold text-green-600">{{ \App\Support\Money::format($payment->amount) }}</td>
-                        <td class="px-5 py-3">{{ $payment->transaction_id ?? '-' }}</td>
+                        <td class="px-5 py-3 col-low cell-truncate">{{ $payment->transaction_id ?? '-' }}</td>
                     </tr>
                     @empty
                     <tr><td colspan="7" class="px-5 py-12 text-center text-gray-500">No payments found for this period</td></tr>

@@ -12,7 +12,7 @@
         <div class="flex-1">
             <label class="block text-[10px] font-bold uppercase tracking-widest text-amber-400 mb-1.5">Select Account / Client</label>
             <form method="GET" action="{{ route('admin.settings.index') }}" class="flex flex-wrap items-center gap-3">
-                <select name="tenant_id" onchange="this.form.submit()" class="px-4 py-2.5 rounded-xl bg-white/10 border border-amber-500/30 text-white text-sm min-w-[300px]">
+                <select name="tenant_id" onchange="this.form.submit()" class="px-4 py-2.5 rounded-xl bg-white/10 border border-amber-500/30 text-white text-sm w-full max-w-md">
                     <option value="" class="text-gray-900">Global Default (All Unbranded Visitors)</option>
                     @foreach($tenants as $t)
                         <option value="{{ $t->id }}" class="text-gray-900" {{ $selectedTenantId === $t->id ? 'selected' : '' }}>

@@ -85,13 +85,13 @@
     </div>
 
     <!-- Expenses List -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Date</th>
                     <th class="px-5 py-3.5">Title &amp; Category</th>
-                    <th class="px-5 py-3.5">Method</th>
+                    <th class="px-5 py-3.5 col-med">Method</th>
                     <th class="px-5 py-3.5 text-right">Amount</th>
                     <th class="px-5 py-3.5 text-right">Action</th>
                 </tr>
@@ -104,7 +104,7 @@
                         <div class="font-semibold text-gray-900">{{ $exp->title }}</div>
                         <div class="text-xs text-gray-500 capitalize">{{ $exp->category }}</div>
                     </td>
-                    <td class="px-5 py-3.5 capitalize">{{ $exp->payment_method }}</td>
+                    <td class="px-5 py-3.5 capitalize col-med">{{ $exp->payment_method }}</td>
                     <td class="px-5 py-3.5 text-right font-bold text-red-600">{{ \App\Support\Money::format($exp->amount) }}</td>
                     <td class="px-5 py-3.5 text-right">
                         <form action="{{ route('expenses.destroy', $exp) }}" method="POST" class="inline" onsubmit="return confirm('Delete expense?')">

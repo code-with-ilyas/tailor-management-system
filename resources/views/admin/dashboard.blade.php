@@ -72,7 +72,7 @@
     @endif
 
     <!-- Recent Clients Table -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
         <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
             <h3 class="font-bold text-gray-900">Recent Client Accounts</h3>
             <a href="{{ route('admin.tenants.index') }}" class="text-xs font-semibold text-amber-600 hover:underline">View All Clients</a>
@@ -81,9 +81,9 @@
             <thead>
                 <tr>
                     <th class="px-5 py-3">Client / Brand</th>
-                    <th class="px-5 py-3">Owner</th>
-                    <th class="px-5 py-3">Mode</th>
-                    <th class="px-5 py-3">Branches</th>
+                    <th class="px-5 py-3 col-med">Owner</th>
+                    <th class="px-5 py-3 col-low">Mode</th>
+                    <th class="px-5 py-3 col-med">Branches</th>
                     <th class="px-5 py-3">Status</th>
                     <th class="px-5 py-3 text-right">Branded Home</th>
                 </tr>
@@ -92,9 +92,9 @@
                 @forelse($recentTenants as $t)
                 <tr>
                     <td class="px-5 py-3.5 font-bold text-gray-900">{{ $t->name }}</td>
-                    <td class="px-5 py-3.5 text-gray-600">{{ $t->owner_name }} ({{ $t->email }})</td>
-                    <td class="px-5 py-3.5 capitalize">{{ $t->shop_mode }}</td>
-                    <td class="px-5 py-3.5">{{ $t->branches_count }} / {{ $t->branch_limit ?? '∞' }}</td>
+                    <td class="px-5 py-3.5 text-gray-600 col-med">{{ $t->owner_name }} ({{ $t->email }})</td>
+                    <td class="px-5 py-3.5 capitalize col-low">{{ $t->shop_mode }}</td>
+                    <td class="px-5 py-3.5 col-med">{{ $t->branches_count }} / {{ $t->branch_limit ?? '∞' }}</td>
                     <td class="px-5 py-3.5">
                         <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ $t->status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
                             {{ ucfirst($t->status) }}

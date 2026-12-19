@@ -18,12 +18,12 @@
                 <h3 class="text-lg font-semibold text-gray-800">My Orders</h3>
             </div>
             
-            <div class="overflow-x-auto">
+            <div class="table-wrap">
                 <table class="w-full">
                     <thead class="bg-gray-50">
                         <tr>
                             <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Order #</th>
-                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 col-med">Date</th>
                             <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500">Total</th>
                             <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Status</th>
                             <th class="px-6 py-3 text-center text-xs font-semibold text-gray-500">Action</th>
@@ -33,7 +33,7 @@
                         @forelse($orders as $order)
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-3 font-mono text-sm">{{ $order->order_number }}</td>
-                            <td class="px-6 py-3 text-sm">{{ $order->created_at->format('d M Y') }}</td>
+                            <td class="px-6 py-3 text-sm col-med">{{ $order->created_at->format('d M Y') }}</td>
                             <td class="px-6 py-3 text-right font-semibold">{{ \App\Support\Money::format($order->total_amount) }}</td>
                             <td class="px-6 py-3">
                                 <span class="px-2 py-1 text-xs rounded-full {{ $order->status_badge }}">

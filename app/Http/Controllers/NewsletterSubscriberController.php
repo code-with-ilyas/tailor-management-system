@@ -19,7 +19,7 @@ class NewsletterSubscriberController extends Controller
             });
         }
 
-        $subscribers = $query->latest('subscribed_at')->paginate(20)->withQueryString();
+        $subscribers = $query->latest('subscribed_at')->paginate(5)->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {
             return view('subscribers._results', compact('subscribers', 'search'));

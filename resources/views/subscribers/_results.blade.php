@@ -1,20 +1,20 @@
 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-    <div class="overflow-x-auto">
+    <div class="table-wrap">
         <table class="w-full text-sm text-left">
             <thead>
                 <tr>
                     <th class="px-5 py-3.5">Email</th>
-                    <th class="px-5 py-3.5">Source</th>
-                    <th class="px-5 py-3.5">Subscribed</th>
+                    <th class="px-5 py-3.5 col-med">Source</th>
+                    <th class="px-5 py-3.5 col-med">Subscribed</th>
                     <th class="px-5 py-3.5 text-right">Action</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse($subscribers as $subscriber)
                     <tr>
-                        <td class="px-5 py-4 font-semibold text-gray-900">{{ $subscriber->email }}</td>
-                        <td class="px-5 py-4">{{ ucfirst(str_replace('_', ' ', $subscriber->source ?? 'storefront')) }}</td>
-                        <td class="px-5 py-4">{{ $subscriber->subscribed_at?->format('d M Y') }}</td>
+                        <td class="px-5 py-4 font-semibold text-gray-900 cell-truncate">{{ $subscriber->email }}</td>
+                        <td class="px-5 py-4 col-med">{{ ucfirst(str_replace('_', ' ', $subscriber->source ?? 'storefront')) }}</td>
+                        <td class="px-5 py-4 col-med">{{ $subscriber->subscribed_at?->format('d M Y') }}</td>
                         <td class="px-5 py-4 text-right">
                             <form method="POST" action="{{ route('subscribers.destroy', $subscriber) }}" onsubmit="return confirm('Remove this subscriber?')">
                                 @csrf

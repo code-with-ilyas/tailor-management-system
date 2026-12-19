@@ -43,7 +43,7 @@ class PaymentController extends Controller
         ];
         $summary['average'] = $summary['count'] > 0 ? $summary['total'] / $summary['count'] : 0;
 
-        $payments = $query->latest('payment_date')->paginate(15)->withQueryString();
+        $payments = $query->latest('payment_date')->paginate(5)->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {
             return view('payments._results', compact('payments', 'summary'));

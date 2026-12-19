@@ -16,7 +16,7 @@ class ActivityLogController extends Controller
             ->when($request->filled('from_date'), fn ($q) => $q->whereDate('created_at', '>=', $request->from_date))
             ->when($request->filled('to_date'), fn ($q) => $q->whereDate('created_at', '<=', $request->to_date))
             ->latest()
-            ->paginate(25)
+            ->paginate(5)
             ->withQueryString();
 
         $modules = ActivityLog::query()->distinct()->pluck('module')->filter()->sort()->values();

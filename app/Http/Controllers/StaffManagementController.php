@@ -37,7 +37,7 @@ class StaffManagementController extends Controller
 
         $query->when($request->filled('role'), fn ($q) => $q->where('role', $request->role));
 
-        $staff = $query->orderBy('name')->paginate(15)->withQueryString();
+        $staff = $query->orderBy('name')->paginate(5)->withQueryString();
 
         // Batch the per-member aggregates: 3 grouped queries for the
         // whole page instead of 3 queries per staff member.
@@ -81,15 +81,17 @@ class StaffManagementController extends Controller
             ->get()
             ->keyBy('user_id');
 
-        $recentPayouts = StaffPayout::with(['user', 'order'])->latest()->take(15)->get();
-        $pendingPayouts = StaffPayout::with(['user', 'order'])->where('status', StaffPayout::STATUS_PENDING)->latest()->get();
+        $recentPayouts = StaffPayout::with(['user', 'order'])->latest()->paginate(5, ['*'], 'recent_page')->withQueryString();
+        $pendingQuery = StaffPayout::with(['user', 'order'])->where('status', StaffPayout::STATUS_PENDING)->latest();
+        $pendingTotal = (clone $pendingQuery)->sum('amount');
+        $pendingPayouts = $pendingQuery->paginate(5, ['*'], 'pending_page')->withQueryString();
         $allStaff = User::whereIn('role', $roles)->orderBy('name')->get();
 
         if ($request->ajax() || $request->boolean('ajax')) {
             return view('staff._results', compact('staff', 'todayAttendances', 'today'));
         }
 
-        return view('staff.index', compact('staff', 'allStaff', 'todayAttendances', 'recentPayouts', 'pendingPayouts', 'today'));
+        return view('staff.index', compact('staff', 'allStaff', 'todayAttendances', 'recentPayouts', 'pendingPayouts', 'pendingTotal', 'today'));
     }
 
     public function markAttendance(Request $request)
@@ -165,7 +167,7 @@ class StaffManagementController extends Controller
 
         $query->when($request->filled('status'), fn ($q) => $q->where('status', $request->status));
 
-        $payouts = $query->latest('payout_date')->paginate(15)->withQueryString();
+        $payouts = $query->latest('payout_date')->paginate(5)->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {
             return view('staff._payout_results', compact('payouts', 'staff'));

@@ -5,15 +5,15 @@
 @section('page_subtitle', 'Track all automated & manual customer alerts')
 
 @section('content')
-<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm table-wrap">
     <table class="w-full text-sm text-left">
         <thead>
             <tr>
                 <th class="px-5 py-3.5">Date</th>
-                <th class="px-5 py-3.5">Channel</th>
+                <th class="px-5 py-3.5 col-med">Channel</th>
                 <th class="px-5 py-3.5">Recipient</th>
-                <th class="px-5 py-3.5">Event</th>
-                <th class="px-5 py-3.5">Message</th>
+                <th class="px-5 py-3.5 col-low">Event</th>
+                <th class="px-5 py-3.5 col-low">Message</th>
                 <th class="px-5 py-3.5">Status</th>
                 <th class="px-5 py-3.5 text-right">Action</th>
             </tr>
@@ -22,10 +22,10 @@
             @forelse($notificationLogs as $log)
             <tr>
                 <td class="px-5 py-3.5 text-xs text-gray-500">{{ $log->created_at->format('d M Y, h:i A') }}</td>
-                <td class="px-5 py-3.5 uppercase text-xs font-bold text-emerald-700">{{ $log->channel }}</td>
+                <td class="px-5 py-3.5 uppercase text-xs font-bold text-emerald-700 col-med">{{ $log->channel }}</td>
                 <td class="px-5 py-3.5 text-xs text-gray-700">{{ $log->recipient }}</td>
-                <td class="px-5 py-3.5 text-xs">{{ ucfirst(str_replace('_', ' ', $log->event_type)) }}</td>
-                <td class="px-5 py-3.5 text-xs text-gray-600">{{ $log->message }}</td>
+                <td class="px-5 py-3.5 text-xs col-low">{{ ucfirst(str_replace('_', ' ', $log->event_type)) }}</td>
+                <td class="px-5 py-3.5 text-xs text-gray-600 col-low cell-truncate">{{ $log->message }}</td>
                 <td class="px-5 py-3.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $log->status === 'sent' ? 'bg-emerald-100 text-emerald-700' : ($log->status === 'failed' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800') }}">{{ $log->status }}</span>@if($log->error)<div class="text-[10px] text-red-500 mt-0.5">{{ $log->error }}</div>@endif</td>
                 <td class="px-5 py-3.5 text-right space-x-1">
                     @if($log->action_url && $log->status === 'queued')

@@ -3,3 +3,103 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ============================================================
+   System cleanup (19 Dec): tables never scroll horizontally.
+   - Text wraps inside cells instead of pushing the table wider.
+   - Low-priority columns hide on smaller screens (.col-low /
+     .col-med, set per column in the Blade views).
+   - Long values truncate with an ellipsis (.cell-truncate).
+   - The page itself can never overflow sideways.
+   ============================================================ */
+html, body {
+    overflow-x: clip;
+}
+
+.table-wrap {
+    overflow: visible;
+}
+
+table {
+    width: 100%;
+}
+
+table td {
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    vertical-align: middle;
+}
+
+/* Headers wrap at spaces only — never mid-word */
+table th {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    vertical-align: middle;
+}
+
+/* Sticky header for longer tables */
+thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+/* Action buttons wrap instead of widening the table */
+table td .flex,
+table td .inline-flex {
+    flex-wrap: wrap;
+}
+
+/* Status/count badges never split across lines */
+table td span.inline-flex,
+table td span.rounded-full {
+    white-space: nowrap;
+}
+
+/* Phone numbers and similar short codes stay on one line */
+.cell-nowrap {
+    white-space: nowrap;
+}
+
+/* Long single-line values (emails, messages, transaction ids) */
+.cell-truncate {
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Column priorities: hide low-priority columns first */
+@media (max-width: 1023px) {
+    .col-low { display: none !important; }
+    table th, table td { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+    .cell-truncate { max-width: 140px; }
+}
+
+@media (max-width: 767px) {
+    .col-med { display: none !important; }
+    table { font-size: 0.75rem; }
+    table td { word-break: normal; }
+    thead th { white-space: nowrap; font-size: 0.65rem !important; letter-spacing: 0.02em !important; }
+    table th, table td {
+        padding: 0.5rem 0.375rem !important;
+    }
+    .cell-truncate { max-width: 110px; }
+}
+
+/* Pagination: compact, wraps on mobile, never overflows */
+nav[aria-label="Pagination Navigation"] {
+    max-width: 100%;
+    overflow: hidden;
+}
+nav[aria-label="Pagination Navigation"] > div {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+@media print {
+    .col-low, .col-med { display: table-cell !important; }
+    html, body { overflow-x: visible; }
+}
