@@ -2,26 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Design;
+use App\Models\Customer;
+use App\Models\NewsletterSubscriber;
 use App\Models\Order;
+use App\Services\NotificationService;
+use App\Services\StorefrontContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class EcommerceController extends Controller
 {
-    /**
-     * Homepage
-     */
     public function home()
     {
-        $tenantId = \App\Services\BranchContext::active()?->tenant_id;
-        $featuredDesigns = Design::where('is_active', true)
-            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+        $featuredDesigns = StorefrontContext::designsQuery()
             ->orderBy('display_order')
             ->take(8)
             ->get();
 
-        $newArrivals = Design::where('is_active', true)
-            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+        $newArrivals = StorefrontContext::designsQuery()
             ->latest()
             ->take(4)
             ->get();
@@ -29,76 +27,65 @@ class EcommerceController extends Controller
         return view('ecommerce.home', compact('featuredDesigns', 'newArrivals'));
     }
 
-    /**
-     * Shop
-     */
     public function shop(Request $request)
     {
-        $tenantId = \App\Services\BranchContext::active()?->tenant_id;
-        $designs = Design::where('is_active', true)
-            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId));
+        $designs = StorefrontContext::designsQuery()
+            ->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))
+            ->when($request->filled('gender'), fn ($q) => $q->where('gender', $request->gender))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = trim((string) $request->search);
+                $q->where(function ($inner) use ($term) {
+                    $inner->where('name', 'like', "%{$term}%")
+                        ->orWhere('category', 'like', "%{$term}%")
+                        ->orWhere('description', 'like', "%{$term}%");
+                });
+            })
+            ->orderBy('display_order')
+            ->paginate(12)
+            ->withQueryString();
 
-        if ($request->category) {
-            $designs->where('category', $request->category);
-        }
-
-        if ($request->gender) {
-            $designs->where('gender', $request->gender);
-        }
-
-        if ($request->search) {
-            $designs->where('name', 'like', '%' . $request->search . '%');
-        }
-
-        $designs = $designs->orderBy('display_order')->paginate(12);
-
-        $categories = Design::distinct()->pluck('category');
-        $genders = Design::distinct()->pluck('gender');
+        $categories = StorefrontContext::designsQuery()
+            ->whereNotNull('category')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+        $genders = StorefrontContext::designsQuery()
+            ->whereNotNull('gender')
+            ->distinct()
+            ->orderBy('gender')
+            ->pluck('gender');
 
         return view('ecommerce.shop', compact('designs', 'categories', 'genders'));
     }
 
-    /**
-     * Single Design
-     */
     public function design($slug)
     {
-        $tenantId = \App\Services\BranchContext::active()?->tenant_id;
-        $design = Design::where('slug', $slug)
-            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+        $design = StorefrontContext::designsQuery()
+            ->where('slug', $slug)
             ->firstOrFail();
 
-        $relatedDesigns = Design::where('category', $design->category)
+        $relatedDesigns = StorefrontContext::designsQuery()
+            ->where('category', $design->category)
             ->where('id', '!=', $design->id)
+            ->orderBy('display_order')
             ->take(4)
             ->get();
 
         return view('ecommerce.design', compact('design', 'relatedDesigns'));
     }
 
-    /**
-     * Account Dashboard
-     */
     public function account()
     {
-        $user = auth()->guard('customer')->user() ?? auth()->user();
-        $customer = $user instanceof \App\Models\Customer
-            ? $user
-            : \App\Models\Customer::where('email', $user?->email)->first();
-
-        $orders = $customer
-            ? Order::where('customer_id', $customer->id)->latest()->paginate(10)
-            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 10);
-
-        $measurements = $customer?->measurements ?? collect();
+        $user = StorefrontContext::customer();
+        $orders = $this->customerOrders($user)->paginate(10);
+        $measurements = $user
+            ? $user->measurements()->withoutGlobalScopes()->where('tenant_id', $user->tenant_id)->latest()->get()
+            : collect();
 
         return view('ecommerce.account', compact('user', 'orders', 'measurements'));
     }
 
-    /**
-     * Track Order — requires order number + matching phone.
-     * Wrong combinations get one generic message (no enumeration).
-     */
+    /** Tracking is scoped to this shop and still requires the matching phone. */
     public function trackOrder(Request $request)
     {
         if ($request->isMethod('post')) {
@@ -107,17 +94,19 @@ class EcommerceController extends Controller
                 'phone' => 'required|string|max:50',
             ]);
 
+            $tenant = StorefrontContext::tenant();
             $order = Order::withoutGlobalScopes()
-                ->with(['customer', 'items', 'statusLogs'])
+                ->with(['customer', 'items', 'statusLogs', 'branch', 'tenant'])
+                ->when($tenant, fn ($q) => $q->where('tenant_id', $tenant->id))
                 ->where('order_number', trim($validated['order_number']))
                 ->first();
 
-            $given = \App\Services\NotificationService::normalizePhone($validated['phone']);
+            $given = NotificationService::normalizePhone($validated['phone']);
             $matches = $order && $given && collect([
                 $order->customer?->phone,
                 $order->customer?->whatsapp_number,
                 $order->guest_phone,
-            ])->map(fn ($p) => \App\Services\NotificationService::normalizePhone($p))
+            ])->map(fn ($p) => NotificationService::normalizePhone($p))
               ->filter()->contains($given);
 
             if (!$matches) {
@@ -130,65 +119,75 @@ class EcommerceController extends Controller
         return view('ecommerce.track-order');
     }
 
-    /**
-     * Subscribe
-     */
     public function subscribe(Request $request)
     {
-        $request->validate(['email' => 'required|email']);
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
+            'source' => 'nullable|string|max:50',
+        ]);
+
+        $tenant = StorefrontContext::tenant();
+        $branch = StorefrontContext::branch();
+        $email = strtolower(trim($validated['email']));
+
+        $subscriber = NewsletterSubscriber::withoutGlobalScopes()
+            ->when($tenant, fn ($q) => $q->where('tenant_id', $tenant->id), fn ($q) => $q->whereNull('tenant_id'))
+            ->where('email', $email)
+            ->first();
+
+        if ($subscriber) {
+            $subscriber->forceFill([
+                'branch_id' => $branch?->id ?? $subscriber->branch_id,
+                'source' => $validated['source'] ?? $subscriber->source ?? 'storefront',
+                'subscribed_at' => $subscriber->subscribed_at ?: now(),
+            ])->save();
+        } else {
+            NewsletterSubscriber::create([
+                'tenant_id' => $tenant?->id,
+                'branch_id' => $branch?->id,
+                'email' => $email,
+                'source' => $validated['source'] ?? 'storefront',
+                'subscribed_at' => now(),
+            ]);
+        }
 
         return back()->with('success', 'Subscribed successfully!');
     }
 
-    /**
-     * Orders
-     */
     public function orders()
     {
-        $user = auth()->guard('customer')->user() ?? auth()->user();
-        $customer = $user instanceof \App\Models\Customer
-            ? $user
-            : \App\Models\Customer::where('email', $user?->email)->first();
-
-        $orders = $customer
-            ? Order::where('customer_id', $customer->id)->latest()->paginate(10)
-            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 10);
+        $user = StorefrontContext::customer();
+        $orders = $this->customerOrders($user)->paginate(10);
 
         return view('ecommerce.orders', compact('orders', 'user'));
     }
 
-    /**
-     * Measurements
-     */
     public function measurements()
     {
-        $user = auth()->guard('customer')->user();
+        $user = StorefrontContext::customer();
         $customer = $user;
-        $measurements = $user?->measurements ?? collect();
+        $measurements = $user
+            ? $user->measurements()->withoutGlobalScopes()->where('tenant_id', $user->tenant_id)->latest()->get()
+            : collect();
 
         return view('ecommerce.measurements', compact('measurements', 'user', 'customer'));
     }
 
-    /**
-     * Profile
-     */
     public function profile()
     {
-        $user = auth()->guard('customer')->user();
+        $user = StorefrontContext::customer();
 
         return view('ecommerce.profile', compact('user'));
     }
 
-    /**
-     * Update Profile
-     */
     public function updateProfile(Request $request)
     {
-        $user = auth()->guard('customer')->user();
+        $user = StorefrontContext::customer();
+        abort_unless($user, 403);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => 'required|string|max:50',
             'address' => 'nullable|string|max:500',
             'city' => 'nullable|string|max:100',
             'password' => 'nullable|string|min:8|confirmed',
@@ -202,47 +201,47 @@ class EcommerceController extends Controller
         ]);
 
         if (!empty($validated['password'])) {
-            $user->update(['password' => $validated['password']]); // hashed cast
+            $user->update(['password' => $validated['password']]);
         }
 
-        return redirect()->route('ecommerce.profile')
+        return redirect()->to(storefront_route('profile'))
             ->with('success', 'Profile updated successfully!');
     }
 
-    // ========== CUSTOMER AUTH (customer guard) ==========
-
     public function loginForm()
     {
-        if (auth()->guard('customer')->check()) {
-            return redirect()->route('ecommerce.account');
+        if (StorefrontContext::customer()) {
+            return redirect()->to(storefront_route('account'));
         }
+
         return view('ecommerce.login');
     }
 
     public function registerForm()
     {
-        if (auth()->guard('customer')->check()) {
-            return redirect()->route('ecommerce.account');
+        if (StorefrontContext::customer()) {
+            return redirect()->to(storefront_route('account'));
         }
+
         return view('ecommerce.register');
     }
 
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
+            'email' => 'required|email|max:255',
             'password' => 'required|string',
         ]);
 
-        $branch = \App\Services\BranchContext::active();
-        $customer = \App\Models\Customer::withoutGlobalScopes()
-            ->where('email', $credentials['email'])
-            ->when($branch?->tenant_id, fn ($q) => $q->where('tenant_id', $branch->tenant_id))
+        $tenant = StorefrontContext::tenant();
+        $customer = Customer::withoutGlobalScopes()
+            ->where('email', strtolower(trim($credentials['email'])))
+            ->when($tenant, fn ($q) => $q->where('tenant_id', $tenant->id), fn ($q) => $q->whereNull('tenant_id'))
             ->first();
 
         if (!$customer || !$customer->password
-            || !\Illuminate\Support\Facades\Hash::check($credentials['password'], $customer->password)) {
-            return back()->withErrors(['email' => 'These credentials do not match our records.'])->onlyInput('email');
+            || !Hash::check($credentials['password'], $customer->password)) {
+            return back()->withErrors(['email' => 'These credentials do not match our records for this shop.'])->onlyInput('email');
         }
 
         if (!$customer->is_active) {
@@ -252,7 +251,7 @@ class EcommerceController extends Controller
         auth()->guard('customer')->login($customer);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('ecommerce.account'))
+        return redirect()->to(storefront_route('account'))
             ->with('success', 'Welcome back, ' . $customer->name . '!');
     }
 
@@ -261,28 +260,39 @@ class EcommerceController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => 'required|string|max:50',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $branch = \App\Services\BranchContext::active();
+        $tenant = StorefrontContext::tenant();
+        $branch = StorefrontContext::branch();
+        $email = strtolower(trim($validated['email']));
 
-        $existing = \App\Models\Customer::withoutGlobalScopes()
-            ->where('email', $validated['email'])
-            ->when($branch?->tenant_id, fn ($q) => $q->where('tenant_id', $branch->tenant_id))
+        $existing = Customer::withoutGlobalScopes()
+            ->where('email', $email)
+            ->when($tenant, fn ($q) => $q->where('tenant_id', $tenant->id), fn ($q) => $q->whereNull('tenant_id'))
             ->first();
 
         if ($existing && $existing->password) {
-            return back()->withErrors(['email' => 'An account with this email already exists. Please log in.'])->onlyInput('email');
+            return back()->withErrors(['email' => 'An account with this email already exists in this shop. Please log in.'])->onlyInput('email');
         }
 
-        // Claim a previous guest record instead of duplicating it.
-        $customer = $existing ?: new \App\Models\Customer();
+        if ($existing) {
+            $existingPhone = NotificationService::normalizePhone($existing->phone);
+            $givenPhone = NotificationService::normalizePhone($validated['phone']);
+            if ($existingPhone && $givenPhone && $existingPhone !== $givenPhone) {
+                return back()->withErrors([
+                    'phone' => 'This email is linked to a guest record with a different phone number in this shop. Please use the phone number from your order or contact the shop.',
+                ])->onlyInput('name', 'email', 'phone');
+            }
+        }
+
+        $customer = $existing ?: new Customer();
         $customer->fill([
-            'tenant_id' => $branch?->tenant_id,
-            'branch_id' => $branch?->id,
+            'tenant_id' => $tenant?->id,
+            'branch_id' => $existing?->branch_id ?: $branch?->id,
             'name' => $validated['name'],
-            'email' => $validated['email'],
+            'email' => $email,
             'phone' => $validated['phone'],
             'password' => $validated['password'],
             'is_active' => true,
@@ -291,8 +301,8 @@ class EcommerceController extends Controller
         auth()->guard('customer')->login($customer);
         $request->session()->regenerate();
 
-        return redirect()->route('ecommerce.account')
-            ->with('success', 'Account created. Welcome to Bespoke Tailor!');
+        return redirect()->to(storefront_route('account'))
+            ->with('success', 'Account created. Welcome to ' . ($tenant?->name ?? 'Bespoke Tailor') . '!');
     }
 
     public function logout(Request $request)
@@ -300,6 +310,19 @@ class EcommerceController extends Controller
         auth()->guard('customer')->logout();
         $request->session()->regenerateToken();
 
-        return redirect()->route('ecommerce.home')->with('success', 'You have been logged out.');
+        return redirect()->to(storefront_route('home'))->with('success', 'You have been logged out.');
+    }
+
+    private function customerOrders(?Customer $customer)
+    {
+        if (!$customer) {
+            return Order::withoutGlobalScopes()->whereRaw('1 = 0')->latest();
+        }
+
+        return Order::withoutGlobalScopes()
+            ->where('tenant_id', $customer->tenant_id)
+            ->where('customer_id', $customer->id)
+            ->with(['items', 'branch'])
+            ->latest();
     }
 }

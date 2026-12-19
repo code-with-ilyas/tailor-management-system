@@ -34,14 +34,14 @@
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-3 font-mono text-sm">{{ $order->order_number }}</td>
                             <td class="px-6 py-3 text-sm">{{ $order->created_at->format('d M Y') }}</td>
-                            <td class="px-6 py-3 text-right font-semibold">PKR {{ number_format($order->total_amount, 0) }}</td>
+                            <td class="px-6 py-3 text-right font-semibold">{{ \App\Support\Money::format($order->total_amount) }}</td>
                             <td class="px-6 py-3">
                                 <span class="px-2 py-1 text-xs rounded-full {{ $order->status_badge }}">
                                     {{ ucfirst(str_replace('_', ' ', $order->status)) }}
                                 </span>
                             </td>
                             <td class="px-6 py-3 text-center">
-                                <a href="{{ route('ecommerce.track-order', ['order_number' => $order->order_number]) }}" 
+                                <a href="{{ storefront_route('track-order', ['order_number' => $order->order_number]) }}" 
                                    class="text-blue-600 hover:text-blue-800">
                                     <i class="fas fa-eye"></i>
                                 </a>

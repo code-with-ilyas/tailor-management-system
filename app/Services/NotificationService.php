@@ -78,9 +78,9 @@ class NotificationService
     public static function orderReady(Order $order): void
     {
         $order->loadMissing('customer');
-        $remaining = number_format((float) $order->remaining_amount, 0);
+        $remaining = \App\Support\Money::format($order->remaining_amount);
         $message = "Assalam-o-Alaikum {$order->customer?->name}, your order {$order->order_number} is READY for pickup at "
-            . self::shopName($order->branch_id) . ". Remaining amount: Rs. {$remaining}. Thank you!";
+            . self::shopName($order->branch_id) . ". Remaining amount: {$remaining}. Thank you!";
 
         self::dispatch($order, 'order_ready', $message);
     }
@@ -101,10 +101,10 @@ class NotificationService
         if (!$order) {
             return;
         }
-        $amount = number_format((float) $payment->amount, 0);
-        $remaining = number_format((float) $order->remaining_amount, 0);
-        $message = "Assalam-o-Alaikum {$order->customer?->name}, payment of Rs. {$amount} received for order {$order->order_number}. "
-            . "Remaining balance: Rs. {$remaining}. — " . self::shopName($order->branch_id);
+        $amount = \App\Support\Money::format($payment->amount);
+        $remaining = \App\Support\Money::format($order->remaining_amount);
+        $message = "Assalam-o-Alaikum {$order->customer?->name}, payment of {$amount} received for order {$order->order_number}. "
+            . "Remaining balance: {$remaining}. — " . self::shopName($order->branch_id);
 
         self::dispatch($order, 'payment_received', $message);
     }

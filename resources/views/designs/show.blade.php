@@ -77,7 +77,7 @@
                 <div class="space-y-4">
                     <div class="bg-gray-50 rounded-lg p-4">
                         <p class="text-xs text-gray-500 uppercase mb-1">Price</p>
-                        <p class="text-2xl font-bold text-blue-600">PKR {{ number_format($design->price, 0) }}</p>
+                        <p class="text-2xl font-bold text-blue-600">{{ \App\Support\Money::format($design->price) }}</p>
                     </div>
                     
                     <div class="bg-gray-50 rounded-lg p-4">
@@ -128,7 +128,7 @@
                                 </td>
                                 <td class="px-4 py-2">{{ $item->order->customer->name }}</td>
                                 <td class="px-4 py-2 text-right">{{ $item->quantity }}<\/td>
-                                <td class="px-4 py-2 text-right font-semibold">PKR {{ number_format($item->total, 0) }}<\/td>
+                                <td class="px-4 py-2 text-right font-semibold">{{ \App\Support\Money::format($item->total) }}<\/td>
                             </tr>
                             @empty
                             <tr>

@@ -38,16 +38,16 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm border-l-4 border-l-blue-500">
             <p class="text-xs font-semibold uppercase text-gray-500">Total Billed (Debit)</p>
-            <p class="text-2xl font-bold text-gray-900 mt-1">{{ $currency }} {{ number_format($totalDebit, 0) }}</p>
+            <p class="text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\Money::format($totalDebit) }}</p>
         </div>
         <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm border-l-4 border-l-emerald-500">
             <p class="text-xs font-semibold uppercase text-gray-500">Total Paid / Advances (Credit)</p>
-            <p class="text-2xl font-bold text-emerald-600 mt-1">{{ $currency }} {{ number_format($totalCredit, 0) }}</p>
+            <p class="text-2xl font-bold text-emerald-600 mt-1">{{ \App\Support\Money::format($totalCredit) }}</p>
         </div>
         <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm border-l-4 {{ $closingBalance > 0 ? 'border-l-red-500' : 'border-l-emerald-500' }}">
             <p class="text-xs font-semibold uppercase text-gray-500">Remaining Balance</p>
             <p class="text-2xl font-bold {{ $closingBalance > 0 ? 'text-red-600' : 'text-emerald-600' }} mt-1">
-                {{ $currency }} {{ number_format($closingBalance, 0) }}
+                {{ \App\Support\Money::format($closingBalance) }}
             </p>
         </div>
     </div>
@@ -74,9 +74,9 @@
                         <div class="text-xs text-gray-500">{{ $entry->notes }}</div>
                     </td>
                     <td class="px-5 py-3.5 font-mono text-xs text-gray-700">{{ $entry->ref }}</td>
-                    <td class="px-5 py-3.5 text-right font-semibold text-gray-900">{{ $entry->debit > 0 ? $currency . ' ' . number_format($entry->debit, 0) : '-' }}</td>
-                    <td class="px-5 py-3.5 text-right font-semibold text-emerald-600">{{ $entry->credit > 0 ? $currency . ' ' . number_format($entry->credit, 0) : '-' }}</td>
-                    <td class="px-5 py-3.5 text-right font-bold {{ $entry->balance > 0 ? 'text-red-600' : 'text-emerald-600' }}">{{ $currency }} {{ number_format($entry->balance, 0) }}</td>
+                    <td class="px-5 py-3.5 text-right font-semibold text-gray-900">{{ $entry->debit > 0 ? \App\Support\Money::format($entry->debit) : '-' }}</td>
+                    <td class="px-5 py-3.5 text-right font-semibold text-emerald-600">{{ $entry->credit > 0 ? \App\Support\Money::format($entry->credit) : '-' }}</td>
+                    <td class="px-5 py-3.5 text-right font-bold {{ $entry->balance > 0 ? 'text-red-600' : 'text-emerald-600' }}">{{ \App\Support\Money::format($entry->balance) }}</td>
                 </tr>
                 @empty
                 <tr><td colspan="6" class="px-5 py-8 text-center text-gray-500">No ledger transactions found for this customer.</td></tr>

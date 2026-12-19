@@ -23,7 +23,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs text-gray-500 uppercase">Total Revenue</p>
-                    <p class="text-2xl font-bold text-green-600">PKR {{ number_format($totalRevenue, 0) }}</p>
+                    <p class="text-2xl font-bold text-green-600">{{ \App\Support\Money::format($totalRevenue) }}</p>
                 </div>
                 <i class="fas fa-chart-line text-3xl text-green-300"></i>
             </div>
@@ -32,7 +32,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs text-gray-500 uppercase">Total Paid</p>
-                    <p class="text-2xl font-bold text-purple-600">PKR {{ number_format($totalPaid, 0) }}</p>
+                    <p class="text-2xl font-bold text-purple-600">{{ \App\Support\Money::format($totalPaid) }}</p>
                 </div>
                 <i class="fas fa-credit-card text-3xl text-purple-300"></i>
             </div>
@@ -40,8 +40,8 @@
         <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-red-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs text-gray-500 uppercase">Pending Amount</p>
-                    <p class="text-2xl font-bold text-red-600">PKR {{ number_format($totalPending, 0) }}</p>
+                    <p class="text-xs text-gray-500 uppercase">Outstanding Baqaya (Ledger)</p>
+                    <p class="text-2xl font-bold text-red-600">{{ \App\Support\Money::format($totalPending) }}</p>
                 </div>
                 <i class="fas fa-clock text-3xl text-red-300"></i>
             </div>
@@ -53,17 +53,17 @@
         <div class="bg-white rounded-xl shadow-sm p-4 text-center">
             <p class="text-sm text-gray-500">Today</p>
             <p class="text-xl font-bold text-blue-600">{{ $todayOrders }} Orders</p>
-            <p class="text-lg font-semibold text-green-600">PKR {{ number_format($todayRevenue, 0) }}</p>
+            <p class="text-lg font-semibold text-green-600">{{ \App\Support\Money::format($todayRevenue) }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-4 text-center">
             <p class="text-sm text-gray-500">This Month</p>
             <p class="text-xl font-bold text-blue-600">{{ $monthlyOrders }} Orders</p>
-            <p class="text-lg font-semibold text-green-600">PKR {{ number_format($monthlyRevenue, 0) }}</p>
+            <p class="text-lg font-semibold text-green-600">{{ \App\Support\Money::format($monthlyRevenue) }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-4 text-center">
             <p class="text-sm text-gray-500">This Year</p>
             <p class="text-xl font-bold text-blue-600">{{ $yearlyOrders }} Orders</p>
-            <p class="text-lg font-semibold text-green-600">PKR {{ number_format($yearlyRevenue, 0) }}</p>
+            <p class="text-lg font-semibold text-green-600">{{ \App\Support\Money::format($yearlyRevenue) }}</p>
         </div>
     </div>
     
@@ -110,7 +110,7 @@
                             <p class="text-xs text-gray-500">{{ $design->order_items_count }} sales</p>
                         </div>
                     </div>
-                    <p class="font-semibold text-green-600">PKR {{ number_format($design->order_items_sum_total ?? 0, 0) }}</p>
+                    <p class="font-semibold text-green-600">{{ \App\Support\Money::format($design->order_items_sum_total ?? 0) }}</p>
                 </div>
                 @endforeach
             </div>
@@ -138,7 +138,7 @@
                             <p class="text-xs text-gray-500">{{ $customer->orders_count }} orders</p>
                         </div>
                     </div>
-                    <p class="font-semibold text-green-600">PKR {{ number_format($customer->orders_sum_total_amount ?? 0, 0) }}</p>
+                    <p class="font-semibold text-green-600">{{ \App\Support\Money::format($customer->orders_sum_total_amount ?? 0) }}</p>
                 </div>
                 @endforeach
             </div>
@@ -157,7 +157,7 @@
                         <p class="text-xs text-gray-500">{{ $order->order_number }}</p>
                     </div>
                     <div class="text-right">
-                        <p class="font-semibold text-green-600">PKR {{ number_format($order->total_amount, 0) }}</p>
+                        <p class="font-semibold text-green-600">{{ \App\Support\Money::format($order->total_amount) }}</p>
                         <p class="text-xs text-gray-500">{{ $order->created_at->format('d M Y') }}</p>
                     </div>
                 </div>
@@ -183,6 +183,21 @@
             <i class="fas fa-users text-3xl mb-2 block"></i>
             <h3 class="text-lg font-semibold">Customer Report</h3>
             <p class="text-sm text-purple-100 mt-1">View customer analytics</p>
+        </a>
+        <a href="{{ route('reports.outstanding') }}" class="bg-red-600 hover:bg-red-700 text-white p-5 rounded-xl shadow-lg text-center transition">
+            <i class="fas fa-wallet text-3xl mb-2 block"></i>
+            <h3 class="text-lg font-semibold">Outstanding Baqaya</h3>
+            <p class="text-sm text-red-100 mt-1">Aging: Current, 31–60, 61–90, 90+</p>
+        </a>
+        <a href="{{ route('reports.staff') }}" class="bg-amber-600 hover:bg-amber-700 text-white p-5 rounded-xl shadow-lg text-center transition">
+            <i class="fas fa-user-check text-3xl mb-2 block"></i>
+            <h3 class="text-lg font-semibold">Staff Performance</h3>
+            <p class="text-sm text-amber-100 mt-1">Orders completed and commissions</p>
+        </a>
+        <a href="{{ route('reports.inventory') }}" class="bg-teal-600 hover:bg-teal-700 text-white p-5 rounded-xl shadow-lg text-center transition">
+            <i class="fas fa-boxes text-3xl mb-2 block"></i>
+            <h3 class="text-lg font-semibold">Inventory Valuation</h3>
+            <p class="text-sm text-teal-100 mt-1">Stock value and low-stock items</p>
         </a>
     </div>
     

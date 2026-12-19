@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $currency = $activeBranch->currency_symbol ?? 'Rs.';
+    $currency = $activeBranch->currency_symbol ?? 'Rs';
 @endphp
 
 <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 lg:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -23,7 +23,7 @@
                 <span class="px-3 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">{{ ucfirst($design->gender) }}</span>
             </div>
             <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ $design->name }}</h1>
-            <p class="text-3xl font-bold text-amber-600 mb-5">{{ $currency }} {{ number_format($design->price, 0) }}</p>
+            <p class="text-3xl font-bold text-amber-600 mb-5">{{ \App\Support\Money::format($design->price) }}</p>
 
             <div class="border-t border-gray-100 pt-4">
                 <h3 class="font-semibold text-gray-800 mb-2">Description</h3>
@@ -32,7 +32,7 @@
         </div>
 
         <div class="mt-6 space-y-4">
-            <form action="{{ route('ecommerce.cart.add') }}" method="POST">
+            <form action="{{ storefront_route('cart.add') }}" method="POST">
                 @csrf
                 <input type="hidden" name="design_id" value="{{ $design->id }}">
                 <button type="submit" class="w-full bg-[#141418] hover:bg-gray-900 text-amber-400 py-3.5 rounded-xl font-bold transition shadow-md">
@@ -54,7 +54,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
         @foreach($relatedDesigns as $related)
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm product-card overflow-hidden">
-            <a href="{{ route('ecommerce.design', $related->slug) }}">
+            <a href="{{ storefront_route('design', $related->slug) }}">
                 <div class="h-44 bg-gradient-to-br from-[#1b1b22] to-[#2b2b36] flex items-center justify-center">
                     @if($related->image)
                         <img src="{{ asset('uploads/designs/' . $related->image) }}" alt="{{ $related->name }}" class="w-full h-full object-cover">
@@ -64,10 +64,10 @@
                 </div>
             </a>
             <div class="p-4">
-                <a href="{{ route('ecommerce.design', $related->slug) }}">
+                <a href="{{ storefront_route('design', $related->slug) }}">
                     <h3 class="font-bold text-gray-900 hover:text-amber-600">{{ $related->name }}</h3>
                 </a>
-                <p class="text-base font-bold text-amber-600 mt-1">{{ $currency }} {{ number_format($related->price, 0) }}</p>
+                <p class="text-base font-bold text-amber-600 mt-1">{{ \App\Support\Money::format($related->price) }}</p>
             </div>
         </div>
         @endforeach

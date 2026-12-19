@@ -64,6 +64,32 @@
         @csrf
         <input type="hidden" name="tenant_id" value="{{ $selectedTenantId }}">
 
+        @if(!$selectedTenantId)
+        <div class="bg-[#141418] text-white rounded-2xl border border-amber-500/25 shadow-sm p-6 space-y-4">
+            <div>
+                <h3 class="text-lg font-bold text-white border-b border-white/10 pb-2">SaaS Registration &amp; Platform Contact</h3>
+                <p class="text-sm text-gray-300 mt-2">These global settings control public shop registration and the WhatsApp number shown for upgrades and renewals.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-amber-300 mb-1">Platform Owner WhatsApp</label>
+                    <input type="text" name="platform_whatsapp_number" value="{{ $site['platform_whatsapp_number'] ?? '' }}" placeholder="0300 0000000" class="w-full px-3.5 py-2 bg-white/10 border border-amber-500/30 rounded-xl text-sm text-white placeholder:text-gray-400">
+                    <p class="text-xs text-gray-400 mt-1">Tenant subscription pages use this number for upgrade and renewal requests.</p>
+                </div>
+                <div class="rounded-xl bg-white/5 border border-white/10 p-4">
+                    <input type="hidden" name="shop_registration_auto_approve" value="0">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" name="shop_registration_auto_approve" value="1" {{ filter_var($site['shop_registration_auto_approve'] ?? '1', FILTER_VALIDATE_BOOLEAN) ? 'checked' : '' }} class="mt-1 rounded border-amber-500/40 text-amber-500">
+                        <span>
+                            <span class="block text-sm font-bold text-white">Auto-approve new shop registrations</span>
+                            <span class="block text-xs text-gray-300 mt-1">When ON, a new shop starts its 14-day trial immediately. When OFF, the master admin approves each shop first.</span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        @endif
+
         <!-- 1. Brand & Logo -->
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
             <h3 class="text-lg font-bold text-gray-900 border-b pb-2">1. Brand Identity &amp; Custom Logo</h3>
@@ -172,7 +198,7 @@
                     <div class="p-4 rounded-xl bg-gray-50 border border-gray-200/70 space-y-2">
                         <input type="text" name="plans_cards[{{ $i }}][name]" value="{{ $pl['name'] ?? '' }}" placeholder="Plan Name" class="w-full px-3 py-1.5 border rounded-lg text-sm font-semibold">
                         <div class="grid grid-cols-2 gap-2">
-                            <input type="text" name="plans_cards[{{ $i }}][price]" value="{{ $pl['price'] ?? '' }}" placeholder="PKR 4,500" class="w-full px-3 py-1.5 border rounded-lg text-xs">
+                            <input type="text" name="plans_cards[{{ $i }}][price]" value="{{ $pl['price'] ?? '' }}" placeholder="Rs 4,500" class="w-full px-3 py-1.5 border rounded-lg text-xs">
                             <input type="text" name="plans_cards[{{ $i }}][period]" value="{{ $pl['period'] ?? '' }}" placeholder="per suit" class="w-full px-3 py-1.5 border rounded-lg text-xs">
                         </div>
                         <textarea name="plans_cards[{{ $i }}][features_text]" rows="3" placeholder="One feature per line" class="w-full px-3 py-1.5 border rounded-lg text-xs">{{ implode("\n", $pl['features'] ?? []) }}</textarea>

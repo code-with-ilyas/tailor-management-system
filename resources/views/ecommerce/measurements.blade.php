@@ -16,7 +16,7 @@
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white flex justify-between items-center">
                 <h3 class="text-lg font-semibold text-gray-800">My Measurements</h3>
-                <a href="{{ route('ecommerce.account') }}" 
+                <a href="{{ storefront_route('account') }}" 
                    class="text-sm text-blue-600 hover:text-blue-700">
                     <i class="fas fa-plus mr-1"></i> Book a Fitting
                 </a>
@@ -43,7 +43,7 @@
                 <div class="p-8 text-center text-gray-500">
                     <i class="fas fa-ruler-combined text-4xl mb-3 text-gray-300"></i>
                     <p>No measurements saved yet.</p>
-                    <a href="{{ route('ecommerce.account') }}" class="text-blue-600 mt-2 inline-block">
+                    <a href="{{ storefront_route('account') }}" class="text-blue-600 mt-2 inline-block">
                         Add your first measurements
                     </a>
                 </div>

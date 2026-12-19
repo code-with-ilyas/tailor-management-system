@@ -43,7 +43,7 @@
                                     data-order="{{ $orderItem->order_number }}"
                                     {{ isset($order) && $order->id == $orderItem->id ? 'selected' : '' }}>
                                 {{ $orderItem->order_number }} - {{ $orderItem->customer->name }} 
-                                (Due: PKR {{ number_format($orderItem->remaining_amount, 0) }})
+                                (Due: {{ \App\Support\Money::format($orderItem->remaining_amount) }})
                             </option>
                             @endforeach
                         </select>
@@ -109,14 +109,14 @@
                     <!-- Amount -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            <i class="fas fa-dollar-sign mr-1 text-gray-400"></i> Amount (AED) <span class="text-red-500">*</span>
+                            <i class="fas fa-dollar-sign mr-1 text-gray-400"></i> Amount (Rs) <span class="text-red-500">*</span>
                         </label>
                         <input type="number" name="amount" id="amount" step="0.01" 
                                value="{{ old('amount', $remainingAmount ?? '') }}"
                                placeholder="0.00"
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 @error('amount') border-red-500 @enderror"
                                required>
-                        <p class="text-xs text-gray-500 mt-1">Maximum: PKR <span id="maxAmount">{{ number_format($remainingAmount ?? 0, 2) }}</span></p>
+                        <p class="text-xs text-gray-500 mt-1">Maximum: <span id="maxAmount">{{ \App\Support\Money::format($remainingAmount ?? 0) }}</span></p>
                         @error('amount')
                         <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                         @enderror
@@ -193,9 +193,9 @@
             orderDetails.classList.remove('hidden');
             document.getElementById('order_number').innerText = orderNumber;
             document.getElementById('customer_name').innerText = customerName;
-            document.getElementById('total_amount').innerHTML = `PKR ${total.toFixed(2)}`;
-            document.getElementById('paid_amount').innerHTML = `PKR ${paid.toFixed(2)}`;
-            document.getElementById('remaining_amount').innerHTML = `PKR ${remaining.toFixed(2)}`;
+            document.getElementById('total_amount').innerHTML = `Rs ${Math.round(total).toLocaleString('en-US')}`;
+            document.getElementById('paid_amount').innerHTML = `Rs ${Math.round(paid).toLocaleString('en-US')}`;
+            document.getElementById('remaining_amount').innerHTML = `Rs ${Math.round(remaining).toLocaleString('en-US')}`;
             document.getElementById('maxAmount').innerText = remaining.toFixed(2);
             document.getElementById('amount').max = remaining;
             document.getElementById('amount').value = remaining;

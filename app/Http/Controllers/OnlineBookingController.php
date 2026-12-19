@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\BranchContext;
 use App\Services\NotificationService;
+use App\Services\StorefrontContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -18,16 +19,24 @@ class OnlineBookingController extends Controller
 {
     public function publicForm()
     {
-        $branches = BranchContext::allActive();
-        $activeBranch = BranchContext::active();
+        $tenant = StorefrontContext::tenant();
+        $branches = $tenant
+            ? $tenant->branches()->where('is_active', true)->orderByDesc('is_main')->orderBy('display_order')->get()
+            : BranchContext::allActive();
+        $activeBranch = StorefrontContext::branch() ?: BranchContext::active();
 
         return view('bookings.public', compact('branches', 'activeBranch'));
     }
 
     public function submitPublic(Request $request)
     {
+        $tenant = StorefrontContext::tenant();
+        $branchRule = \Illuminate\Validation\Rule::exists('branches', 'id')
+            ->where('is_active', true)
+            ->when($tenant, fn ($rule) => $rule->where('tenant_id', $tenant->id));
+
         $validated = $request->validate([
-            'branch_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('branches', 'id')->where('is_active', true)],
+            'branch_id' => ['nullable', 'integer', $branchRule],
             'customer_name' => 'required|string|max:255',
             'phone' => 'required|string|max:50',
             'whatsapp_number' => 'nullable|string|max:50',
@@ -38,8 +47,18 @@ class OnlineBookingController extends Controller
             'measurements' => 'nullable|array',
         ]);
 
-        // Duplicate Booking Protection (same phone + suit_type within 10 minutes)
-        $duplicate = OnlineBooking::where('phone', $validated['phone'])
+        $branch = !empty($validated['branch_id'])
+            ? \App\Models\Branch::withoutGlobalScopes()
+                ->where('id', $validated['branch_id'])
+                ->when($tenant, fn ($q) => $q->where('tenant_id', $tenant->id))
+                ->where('is_active', true)
+                ->firstOrFail()
+            : (StorefrontContext::branch() ?: BranchContext::active());
+
+        // Duplicate Booking Protection (same shop + phone + suit_type within 10 minutes)
+        $duplicate = OnlineBooking::withoutGlobalScopes()
+            ->when($tenant, fn ($q) => $q->where('tenant_id', $tenant->id))
+            ->where('phone', $validated['phone'])
             ->where('suit_type', $validated['suit_type'])
             ->where('status', 'pending')
             ->where('created_at', '>=', now()->subMinutes(10))
@@ -50,7 +69,8 @@ class OnlineBookingController extends Controller
         }
 
         $booking = OnlineBooking::create([
-            'branch_id' => $validated['branch_id'] ?? BranchContext::active()?->id,
+            'tenant_id' => $tenant?->id ?? $branch?->tenant_id,
+            'branch_id' => $branch?->id,
             'booking_code' => OnlineBooking::generateUniqueCode(),
             'customer_name' => $validated['customer_name'],
             'phone' => $validated['phone'],
@@ -71,6 +91,16 @@ class OnlineBookingController extends Controller
     public function index(Request $request)
     {
         $bookings = OnlineBooking::with(['branch', 'convertedOrder'])
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = trim($request->search);
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('booking_code', 'like', "%{$search}%")
+                        ->orWhere('customer_name', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhere('whatsapp_number', 'like', "%{$search}%")
+                        ->orWhere('suit_type', 'like', "%{$search}%");
+                });
+            })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
             ->latest()
             ->paginate(15)
@@ -78,6 +108,10 @@ class OnlineBookingController extends Controller
 
         $notificationLogs = NotificationLog::with('order')->latest()->take(20)->get();
         $designs = Design::where('is_active', true)->orderBy('name')->get();
+
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('bookings._results', compact('bookings', 'designs'));
+        }
 
         return view('bookings.index', compact('bookings', 'notificationLogs', 'designs'));
     }
@@ -101,14 +135,20 @@ class OnlineBookingController extends Controller
     {
         $suit = trim($booking->suit_type);
 
-        return Design::where('is_active', true)
+        return Design::withoutGlobalScopes()
+            ->where('tenant_id', $booking->tenant_id)
+            ->where('is_active', true)
             ->where(function ($q) use ($suit) {
                 $q->where('category', 'like', "%{$suit}%")
                   ->orWhere('name', 'like', "%{$suit}%");
             })
             ->orderBy('display_order')
             ->first()
-            ?? Design::where('is_active', true)->orderBy('display_order')->first();
+            ?? Design::withoutGlobalScopes()
+                ->where('tenant_id', $booking->tenant_id)
+                ->where('is_active', true)
+                ->orderBy('display_order')
+                ->first();
     }
 
     public function approveAndConvert(Request $request, OnlineBooking $booking)
@@ -165,7 +205,10 @@ class OnlineBookingController extends Controller
 
             // Correct pricing: chosen design (or suit-type match) + price.
             $design = !empty($validated['design_id'])
-                ? Design::find($validated['design_id'])
+                ? Design::withoutGlobalScopes()
+                    ->where('tenant_id', $locked->tenant_id)
+                    ->where('is_active', true)
+                    ->find($validated['design_id'])
                 : self::matchDesign($locked);
             $quantity = (int) ($validated['quantity'] ?? 1);
             $unitPrice = isset($validated['unit_price']) && $validated['unit_price'] !== null

@@ -131,7 +131,7 @@
 
             <div class="mt-6 pt-5 border-t border-gray-100 text-center text-xs text-gray-500">
                 Are you a customer?
-                <a href="{{ route('ecommerce.login') }}" class="text-amber-600 font-semibold hover:underline ml-1">Go to Customer Portal</a>
+                <a href="{{ storefront_route('login') }}" class="text-amber-600 font-semibold hover:underline ml-1">Go to Customer Portal</a>
             </div>
         </div>
     </div>

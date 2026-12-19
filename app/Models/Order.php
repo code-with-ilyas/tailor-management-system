@@ -34,6 +34,7 @@ class Order extends Model
         'tax',
         'urgent_charges',
         'extra_charges',
+        'delivery_fee',
         'is_urgent',
         'total_amount',
         'paid_amount',
@@ -63,6 +64,7 @@ class Order extends Model
         'tax' => 'decimal:2',
         'urgent_charges' => 'decimal:2',
         'extra_charges' => 'decimal:2',
+        'delivery_fee' => 'decimal:2',
         'is_urgent' => 'boolean',
         'total_amount' => 'decimal:2',
         'paid_amount' => 'decimal:2',
@@ -256,6 +258,9 @@ class Order extends Model
         });
 
         if ($changed) {
+            if ($newStatus === self::STATUS_DELIVERED) {
+                app(\App\Services\CommissionService::class)->applyForDeliveredOrder($this->fresh());
+            }
             \App\Services\NotificationService::orderStatusChanged($this->fresh(), $newStatus);
             \App\Models\ActivityLog::record('status', 'orders', "Order {$this->order_number} moved to {$newStatus}.");
         }
@@ -274,7 +279,8 @@ class Order extends Model
             - \App\Support\Money::toPaisa($this->discount)
             + \App\Support\Money::toPaisa($this->tax)
             + \App\Support\Money::toPaisa($this->urgent_charges)
-            + \App\Support\Money::toPaisa($this->extra_charges);
+            + \App\Support\Money::toPaisa($this->extra_charges)
+            + \App\Support\Money::toPaisa($this->delivery_fee ?? 0);
 
         return \App\Support\Money::fromPaisa(max($paisa, 0));
     }

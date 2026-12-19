@@ -38,12 +38,21 @@ class SiteSettingController extends Controller
             'plans_heading', 'plans_subheading',
             'sidebar_card_title', 'sidebar_card_highlight', 'sidebar_card_subtitle',
             'footer_title', 'footer_description', 'footer_email',
+            'platform_whatsapp_number',
         ];
 
         foreach ($textKeys as $key) {
             if ($request->has($key)) {
                 SiteSetting::setValue($key, $request->input($key), $tenantId);
             }
+        }
+
+        if ($tenantId === null && $request->has('shop_registration_auto_approve')) {
+            SiteSetting::setValue(
+                'shop_registration_auto_approve',
+                $request->boolean('shop_registration_auto_approve') ? '1' : '0',
+                null
+            );
         }
 
         // Single image uploads (with reset support)

@@ -107,7 +107,7 @@
                                     <option value="">Select Design</option>
                                     @foreach($designs as $design)
                                     <option value="{{ $design->id }}" data-price="{{ $design->price }}" {{ $item->design_id == $design->id ? 'selected' : '' }}>
-                                        {{ $design->name }} - PKR {{ number_format($design->price, 0) }}
+                                        {{ $design->name }} - {{ \App\Support\Money::format($design->price) }}
                                     </option>
                                     @endforeach
                                 </select>
@@ -150,7 +150,7 @@
                             <div class="w-72 space-y-2">
                                 <div class="flex justify-between">
                                     <span class="text-gray-600">Subtotal:</span>
-                                    <span id="subtotal" class="font-semibold">PKR {{ number_format($order->subtotal, 2) }}</span>
+                                    <span id="subtotal" class="font-semibold">{{ \App\Support\Money::format($order->subtotal) }}</span>
                                 </div>
                                 <div class="flex justify-between">
                                     <span class="text-gray-600">Discount:</span>
@@ -164,7 +164,7 @@
                                 </div>
                                 <div class="flex justify-between pt-2 border-t">
                                     <span class="text-lg font-bold text-gray-800">Total:</span>
-                                    <span id="total" class="text-xl font-bold text-blue-600">PKR {{ number_format($order->total_amount, 2) }}</span>
+                                    <span id="total" class="text-xl font-bold text-blue-600">{{ \App\Support\Money::format($order->total_amount) }}</span>
                                 </div>
                                 <input type="hidden" name="subtotal" id="subtotal_input" value="{{ $order->subtotal }}">
                                 <input type="hidden" name="total_amount" id="total_input" value="{{ $order->total_amount }}">
@@ -217,7 +217,7 @@
                     <option value="">Select Design</option>
                     @foreach($designs as $design)
                     <option value="{{ $design->id }}" data-price="{{ $design->price }}">
-                        {{ $design->name }} - PKR {{ number_format($design->price, 0) }}
+                        {{ $design->name }} - {{ \App\Support\Money::format($design->price) }}
                     </option>
                     @endforeach
                 </select>
@@ -291,8 +291,8 @@
         let tax = parseFloat(document.getElementById('tax')?.value) || 0;
         let total = subtotal - discount + tax;
         
-        document.getElementById('subtotal').innerHTML = `PKR ${subtotal.toFixed(2)}`;
-        document.getElementById('total').innerHTML = `PKR ${total.toFixed(2)}`;
+        document.getElementById('subtotal').innerHTML = `Rs ${Math.round(subtotal).toLocaleString('en-US')}`;
+        document.getElementById('total').innerHTML = `Rs ${Math.round(total).toLocaleString('en-US')}`;
         document.getElementById('subtotal_input').value = subtotal;
         document.getElementById('total_input').value = total;
     }

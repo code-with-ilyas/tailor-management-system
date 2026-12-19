@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $currency = $activeBranch->currency_symbol ?? 'Rs.';
+    $currency = 'Rs';
 @endphp
 
 <div class="bg-[#141418] text-white rounded-3xl p-6 sm:p-8 mb-8 border border-amber-500/20 flex items-center justify-between">
@@ -12,7 +12,7 @@
         <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Your Selection</span>
         <h1 class="text-2xl sm:text-3xl font-bold mt-1">Shopping Cart</h1>
     </div>
-    <a href="{{ route('ecommerce.shop') }}" class="text-sm text-amber-400 hover:text-amber-300 font-medium">
+    <a href="{{ storefront_route('shop') }}" class="text-sm text-amber-400 hover:text-amber-300 font-medium">
         <i class="fas fa-arrow-left mr-1"></i> Continue Shopping
     </a>
 </div>
@@ -32,7 +32,7 @@
                         </div>
                         <div>
                             <h3 class="font-bold text-gray-900">{{ $item['name'] }}</h3>
-                            <p class="text-amber-600 font-semibold text-sm">{{ $currency }} {{ number_format($item['price'], 0) }}</p>
+                            <p class="text-amber-600 font-semibold text-sm">{{ \App\Support\Money::format($item['price']) }}</p>
                         </div>
                     </div>
 
@@ -43,9 +43,9 @@
                             <button class="qty-btn w-8 h-8 text-gray-600 hover:bg-gray-100" data-id="{{ $id }}" data-change="1">+</button>
                         </div>
                         <div class="text-right min-w-[80px]">
-                            <p class="font-bold text-gray-900">{{ $currency }} {{ number_format($item['price'] * $item['quantity'], 0) }}</p>
+                            <p class="font-bold text-gray-900">{{ \App\Support\Money::format(\App\Support\Money::lineTotal($item['quantity'], $item['price'])) }}</p>
                         </div>
-                        <form action="{{ route('ecommerce.cart.remove', $id) }}" method="POST">
+                        <form action="{{ storefront_route('cart.remove', $id) }}" method="POST">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="text-red-500 hover:text-red-700 p-2">
@@ -59,7 +59,7 @@
         </div>
 
         <div class="mt-4 flex justify-end">
-            <form action="{{ route('ecommerce.cart.clear') }}" method="POST">
+            <form action="{{ storefront_route('cart.clear') }}" method="POST">
                 @csrf
                 <button type="submit" class="text-sm text-red-500 hover:text-red-700 font-medium">
                     <i class="fas fa-trash-alt mr-1"></i> Clear Cart
@@ -76,24 +76,24 @@
             <div class="space-y-2.5 border-b border-white/10 pb-4 text-sm">
                 <div class="flex justify-between text-gray-300">
                     <span>Subtotal:</span>
-                    <span class="font-semibold text-white">{{ $currency }} {{ number_format($total, 0) }}</span>
+                    <span class="font-semibold text-white">{{ \App\Support\Money::format($subtotal) }}</span>
                 </div>
                 <div class="flex justify-between text-gray-300">
-                    <span>Shipping:</span>
-                    <span class="text-emerald-400 font-medium">Free</span>
+                    <span>Delivery Fee:</span>
+                    <span class="font-semibold text-white">{{ \App\Support\Money::toPaisa($deliveryFee) > 0 ? \App\Support\Money::format($deliveryFee) : 'Free' }}</span>
                 </div>
                 <div class="flex justify-between text-gray-300">
                     <span>Tax (5%):</span>
-                    <span class="font-semibold text-white">{{ $currency }} {{ number_format($total * 0.05, 0) }}</span>
+                    <span class="font-semibold text-white">{{ \App\Support\Money::format($tax) }}</span>
                 </div>
             </div>
 
             <div class="flex justify-between mt-4 pb-5">
                 <span class="text-base font-bold text-white">Total:</span>
-                <span class="text-xl font-bold text-amber-400">{{ $currency }} {{ number_format($total + ($total * 0.05), 0) }}</span>
+                <span class="text-xl font-bold text-amber-400">{{ \App\Support\Money::format($total) }}</span>
             </div>
 
-            <a href="{{ route('ecommerce.checkout') }}" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-[#141418] py-3.5 rounded-xl font-bold transition block text-center shadow-md">
+            <a href="{{ storefront_route('checkout') }}" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-[#141418] py-3.5 rounded-xl font-bold transition block text-center shadow-md">
                 Proceed to Checkout <i class="fas fa-arrow-right ml-1.5"></i>
             </a>
         </div>
@@ -107,7 +107,7 @@
     </div>
     <h2 class="text-2xl font-bold text-gray-900 mb-2">Your cart is empty</h2>
     <p class="text-gray-500 mb-6 text-sm">Explore our bespoke designs and add your favorite styles.</p>
-    <a href="{{ route('ecommerce.shop') }}" class="bg-[#141418] hover:bg-gray-900 text-amber-400 px-7 py-3 rounded-xl font-bold transition inline-block">
+    <a href="{{ storefront_route('shop') }}" class="bg-[#141418] hover:bg-gray-900 text-amber-400 px-7 py-3 rounded-xl font-bold transition inline-block">
         Explore Designs
     </a>
 </div>
@@ -122,7 +122,7 @@
             const newQty = parseInt(input.value) + change;
             if (newQty < 1) return;
 
-            fetch('{{ route("ecommerce.cart.update") }}', {
+            fetch('{{ storefront_route("cart.update") }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

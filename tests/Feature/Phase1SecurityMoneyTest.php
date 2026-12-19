@@ -220,7 +220,13 @@ class Phase1SecurityMoneyTest extends TestCase
     public function test_suspended_tenant_is_blocked(): void
     {
         $this->tenantA->update(['status' => 'suspended']);
-        $this->actingAs($this->adminA)->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->actingAs($this->adminA)->get(route('dashboard'))->assertOk();
+        $this->actingAs($this->adminA)->get(route('subscription.locked'))->assertOk();
+        $this->actingAs($this->adminA)->post(route('customers.store'), [
+            'name' => 'Blocked Customer',
+            'phone' => '03000000000',
+        ])->assertRedirect(route('subscription.locked'));
+        $this->assertDatabaseMissing('customers', ['name' => 'Blocked Customer']);
     }
 
     // ---------- Money integrity ----------
@@ -374,7 +380,7 @@ class Phase1SecurityMoneyTest extends TestCase
         $this->post(route('ecommerce.register'), [
             'name' => 'New Customer', 'email' => 'new@test.local', 'phone' => '03007777777',
             'password' => 'Customer@123', 'password_confirmation' => 'Customer@123',
-        ])->assertRedirect(route('ecommerce.account'));
+        ])->assertRedirect(route('storefront.account', ['tenantSlug' => $this->tenantA->slug]));
 
         $this->assertAuthenticated('customer');
         $this->get(route('ecommerce.profile'))->assertOk();

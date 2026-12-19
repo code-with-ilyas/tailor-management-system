@@ -14,7 +14,15 @@ class InventoryController extends Controller
     public function index(Request $request)
     {
         $items = InventoryItem::with('supplier')
-            ->when($request->filled('search'), fn ($q) => $q->where('name', 'like', '%' . trim($request->search) . '%'))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = trim($request->search);
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%")
+                        ->orWhere('category', 'like', "%{$search}%")
+                        ->orWhereHas('supplier', fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
+                });
+            })
             ->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))
             ->when($request->boolean('low_stock'), fn ($q) => $q->whereColumn('quantity', '<=', 'min_stock_alert'))
             ->latest()
@@ -24,8 +32,13 @@ class InventoryController extends Controller
         $lowStockCount = InventoryItem::whereColumn('quantity', '<=', 'min_stock_alert')->count();
         $suppliers = Supplier::orderBy('name')->get();
         $recentTransactions = StockTransaction::with(['item', 'supplier'])->latest()->take(10)->get();
+        $categories = InventoryItem::query()->select('category')->distinct()->orderBy('category')->pluck('category');
 
-        return view('inventory.index', compact('items', 'lowStockCount', 'suppliers', 'recentTransactions'));
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('inventory._results', compact('items', 'lowStockCount', 'suppliers', 'categories'));
+        }
+
+        return view('inventory.index', compact('items', 'lowStockCount', 'suppliers', 'recentTransactions', 'categories'));
     }
 
     public function storeItem(Request $request)

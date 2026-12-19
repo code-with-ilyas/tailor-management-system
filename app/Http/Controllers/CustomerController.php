@@ -28,6 +28,10 @@ class CustomerController extends Controller
 
         $customers = $query->latest()->paginate(15)->withQueryString();
 
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('customers._results', compact('customers'));
+        }
+
         return view('customers.index', compact('customers'));
     }
 
@@ -57,9 +61,11 @@ class CustomerController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
+        $openingBalance = $this->openingBalanceForStore($request);
+
         $customer = Customer::create([
             'branch_id' => $request->branch_id ?: \App\Services\BranchContext::active()?->id,
-            'opening_balance' => $request->opening_balance ?? 0,
+            'opening_balance' => $openingBalance,
             'notes' => $request->notes,
             'name' => $request->name,
             'email' => $request->email,
@@ -172,9 +178,11 @@ class CustomerController extends Controller
             return back()->withErrors(['branch_id' => 'The selected branch is not available.'])->withInput();
         }
 
+        $openingBalance = $this->openingBalanceForUpdate($request, $customer);
+
         $customer->update([
             'branch_id' => $request->branch_id ?: $customer->branch_id,
-            'opening_balance' => $request->opening_balance ?? $customer->opening_balance,
+            'opening_balance' => $openingBalance,
             'notes' => $request->notes ?? $customer->notes,
             'name' => $request->name,
             'email' => $request->email,
@@ -187,6 +195,40 @@ class CustomerController extends Controller
 
         return redirect()->route('customers.index')
             ->with('success', 'Customer updated successfully!');
+    }
+
+    private function canManageOpeningBalance(): bool
+    {
+        return auth()->user()?->hasRole(['master_admin', 'admin']) ?? false;
+    }
+
+    private function openingBalanceForStore(Request $request): string
+    {
+        $value = $request->input('opening_balance', 0);
+        if (!$this->canManageOpeningBalance() && \App\Support\Money::toPaisa($value ?: 0) !== 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'opening_balance' => 'Only an admin can set a customer opening balance.',
+            ]);
+        }
+
+        return \App\Support\Money::fromPaisa(\App\Support\Money::toPaisa($value ?: 0));
+    }
+
+    private function openingBalanceForUpdate(Request $request, Customer $customer): string
+    {
+        if (!$request->has('opening_balance')) {
+            return (string) $customer->opening_balance;
+        }
+
+        $value = $request->input('opening_balance', 0);
+        if (!$this->canManageOpeningBalance()
+            && \App\Support\Money::toPaisa($value ?: 0) !== \App\Support\Money::toPaisa($customer->opening_balance)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'opening_balance' => 'Only an admin can change a customer opening balance.',
+            ]);
+        }
+
+        return \App\Support\Money::fromPaisa(\App\Support\Money::toPaisa($value ?: 0));
     }
 
     /**

@@ -51,7 +51,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Currency Symbol *</label>
-                <input type="text" name="currency_symbol" value="{{ old('currency_symbol', 'Rs.') }}" required class="w-full rounded-lg border-gray-300">
+                <input type="text" name="currency_symbol" value="{{ old('currency_symbol', 'Rs') }}" required class="w-full rounded-lg border-gray-300">
             </div>
         </div>
 

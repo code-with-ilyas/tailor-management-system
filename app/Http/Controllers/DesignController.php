@@ -11,10 +11,32 @@ class DesignController extends Controller
     /**
      * Display a listing of designs.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $designs = Design::latest()->paginate(10);
-        return view('designs.index', compact('designs'));
+        $query = Design::query();
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('category', 'like', "%{$search}%")
+                  ->orWhere('gender', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        $query->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))
+              ->when($request->filled('gender'), fn ($q) => $q->where('gender', $request->gender));
+
+        $categories = Design::query()->select('category')->distinct()->orderBy('category')->pluck('category');
+        $genders = Design::query()->select('gender')->distinct()->orderBy('gender')->pluck('gender');
+        $designs = $query->latest()->paginate(12)->withQueryString();
+
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('designs._results', compact('designs', 'categories', 'genders'));
+        }
+
+        return view('designs.index', compact('designs', 'categories', 'genders'));
     }
 
     /**

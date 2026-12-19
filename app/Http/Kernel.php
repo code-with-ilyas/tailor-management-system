@@ -72,5 +72,6 @@ class Kernel extends HttpKernel
         'branch.access' => \App\Http\Middleware\EnsureBranchAccess::class,
         'module' => \App\Http\Middleware\EnsureModuleAccess::class,
         'feature' => \App\Http\Middleware\EnsureTenantFeature::class,
+        'storefront' => \App\Http\Middleware\ResolveStorefrontTenant::class,
     ];
 }

@@ -224,6 +224,26 @@
 
             <!-- Main Content -->
             <main class="p-4 lg:p-6 flex-1">
+                @php
+                    $subscriptionTenant = auth()->user()?->tenant;
+                    $subscriptionState = $subscriptionTenant && !auth()->user()->isMasterAdmin() ? $subscriptionTenant->lifecycleState() : null;
+                @endphp
+                @if($subscriptionState === 'trial')
+                    <div class="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+                        <span><i class="fas fa-clock mr-2"></i>Free trial active — {{ $subscriptionTenant->daysRemaining() ?? 0 }} day(s) remaining (ends {{ $subscriptionTenant->trial_ends_at?->format('d M Y') }}).</span>
+                        <a href="{{ route('subscription.index') }}" class="font-bold underline">View Plan &amp; Usage</a>
+                    </div>
+                @elseif($subscriptionState === 'past_due')
+                    <div class="mb-4 p-3.5 rounded-xl bg-orange-50 border border-orange-200 text-orange-900 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+                        <span><i class="fas fa-exclamation-triangle mr-2"></i>Subscription payment is due. Grace period ends {{ $subscriptionTenant->graceEndsAt()?->format('d M Y') }} — please renew to avoid read-only access.</span>
+                        <a href="{{ route('subscription.index') }}" class="font-bold underline">Renew Now</a>
+                    </div>
+                @elseif(in_array($subscriptionState, ['suspended', 'pending_approval'], true))
+                    <div class="mb-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+                        <span><i class="fas fa-lock mr-2"></i>{{ $subscriptionState === 'pending_approval' ? 'Your shop approval is pending.' : 'Your shop is in read-only mode until the subscription is renewed.' }}</span>
+                        <a href="{{ route('subscription.locked') }}" class="font-bold underline">View Details</a>
+                    </div>
+                @endif
                 @yield('content')
             </main>
 
@@ -290,6 +310,84 @@
                 const searchTerm = this.value.toLowerCase();
                 document.querySelectorAll('tbody tr').forEach(row => {
                     row.style.display = row.textContent.toLowerCase().includes(searchTerm) ? '' : 'none';
+                });
+            });
+
+            // Shared live search: type-and-filter with AJAX partial swap.
+            // Forms opt in with data-live-search + data-live-target="#id".
+            document.querySelectorAll('form[data-live-search]').forEach(function(form) {
+                const targetSelector = form.getAttribute('data-live-target');
+                const target = targetSelector ? document.querySelector(targetSelector) : null;
+                if (!target) return;
+
+                let timer = null;
+                let requestSeq = 0;
+
+                const bindPagination = function() {
+                    target.querySelectorAll('a[href]').forEach(function(link) {
+                        const href = link.getAttribute('href') || '';
+                        if (!href.includes('page=')) return;
+                        link.addEventListener('click', function(event) {
+                            event.preventDefault();
+                            loadResults(href);
+                        });
+                    });
+                };
+
+                const loadResults = function(url) {
+                    const seq = ++requestSeq;
+                    const requestUrl = new URL(url, window.location.origin);
+                    requestUrl.searchParams.set('ajax', '1');
+                    target.style.opacity = '0.55';
+
+                    fetch(requestUrl.toString(), {
+                        credentials: 'same-origin',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }
+                    })
+                        .then(function(response) {
+                            if (!response.ok) throw new Error('Live search failed');
+                            return response.text();
+                        })
+                        .then(function(html) {
+                            if (seq !== requestSeq) return;
+                            target.innerHTML = html;
+                            bindPagination();
+                            const cleanUrl = new URL(url, window.location.origin);
+                            cleanUrl.searchParams.delete('ajax');
+                            window.history.replaceState({}, '', cleanUrl.toString());
+                        })
+                        .catch(function() {
+                            if (seq === requestSeq) form.submit();
+                        })
+                        .finally(function() {
+                            if (seq === requestSeq) target.style.opacity = '';
+                        });
+                };
+
+                const schedule = function() {
+                    window.clearTimeout(timer);
+                    timer = window.setTimeout(function() {
+                        const params = new URLSearchParams(new FormData(form));
+                        params.delete('page');
+                        loadResults(form.action + '?' + params.toString());
+                    }, 300);
+                };
+
+                form.addEventListener('submit', function(event) {
+                    event.preventDefault();
+                    schedule();
+                });
+                form.querySelectorAll('input, select, textarea').forEach(function(field) {
+                    field.addEventListener('input', schedule);
+                    field.addEventListener('change', schedule);
+                });
+                bindPagination();
+            });
+
+            // Report filters apply immediately on change (no Apply button).
+            document.querySelectorAll('form[data-auto-submit] select, form[data-auto-submit] input').forEach(function(field) {
+                field.addEventListener('change', function() {
+                    field.form?.requestSubmit();
                 });
             });
         })();

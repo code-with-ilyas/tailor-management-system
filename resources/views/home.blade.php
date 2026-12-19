@@ -38,7 +38,7 @@
                 </p>
 
                 <!-- Quick Order Tracking Bar -->
-                <form action="{{ route('ecommerce.track-order') }}" method="GET" class="bg-white/5 border border-amber-500/25 rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-xl">
+                <form action="{{ storefront_route('track-order') }}" method="GET" class="bg-white/5 border border-amber-500/25 rounded-2xl p-2 flex flex-col sm:flex-row gap-2 max-w-xl">
                     <div class="flex-1 flex items-center px-3">
                         <i class="fas fa-receipt text-amber-400 mr-2.5"></i>
                         <input type="text" name="order_number" placeholder="Enter Order # to track status..." class="w-full bg-transparent border-0 text-white placeholder-gray-400 text-sm focus:outline-none py-2">
@@ -49,9 +49,14 @@
                 </form>
 
                 <div class="flex flex-wrap gap-3 pt-1">
-                    <a href="{{ route('ecommerce.shop') }}" class="inline-flex items-center px-6 py-3 bg-white text-[#141418] font-bold rounded-xl hover:bg-amber-400 transition shadow-lg">
+                    <a href="{{ storefront_route('shop') }}" class="inline-flex items-center px-6 py-3 bg-white text-[#141418] font-bold rounded-xl hover:bg-amber-400 transition shadow-lg">
                         Explore Designs <i class="fas fa-arrow-right ml-2"></i>
                     </a>
+                    @guest
+                        <a href="{{ route('shop.register') }}" class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-bold rounded-xl hover:from-amber-400 hover:to-amber-500 transition shadow-lg">
+                            <i class="fas fa-store mr-2"></i> Start Free Trial
+                        </a>
+                    @endguest
                     @if($waNumber)
                         <a href="https://wa.me/{{ $waNumber }}" target="_blank" class="inline-flex items-center px-6 py-3 bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold rounded-xl hover:bg-emerald-500/25 transition">
                             <i class="fab fa-whatsapp mr-2 text-lg"></i> WhatsApp Atelier
@@ -141,7 +146,7 @@
                 <h2 class="text-3xl font-bold text-gray-900 mt-1">{{ $settings['featured_section_title'] }}</h2>
                 <p class="text-gray-600 mt-1">{{ $settings['featured_section_subtitle'] }}</p>
             </div>
-            <a href="{{ route('ecommerce.shop') }}" class="inline-flex items-center px-5 py-2.5 bg-[#141418] text-amber-400 text-sm font-semibold rounded-xl hover:bg-gray-800 transition">
+            <a href="{{ storefront_route('shop') }}" class="inline-flex items-center px-5 py-2.5 bg-[#141418] text-amber-400 text-sm font-semibold rounded-xl hover:bg-gray-800 transition">
                 View All Designs <i class="fas fa-arrow-right ml-2"></i>
             </a>
         </div>
@@ -149,7 +154,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             @forelse($featuredDesigns as $design)
                 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-xl transition group">
-                    <a href="{{ route('ecommerce.design', $design->slug) }}" class="block h-52 bg-gradient-to-br from-[#1b1b22] to-[#2a2a34] flex items-center justify-center overflow-hidden">
+                    <a href="{{ storefront_route('design', $design->slug) }}" class="block h-52 bg-gradient-to-br from-[#1b1b22] to-[#2a2a34] flex items-center justify-center overflow-hidden">
                         @if($design->image)
                             <img src="{{ asset('uploads/designs/' . $design->image) }}" alt="{{ $design->name }}" class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
                         @else
@@ -161,12 +166,12 @@
                             <span class="text-[11px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full">{{ ucfirst($design->category) }}</span>
                             <span class="text-[11px] font-medium bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">{{ ucfirst($design->gender) }}</span>
                         </div>
-                        <a href="{{ route('ecommerce.design', $design->slug) }}" class="block font-bold text-gray-900 hover:text-amber-600 transition mb-1">
+                        <a href="{{ storefront_route('design', $design->slug) }}" class="block font-bold text-gray-900 hover:text-amber-600 transition mb-1">
                             {{ $design->name }}
                         </a>
                         <div class="flex justify-between items-center pt-3 border-t border-gray-100 mt-3">
-                            <span class="text-lg font-bold text-gray-900">{{ $currency }} {{ number_format($design->price, 0) }}</span>
-                            <form action="{{ route('ecommerce.cart.add') }}" method="POST">
+                            <span class="text-lg font-bold text-gray-900">{{ \App\Support\Money::format($design->price) }}</span>
+                            <form action="{{ storefront_route('cart.add') }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="design_id" value="{{ $design->id }}">
                                 <button type="submit" class="px-3.5 py-2 bg-[#141418] text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-500 hover:text-[#141418] transition">

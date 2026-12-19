@@ -63,11 +63,15 @@ class MeasurementController extends Controller
             ->when($request->filled('search'), function ($q) use ($request) {
                 $s = trim($request->search);
                 $q->where('name', 'like', "%{$s}%")
-                  ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%"));
+                  ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%")->orWhere('whatsapp_number', 'like', "%{$s}%"));
             })
             ->latest()
             ->paginate(15)
             ->withQueryString();
+
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return view('measurements._results', compact('measurements'));
+        }
 
         return view('measurements.index', compact('measurements'));
     }

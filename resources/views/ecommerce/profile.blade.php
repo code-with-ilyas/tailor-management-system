@@ -15,7 +15,7 @@
             </div>
         </div>
 
-        <form method="POST" action="{{ route('ecommerce.profile.update') }}" class="space-y-4">
+        <form method="POST" action="{{ storefront_route('profile.update') }}" class="space-y-4">
             @csrf
             <div>
                 <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
@@ -61,9 +61,9 @@
         </form>
 
         <div class="flex flex-wrap gap-3 mt-6">
-            <a href="{{ route('ecommerce.account') }}" class="px-4 py-2 rounded-full border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">My Account</a>
-            <a href="{{ route('ecommerce.orders') }}" class="px-4 py-2 rounded-full border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">My Orders</a>
-            <a href="{{ route('ecommerce.measurements') }}" class="px-4 py-2 rounded-full border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">My Measurements</a>
+            <a href="{{ storefront_route('account') }}" class="px-4 py-2 rounded-full border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">My Account</a>
+            <a href="{{ storefront_route('orders') }}" class="px-4 py-2 rounded-full border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">My Orders</a>
+            <a href="{{ storefront_route('measurements') }}" class="px-4 py-2 rounded-full border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">My Measurements</a>
         </div>
     </div>
 </div>

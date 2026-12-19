@@ -127,6 +127,27 @@
                         @enderror
                     </div>
                     
+                    <!-- Opening Balance -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-wallet mr-1 text-amber-500"></i> Opening Balance / Baqaya (Rs)
+                        </label>
+                        <input type="number" name="opening_balance" step="0.01" value="{{ old('opening_balance', $customer->opening_balance) }}"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amber-500 @error('opening_balance') border-red-500 @enderror"
+                               {{ auth()->user()->hasRole(['master_admin', 'admin']) ? '' : 'disabled' }}>
+                        <p class="text-xs text-gray-500 mt-1">Current ledger balance: {{ \App\Support\Money::format($customer->balance_due) }}. Admin only.</p>
+                        @error('opening_balance')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                    </div>
+
+                    <!-- Notes -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-sticky-note mr-1 text-gray-400"></i> Notes
+                        </label>
+                        <input type="text" name="notes" value="{{ old('notes', $customer->notes) }}" placeholder="Optional customer note"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amber-500">
+                    </div>
+                    
                     <!-- Status -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
@@ -153,7 +174,7 @@
                                 <p class="text-xs text-gray-500">Total Orders</p>
                             </div>
                             <div class="text-center">
-                                <p class="text-2xl font-bold text-green-600">PKR {{ number_format($customer->orders->sum('total_amount'), 0) }}</p>
+                                <p class="text-2xl font-bold text-green-600">{{ \App\Support\Money::format($customer->orders->where('status', '!=', \App\Models\Order::STATUS_CANCELLED)->sum('total_amount')) }}</p>
                                 <p class="text-xs text-gray-500">Total Spent</p>
                             </div>
                             <div class="text-center">

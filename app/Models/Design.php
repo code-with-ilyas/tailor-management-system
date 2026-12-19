@@ -33,14 +33,33 @@ class Design extends Model
         'display_order' => 'integer',
     ];
 
-    // Auto generate slug
+    // Auto generate a tenant-unique slug when one is not supplied.
     protected static function boot()
     {
         parent::boot();
 
         static::creating(function ($design) {
-            $design->slug = Str::slug($design->name);
+            if (empty($design->slug)) {
+                $design->slug = static::uniqueSlugForTenant($design->name, $design->tenant_id);
+            }
         });
+    }
+
+    public static function uniqueSlugForTenant(string $name, ?int $tenantId, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'design';
+        $slug = $base;
+        $i = 2;
+
+        while (static::withoutGlobalScopes()
+            ->where('slug', $slug)
+            ->where('tenant_id', $tenantId)
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+
+        return $slug;
     }
 
     // Relationships
@@ -82,7 +101,6 @@ class Design extends Model
     // Get formatted price
     public function getFormattedPriceAttribute()
     {
-        $symbol = \App\Services\BranchContext::active()?->currency_symbol ?? 'PKR';
-        return $symbol . ' ' . number_format($this->price, 2);
+        return \App\Support\Money::format($this->price);
     }
 }

@@ -45,32 +45,22 @@
         </form>
     </div>
 
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-        <table class="w-full text-sm text-left">
-            <thead>
-                <tr>
-                    <th class="px-5 py-3.5">Date</th>
-                    <th class="px-5 py-3.5">Staff Member</th>
-                    <th class="px-5 py-3.5">Type</th>
-                    <th class="px-5 py-3.5">Suits</th>
-                    <th class="px-5 py-3.5 text-right">Amount</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse($payouts as $p)
-                <tr>
-                    <td class="px-5 py-3.5 text-gray-600">{{ $p->payout_date?->format('d M Y') }}</td>
-                    <td class="px-5 py-3.5 font-semibold text-gray-900">{{ $p->user->name ?? '-' }}</td>
-                    <td class="px-5 py-3.5 capitalize">{{ $p->payout_type }}</td>
-                    <td class="px-5 py-3.5">{{ $p->suits_completed }}</td>
-                    <td class="px-5 py-3.5 text-right font-bold text-emerald-600">{{ $currency }} {{ number_format($p->amount, 0) }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="5" class="px-5 py-8 text-center text-gray-500">No payouts recorded yet.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+    <form method="GET" action="{{ route('staff.payouts') }}" data-live-search data-live-target="#staff-payout-results" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+                <i class="fas fa-search absolute left-4 top-3.5 text-gray-400"></i>
+                <input type="search" name="search" value="{{ request('search') }}" placeholder="Search by staff, order number or payout type..." autocomplete="off" class="w-full pl-11 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <select name="status" class="px-3 py-2.5 border border-gray-200 rounded-xl text-sm">
+                <option value="">All Statuses</option>
+                <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
+                <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>Paid</option>
+            </select>
+        </div>
+    </form>
+
+    <div id="staff-payout-results">
+        @include('staff._payout_results')
     </div>
-    <div>{{ $payouts->links() }}</div>
 </div>
 @endsection
