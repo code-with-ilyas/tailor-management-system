@@ -18,6 +18,11 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo data must never seed in production.
+        if (app()->environment('production')) {
+            return;
+        }
+
         if (!filter_var(env('SEED_DEMO_USERS', false), FILTER_VALIDATE_BOOLEAN)) {
             return;
         }

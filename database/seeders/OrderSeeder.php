@@ -9,6 +9,11 @@ class OrderSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo data must never seed in production.
+        if (app()->environment('production')) {
+            return;
+        }
+
         $orders = [
             [
                 'order_number' => 'ORD-00001',

@@ -9,6 +9,11 @@ class CustomerSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo data must never seed in production.
+        if (app()->environment('production')) {
+            return;
+        }
+
         $customers = [
             [
                 'name' => 'Ahmed Khan',

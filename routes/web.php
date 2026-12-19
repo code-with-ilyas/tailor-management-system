@@ -12,6 +12,7 @@ use App\Http\Controllers\MeasurementController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\EcommerceController;
@@ -123,6 +124,10 @@ Route::middleware(['auth', 'tenant.active', 'branch.access', 'role:master_admin,
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Global Search (name / phone / Tracking ID -> Customer Page)
+    Route::get('/search', [GlobalSearchController::class, 'index'])->name('search.index');
+    Route::get('/search/suggest', [GlobalSearchController::class, 'suggest'])->name('search.suggest');
 
     // Own subscription / plan usage (read-only access remains while locked)
     Route::get('/subscription', [SubscriptionController::class, 'index'])->name('subscription.index');

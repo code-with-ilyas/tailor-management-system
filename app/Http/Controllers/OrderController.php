@@ -22,12 +22,24 @@ class OrderController extends Controller
 
         if ($request->filled('search')) {
             $search = trim($request->search);
-            $query->where(function ($q) use ($search) {
+            $clean = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $search));
+            $trackingNeedle = str_starts_with($clean, 'TRK') ? substr($clean, 3) : $clean;
+            $phoneVariants = \App\Services\GlobalSearchService::phoneVariants($search);
+            $query->where(function ($q) use ($search, $clean, $trackingNeedle, $phoneVariants) {
                 $q->where('order_number', 'like', "%{$search}%")
-                  ->orWhereHas('customer', function ($cq) use ($search) {
+                  ->orWhere('tracking_code', 'like', "%{$search}%");
+                if ($trackingNeedle !== '') {
+                    $q->orWhereRaw("REPLACE(UPPER(tracking_code), '-', '') LIKE ?", ['%' . $trackingNeedle . '%'])
+                      ->orWhereRaw("REPLACE(UPPER(order_number), '-', '') LIKE ?", ['%' . $clean . '%']);
+                }
+                $q->orWhereHas('customer', function ($cq) use ($search, $phoneVariants) {
                       $cq->where('name', 'like', "%{$search}%")
                          ->orWhere('phone', 'like', "%{$search}%")
                          ->orWhere('whatsapp_number', 'like', "%{$search}%");
+                      foreach ($phoneVariants as $variant) {
+                          $cq->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), '.', '') LIKE ?", ["%{$variant}%"])
+                             ->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(whatsapp_number, ' ', ''), '-', ''), '+', ''), '(', ''), ')', ''), '.', '') LIKE ?", ["%{$variant}%"]);
+                      }
                   })
                   ->orWhereHas('tailor', fn ($tq) => $tq->where('name', 'like', "%{$search}%"));
             });

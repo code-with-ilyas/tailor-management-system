@@ -9,6 +9,11 @@ class OrderItemSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo data must never seed in production.
+        if (app()->environment('production')) {
+            return;
+        }
+
         // Order 1 items
         OrderItem::create([
             'order_id' => 1,
