@@ -254,11 +254,21 @@
                     <i class="fas fa-arrow-left"></i>
                     <span>Back to Orders</span>
                 </a>
-                <button onclick="window.print()" 
-                        class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg transition">
+                <a href="{{ route('invoices.a4', ['order' => $order, 'print' => 1]) }}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 bg-[#141418] hover:bg-black text-amber-400 px-5 py-2.5 rounded-lg transition">
                     <i class="fas fa-print"></i>
-                    <span>Print Order</span>
-                </button>
+                    <span>Print A4 Slip</span>
+                </a>
+                <a href="{{ route('invoices.thermal', ['order' => $order, 'print' => 1]) }}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 bg-gray-800 hover:bg-gray-900 text-amber-400 px-5 py-2.5 rounded-lg transition">
+                    <i class="fas fa-receipt"></i>
+                    <span>Thermal Receipt</span>
+                </a>
+                <a href="{{ route('invoices.pdf', $order) }}"
+                   class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg transition">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>Download PDF</span>
+                </a>
             </div>
             
         </div>

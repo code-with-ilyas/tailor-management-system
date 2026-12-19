@@ -111,6 +111,11 @@ class CheckoutController extends Controller
             }
         }
 
+        if (!\App\Support\FormToken::consume($request, 'checkout')) {
+            return redirect()->to(storefront_route('cart'))
+                ->with('error', 'This checkout was already submitted. Please check your orders before placing another one.');
+        }
+
         $order = DB::transaction(function () use ($request, $validated, $cart, $customer, $tenant, $branch, $measurementId) {
             $designIds = collect($cart)->pluck('id')->map(fn ($id) => (int) $id)->all();
             $designs = StorefrontContext::designsQuery()

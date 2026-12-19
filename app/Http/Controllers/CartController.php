@@ -7,6 +7,12 @@ use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
+    /** JSON cart item count for the storefront header badge. */
+    public function count()
+    {
+        return response()->json(['count' => count(StorefrontContext::cart())]);
+    }
+
     public function index()
     {
         $cart = StorefrontContext::validatedCart();

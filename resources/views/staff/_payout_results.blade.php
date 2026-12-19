@@ -25,8 +25,11 @@
                     <td class="px-5 py-3.5 text-right whitespace-nowrap">
                         @if($p->status !== 'paid')
                         <form action="{{ route('staff.payouts.mark-paid', $p) }}" method="POST" class="inline">@csrf<button type="submit" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">Mark Paid</button></form>
+                        @if(auth()->user()->hasRole(['master_admin', 'admin', 'accountant']))
+                        <form action="{{ route('staff.payouts.destroy', $p) }}" method="POST" class="inline" onsubmit="return confirm('Delete this pending payout?')">@csrf @method('DELETE')<button type="submit" class="ml-2 text-red-500 hover:text-red-700 text-xs font-semibold">Delete</button></form>
                         @endif
-                        <a href="{{ route('staff.payouts.slip', $p) }}" target="_blank" class="ml-2 text-amber-700 hover:underline text-xs font-semibold">Print Slip</a>
+                        @endif
+                        <a href="{{ route('staff.payouts.slip', ['payout' => $p, 'print' => 1]) }}" target="_blank" class="ml-2 text-amber-700 hover:underline text-xs font-semibold">Print Slip</a>
                     </td>
                 </tr>
                 @empty

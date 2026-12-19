@@ -21,54 +21,35 @@
         </a>
     </div>
 
-    <!-- Success/Error Messages -->
-    @if(session('success'))
-    <div class="p-4 rounded-lg bg-green-50 border-l-4 border-green-500 text-green-700">
-        <div class="flex items-center">
-            <i class="fas fa-check-circle mr-2"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    </div>
-    @endif
-
-    @if(session('error'))
-    <div class="p-4 rounded-lg bg-red-50 border-l-4 border-red-500 text-red-700">
-        <div class="flex items-center">
-            <i class="fas fa-exclamation-circle mr-2"></i>
-            <span>{{ session('error') }}</span>
-        </div>
-    </div>
-    @endif
-
     <!-- Stats Cards -->
     <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
         <div class="bg-white rounded-xl shadow-sm p-3 text-center border-l-4 border-gray-500">
             <p class="text-xs text-gray-500">All Orders</p>
-            <p class="text-xl font-bold text-gray-800">{{ \App\Models\Order::count() }}</p>
+            <p class="text-xl font-bold text-gray-800">{{ $statusCounts->sum() }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-3 text-center border-l-4 border-yellow-500">
             <p class="text-xs text-gray-500">Pending</p>
-            <p class="text-xl font-bold text-yellow-600">{{ \App\Models\Order::where('status', 'pending')->count() }}</p>
+            <p class="text-xl font-bold text-yellow-600">{{ $statusCounts['pending'] ?? 0 }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-3 text-center border-l-4 border-blue-500">
             <p class="text-xs text-gray-500">Confirmed</p>
-            <p class="text-xl font-bold text-blue-600">{{ \App\Models\Order::where('status', 'confirmed')->count() }}</p>
+            <p class="text-xl font-bold text-blue-600">{{ $statusCounts['confirmed'] ?? 0 }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-3 text-center border-l-4 border-purple-500">
             <p class="text-xs text-gray-500">Cutting</p>
-            <p class="text-xl font-bold text-purple-600">{{ \App\Models\Order::where('status', 'cutting')->count() }}</p>
+            <p class="text-xl font-bold text-purple-600">{{ $statusCounts['cutting'] ?? 0 }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-3 text-center border-l-4 border-indigo-500">
             <p class="text-xs text-gray-500">Stitching</p>
-            <p class="text-xl font-bold text-indigo-600">{{ \App\Models\Order::where('status', 'stitching')->count() }}</p>
+            <p class="text-xl font-bold text-indigo-600">{{ $statusCounts['stitching'] ?? 0 }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-3 text-center border-l-4 border-green-500">
             <p class="text-xs text-gray-500">Ready</p>
-            <p class="text-xl font-bold text-green-600">{{ \App\Models\Order::where('status', 'ready')->count() }}</p>
+            <p class="text-xl font-bold text-green-600">{{ $statusCounts['ready'] ?? 0 }}</p>
         </div>
         <div class="bg-white rounded-xl shadow-sm p-3 text-center border-l-4 border-red-500">
             <p class="text-xs text-gray-500">Delivered</p>
-            <p class="text-xl font-bold text-red-600">{{ \App\Models\Order::where('status', 'delivered')->count() }}</p>
+            <p class="text-xl font-bold text-red-600">{{ $statusCounts['delivered'] ?? 0 }}</p>
         </div>
     </div>
 

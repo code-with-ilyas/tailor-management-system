@@ -5,7 +5,7 @@ namespace App\Models\Scopes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
  use Illuminate\Database\Eloquent\Scope;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache;
 
 /**
  * Tenant + branch isolation for shop-owned records.
@@ -32,7 +32,7 @@ class TenantScope implements Scope
         $builder->where($table . '.tenant_id', $user->tenant_id);
 
         if ($user->branch_id && !in_array($user->role, ['admin', 'manager'], true)
-            && Schema::hasColumn($table, 'branch_id')) {
+            && SchemaCache::hasColumn($table, 'branch_id')) {
             $builder->where($table . '.branch_id', $user->branch_id);
         }
     }

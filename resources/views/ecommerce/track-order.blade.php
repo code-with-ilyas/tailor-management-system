@@ -22,9 +22,6 @@
         </div>
 
         <div class="p-6 sm:p-8">
-            @if(session('error'))
-                <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{{ session('error') }}</div>
-            @endif
             <form method="POST" action="{{ storefront_route('track-order.submit') }}" class="mb-6">
                 @csrf
                 <div class="flex flex-col sm:flex-row gap-3">

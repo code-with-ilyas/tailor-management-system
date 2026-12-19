@@ -36,15 +36,11 @@ class AdminUserSeeder extends Seeder
                 'subscription_type' => 'lifetime',
                 'subscription_ends_at' => null,
                 'grace_days' => 7,
-                'features' => [
-                    'orders' => true,
-                    'tracking' => true,
-                    'measurements' => true,
-                    'designs' => true,
-                    'payments' => true,
-                    'reports' => true,
-                    'ecommerce' => true,
-                ],
+                // The seeded main shop runs on Pro with every module on;
+                // without a plan the feature gates would lock Staff,
+                // Inventory, Expenses and Bookings on a fresh install.
+                'plan_id' => \App\Models\Plan::where('slug', 'pro')->value('id'),
+                'features' => array_fill_keys(array_keys(\App\Models\Plan::FEATURES), true),
             ]
         );
 

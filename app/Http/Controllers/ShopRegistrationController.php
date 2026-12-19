@@ -37,6 +37,10 @@ class ShopRegistrationController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
+        if (!\App\Support\FormToken::consume($request, 'shop-register')) {
+            return back()->withInput()->with('error', 'This registration was already submitted. Please log in with your new shop account.');
+        }
+
         $result = $onboarding->register($validated);
         $tenant = $result['tenant'];
         $user = $result['user'];

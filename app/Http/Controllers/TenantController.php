@@ -123,7 +123,7 @@ class TenantController extends Controller
                     mkdir($uploadDir, 0755, true);
                 }
                 $file = $request->file('profile_photo');
-                $photoFilename = 'owner_' . $tenant->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+                $photoFilename = 'owner_' . $tenant->id . '_' . time() . '.' . $file->extension();
                 $file->move($uploadDir, $photoFilename);
             }
 

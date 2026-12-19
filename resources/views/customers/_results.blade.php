@@ -46,7 +46,7 @@
                         </td>
                         <td class="px-6 py-4 text-center">
                             <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                {{ $customer->orders_count ?? $customer->orders->count() }} Orders
+                                {{ $customer->orders_count ?? 0 }} Orders
                             </span>
                         </td>
                         <td class="px-6 py-4 text-center">
@@ -72,7 +72,7 @@
                                    title="Edit Customer">
                                     <i class="fas fa-edit"></i>
                                 </a>
-                                @if($customer->orders->count() == 0)
+                                @if(($customer->orders_count ?? 0) == 0)
                                 <form action="{{ route('customers.destroy', $customer) }}" method="POST" class="inline">
                                     @csrf
                                     @method('DELETE')

@@ -21,25 +21,6 @@
         </a>
     </div>
 
-    <!-- Success/Error Messages -->
-    @if(session('success'))
-    <div class="p-4 rounded-lg bg-green-50 border-l-4 border-green-500 text-green-700">
-        <div class="flex items-center">
-            <i class="fas fa-check-circle mr-2"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    </div>
-    @endif
-
-    @if(session('error'))
-    <div class="p-4 rounded-lg bg-red-50 border-l-4 border-red-500 text-red-700">
-        <div class="flex items-center">
-            <i class="fas fa-exclamation-circle mr-2"></i>
-            <span>{{ session('error') }}</span>
-        </div>
-    </div>
-    @endif
-
     <form method="GET" action="{{ route('designs.index') }}" data-live-search data-live-target="#designs-results" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
         <div class="flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">

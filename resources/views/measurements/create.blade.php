@@ -33,13 +33,6 @@
         <form action="{{ route('measurements.store') }}" method="POST" class="p-6 space-y-6 bg-[#f8f8fa]">
             @csrf
 
-            @if(session('success'))
-                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
-                    <i class="fas fa-check-circle text-emerald-600"></i>
-                    <span>{{ session('success') }}</span>
-                </div>
-            @endif
-
             <!-- Customer Information -->
             <div class="p-5 rounded-2xl bg-white border border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                 <div class="md:col-span-2 space-y-2">

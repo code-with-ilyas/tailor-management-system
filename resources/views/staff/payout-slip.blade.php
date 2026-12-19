@@ -22,12 +22,20 @@
         .sign { display: flex; justify-content: space-between; margin-top: 42px; font-size: 13px; color: #4b5563; }
         .sign div { width: 42%; border-top: 1px solid #9ca3af; padding-top: 8px; }
         .print { text-align: center; margin: 18px; }
-        button { background: #141418; color: #f5c542; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 700; cursor: pointer; }
-        @media print { body { background: #fff; } .sheet { margin: 0; border: 0; } .print { display: none; } }
+        button, .btn-link { background: #141418; color: #f5c542; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; font-size: 13px; margin: 0 3px; }
+        #print-done-bar { display: none; max-width: 720px; margin: 12px auto; background: #141418; color: #f9fafb; border: 1px solid rgba(245,158,11,.4); border-radius: 10px; padding: 12px 14px; font-size: 13px; text-align: center; }
+        #print-done-bar a { color: #f5c542; font-weight: bold; }
+        @media print { body { background: #fff; } .sheet { margin: 0; border: 0; } .print, #print-done-bar { display: none !important; } }
     </style>
 </head>
 <body>
-<div class="print"><button onclick="window.print()">Print Payout Slip</button></div>
+<div class="print">
+    <button onclick="window.print()">Print Payout Slip</button>
+    <a class="btn-link" href="{{ route('staff.payouts') }}">Back to Payouts</a>
+</div>
+<div id="print-done-bar">
+    Print finished. <a href="{{ route('staff.payouts') }}">Back to Payouts</a> — or close this tab.
+</div>
 <div class="sheet">
     <div class="brand">
         <div>
@@ -64,5 +72,18 @@
         <div>Authorized Signature</div>
     </div>
 </div>
+<script>
+(function() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('print') === '1') {
+        window.addEventListener('load', function() { setTimeout(function() { window.print(); }, 250); });
+    }
+    window.onafterprint = function() {
+        if (window.opener) { window.close(); return; }
+        var bar = document.getElementById('print-done-bar');
+        if (bar) bar.style.display = 'block';
+    };
+})();
+</script>
 </body>
 </html>

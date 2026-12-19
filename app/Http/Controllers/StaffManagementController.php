@@ -37,13 +37,42 @@ class StaffManagementController extends Controller
 
         $query->when($request->filled('role'), fn ($q) => $q->where('role', $request->role));
 
-        $staff = $query->orderBy('name')->paginate(15)->withQueryString()->through(function (User $member) {
-            $member->completed_suits = Order::where(function ($q) use ($member) {
-                $q->where('tailor_id', $member->id)->orWhere('cutting_master_id', $member->id);
-            })->whereIn('status', [Order::STATUS_READY, Order::STATUS_DELIVERED])->count();
+        $staff = $query->orderBy('name')->paginate(15)->withQueryString();
 
-            $member->total_paid_out = StaffPayout::where('user_id', $member->id)->where('status', StaffPayout::STATUS_PAID)->sum('amount');
-            $member->pending_commission = StaffPayout::where('user_id', $member->id)->where('status', StaffPayout::STATUS_PENDING)->sum('amount');
+        // Batch the per-member aggregates: 3 grouped queries for the
+        // whole page instead of 3 queries per staff member.
+        $staffIds = $staff->pluck('id')->all();
+        $suitsByStaff = [];
+        $paidByStaff = [];
+        $pendingByStaff = [];
+        if ($staffIds !== []) {
+            Order::where(function ($q) use ($staffIds) {
+                $q->whereIn('tailor_id', $staffIds)->orWhereIn('cutting_master_id', $staffIds);
+            })->whereIn('status', [Order::STATUS_READY, Order::STATUS_DELIVERED])
+                ->get(['tailor_id', 'cutting_master_id'])
+                ->each(function ($order) use (&$suitsByStaff) {
+                    foreach (array_unique(array_filter([$order->tailor_id, $order->cutting_master_id])) as $staffId) {
+                        $suitsByStaff[$staffId] = ($suitsByStaff[$staffId] ?? 0) + 1;
+                    }
+                });
+
+            StaffPayout::whereIn('user_id', $staffIds)
+                ->selectRaw('user_id, status, SUM(amount) as total')
+                ->groupBy('user_id', 'status')
+                ->get()
+                ->each(function ($row) use (&$paidByStaff, &$pendingByStaff) {
+                    if ($row->status === StaffPayout::STATUS_PAID) {
+                        $paidByStaff[$row->user_id] = $row->total;
+                    } elseif ($row->status === StaffPayout::STATUS_PENDING) {
+                        $pendingByStaff[$row->user_id] = $row->total;
+                    }
+                });
+        }
+
+        $staff->through(function (User $member) use ($suitsByStaff, $paidByStaff, $pendingByStaff) {
+            $member->completed_suits = $suitsByStaff[$member->id] ?? 0;
+            $member->total_paid_out = $paidByStaff[$member->id] ?? 0;
+            $member->pending_commission = $pendingByStaff[$member->id] ?? 0;
 
             return $member;
         });
@@ -176,5 +205,24 @@ class StaffManagementController extends Controller
         $payout->load(['user', 'order.customer', 'branch', 'creator']);
 
         return view('staff.payout-slip', compact('payout'));
+    }
+
+    /**
+     * Delete a payout recorded by mistake. Paid payouts are money history
+     * and can never be deleted — only pending ones, by admin/accountant
+     * (route middleware enforces the role).
+     */
+    public function destroyPayout(StaffPayout $payout)
+    {
+        if ($payout->status === StaffPayout::STATUS_PAID) {
+            return back()->with('error', 'Paid payouts cannot be deleted. They are part of the payment history.');
+        }
+
+        $label = \App\Support\Money::format($payout->amount) . ' for ' . ($payout->user?->name ?? 'staff');
+        $payout->delete();
+
+        \App\Models\ActivityLog::record('delete', 'staff', "Deleted pending payout {$label}.");
+
+        return back()->with('success', 'Pending payout deleted.');
     }
 }

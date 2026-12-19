@@ -226,5 +226,7 @@ class ShopSettingController extends Controller
                 'type' => $type,
             ]
         );
+
+        ShopSetting::forgetCache($branch?->id, $branch?->tenant_id);
     }
 }

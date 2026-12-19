@@ -76,7 +76,9 @@ class DesignController extends Controller
 
         if ($request->hasFile('image')) {
             $image = $request->file('image');
-            $filename = time() . '_' . $image->getClientOriginalName();
+            // Generated name from the validated MIME type — client filenames
+            // can carry path tricks or executable extensions.
+            $filename = 'design_' . time() . '_' . \Illuminate\Support\Str::random(6) . '.' . $image->extension();
             $image->move(public_path('uploads/designs'), $filename);
             $data['image'] = $filename;
         }
@@ -153,7 +155,7 @@ class DesignController extends Controller
             }
             
             $image = $request->file('image');
-            $filename = time() . '_' . $image->getClientOriginalName();
+            $filename = 'design_' . time() . '_' . \Illuminate\Support\Str::random(6) . '.' . $image->extension();
             $image->move(public_path('uploads/designs'), $filename);
             $data['image'] = $filename;
         }

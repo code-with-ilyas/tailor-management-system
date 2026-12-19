@@ -32,6 +32,12 @@ class Payment extends Model
         'payment_date' => 'date',
     ];
 
+    /** Stable human receipt number, e.g. RCV-0042. */
+    public function getReceiptNumberAttribute(): string
+    {
+        return 'RCV-' . str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
     // Payment methods
     const METHOD_CASH = 'cash';
     const METHOD_CARD = 'card';

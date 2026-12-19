@@ -21,25 +21,6 @@
         </a>
     </div>
 
-    <!-- Success/Error Messages -->
-    @if(session('success'))
-    <div class="p-4 rounded-lg bg-green-50 border-l-4 border-green-500 text-green-700">
-        <div class="flex items-center">
-            <i class="fas fa-check-circle mr-2"></i>
-            <span>{{ session('success') }}</span>
-        </div>
-    </div>
-    @endif
-
-    @if(session('error'))
-    <div class="p-4 rounded-lg bg-red-50 border-l-4 border-red-500 text-red-700">
-        <div class="flex items-center">
-            <i class="fas fa-exclamation-circle mr-2"></i>
-            <span>{{ session('error') }}</span>
-        </div>
-    </div>
-    @endif
-
     <!-- Stats Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-blue-500">

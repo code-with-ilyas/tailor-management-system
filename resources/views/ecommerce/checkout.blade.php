@@ -23,6 +23,7 @@
     <div class="lg:col-span-2">
         <form action="{{ storefront_route('checkout.process') }}" method="POST" id="checkoutForm" class="space-y-6">
             @csrf
+            {!! \App\Support\FormToken::field('checkout') !!}
 
             <!-- Customer Information -->
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">

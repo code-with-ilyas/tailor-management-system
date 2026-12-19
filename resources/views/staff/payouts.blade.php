@@ -7,9 +7,6 @@
 @section('content')
 @php $currency = $activeBranch->currency_symbol ?? 'PKR'; @endphp
 <div class="space-y-6">
-    @if(session('success'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{{ session('success') }}</div>
-    @endif
 
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
         <h3 class="font-bold text-gray-900 mb-4">Record New Payout</h3>

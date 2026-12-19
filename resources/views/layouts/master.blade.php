@@ -87,6 +87,22 @@
             .no-print { display: none !important; }
             body { background: white !important; padding: 0; margin: 0; }
         }
+
+        /* Toast notifications (small, auto-dismiss — no big popups) */
+        #toast-stack { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 10px; max-width: min(92vw, 380px); }
+        .toast { display: flex; gap: 10px; align-items: flex-start; background: #141418; color: #f9fafb; border: 1px solid rgba(245,158,11,.35); border-left: 4px solid #d97706; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.45; box-shadow: 0 14px 30px -10px rgba(0,0,0,.45); animation: toast-in .22s ease-out; }
+        .toast-success { border-left-color: #10b981; }
+        .toast-error { border-left-color: #ef4444; }
+        .toast-warning { border-left-color: #f59e0b; }
+        .toast i { margin-top: 2px; }
+        .toast-success i { color: #34d399; }
+        .toast-error i { color: #f87171; }
+        .toast-warning i { color: #fbbf24; }
+        .toast .toast-close { margin-left: auto; background: none; border: none; color: #9ca3af; cursor: pointer; font-size: 14px; line-height: 1; padding: 2px; }
+        .toast .toast-close:hover { color: #fff; }
+        .toast.toast-out { opacity: 0; transform: translateY(6px); transition: all .25s ease; }
+        @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @media (max-width: 640px) { #toast-stack { left: 12px; right: 12px; bottom: 12px; max-width: none; } }
     </style>
 
     @stack('styles')
@@ -146,12 +162,12 @@
                         </div>
                         @endif
 
-                        <!-- Global Search -->
-                        <div class="hidden md:block relative">
-                            <input type="text" id="globalSearch" placeholder="Quick filter..."
+                        <!-- Global Search: jumps to Orders live search -->
+                        <form method="GET" action="{{ route('orders.index') }}" class="hidden md:block relative">
+                            <input type="text" name="search" placeholder="Search order, customer, phone…"
                                 class="pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-amber-500 w-48 lg:w-56">
                             <i class="fas fa-search absolute left-2.5 top-2.5 text-gray-400 text-xs"></i>
-                        </div>
+                        </form>
 
                         <!-- Light/Dark Mode Toggle -->
                         <button id="theme-toggle-btn" type="button" title="Toggle Dark/Light Mode" class="p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-amber-600 transition">
@@ -250,6 +266,34 @@
         </div>
     </div>
 
+    {{-- Central toast notifications: every flash message in the admin
+         renders here exactly once (small, auto-dismiss). --}}
+    <div id="toast-stack" class="no-print" aria-live="polite"></div>
+    <script>
+        window.showToast = function(type, message) {
+            if (!message) return;
+            var stack = document.getElementById('toast-stack');
+            if (!stack) return;
+            var icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
+            var toast = document.createElement('div');
+            toast.className = 'toast toast-' + type;
+            toast.innerHTML = '<i class="fas ' + (icons[type] || icons.info) + '"></i><span></span><button type="button" class="toast-close" aria-label="Dismiss">&times;</button>';
+            toast.querySelector('span').textContent = message;
+            var dismiss = function() {
+                toast.classList.add('toast-out');
+                window.setTimeout(function() { toast.remove(); }, 260);
+            };
+            toast.querySelector('.toast-close').addEventListener('click', dismiss);
+            stack.appendChild(toast);
+            window.setTimeout(dismiss, type === 'error' ? 7000 : 4500);
+        };
+        @if(session('success')) window.showToast('success', @json(session('success'))); @endif
+        @if(session('error')) window.showToast('error', @json(session('error'))); @endif
+        @if(session('warning')) window.showToast('warning', @json(session('warning'))); @endif
+        @if(session('info')) window.showToast('info', @json(session('info'))); @endif
+        @if($errors->any()) window.showToast('error', @json($errors->first())); @endif
+    </script>
+
     <script>
         (function() {
             const sidebar = document.getElementById('admin-sidebar');
@@ -304,14 +348,6 @@
             };
             toggleDropdown('user-menu-btn', 'user-menu-dropdown');
             toggleDropdown('branch-menu-btn', 'branch-menu-dropdown');
-
-            // Global table quick filter
-            document.getElementById('globalSearch')?.addEventListener('keyup', function() {
-                const searchTerm = this.value.toLowerCase();
-                document.querySelectorAll('tbody tr').forEach(row => {
-                    row.style.display = row.textContent.toLowerCase().includes(searchTerm) ? '' : 'none';
-                });
-            });
 
             // Shared live search: type-and-filter with AJAX partial swap.
             // Forms opt in with data-live-search + data-live-target="#id".
@@ -388,6 +424,29 @@
             document.querySelectorAll('form[data-auto-submit] select, form[data-auto-submit] input').forEach(function(field) {
                 field.addEventListener('change', function() {
                     field.form?.requestSubmit();
+                });
+            });
+
+            // Double-submit guard: a second click/Enter while a save is in
+            // flight must never create a duplicate. Submit buttons disable
+            // and show a spinner until the page responds.
+            document.querySelectorAll('form').forEach(function(form) {
+                var method = (form.getAttribute('method') || 'GET').toUpperCase();
+                if (method === 'GET' || form.hasAttribute('data-live-search') || form.hasAttribute('data-auto-submit') || form.hasAttribute('data-no-guard')) return;
+                form.addEventListener('submit', function(event) {
+                    if (form.dataset.submitting === '1') {
+                        event.preventDefault();
+                        return;
+                    }
+                    form.dataset.submitting = '1';
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function(btn) {
+                        btn.disabled = true;
+                        btn.classList.add('opacity-60', 'cursor-not-allowed');
+                        if (btn.tagName === 'BUTTON' && !btn.dataset.originalHtml) {
+                            btn.dataset.originalHtml = btn.innerHTML;
+                            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i>Please wait…';
+                        }
+                    });
                 });
             });
         })();

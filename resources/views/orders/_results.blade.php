@@ -23,9 +23,9 @@
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-2">
                                 <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center">
-                                    <span class="text-xs font-bold text-white">{{ substr($order->customer->name, 0, 2) }}</span>
+                                    <span class="text-xs font-bold text-white">{{ substr($order->customer?->name ?? $order->guest_name ?? 'C', 0, 2) }}</span>
                                 </div>
-                                <span class="font-medium text-gray-800">{{ $order->customer->name }}</span>
+                                <span class="font-medium text-gray-800">{{ $order->customer?->name ?? $order->guest_name ?? 'Guest' }}</span>
                             </div>
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $order->order_date->format('d M Y') }}</td>

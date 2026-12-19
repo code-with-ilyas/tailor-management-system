@@ -28,6 +28,20 @@
 
     <!-- Page Content -->
     <main class="flex-1">
+        @if(session('success') || session('error'))
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+                @if(session('success'))
+                    <div class="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+                        <i class="fas fa-check-circle mr-2 text-emerald-600"></i>{{ session('success') }}
+                    </div>
+                @endif
+                @if(session('error'))
+                    <div class="mb-4 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                        <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
+                    </div>
+                @endif
+            </div>
+        @endif
         @yield('content')
     </main>
 

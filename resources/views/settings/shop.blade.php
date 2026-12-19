@@ -6,9 +6,6 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6">
-    @if(session('success'))
-        <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm">{{ session('success') }}</div>
-    @endif
 
     <!-- Branch Scope Selector -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

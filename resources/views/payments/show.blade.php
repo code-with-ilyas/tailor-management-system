@@ -2,7 +2,7 @@
 
 @section('title', 'Payment Receipt - Tailor Management System')
 @section('page_title', 'Payment Receipt')
-@section('page_subtitle', 'Payment #{{ $payment->id }}')
+@section('page_subtitle', 'Receipt ' . $payment->receipt_number)
 
 @section('content')
 
@@ -19,7 +19,7 @@
                     </div>
                     <div>
                         <h2 class="text-2xl font-bold text-gray-800">Payment Receipt</h2>
-                        <p class="text-sm text-gray-500">Payment ID: #{{ $payment->id }}</p>
+                        <p class="text-sm text-gray-500">Receipt: {{ $payment->receipt_number }}</p>
                     </div>
                 </div>
                 <div>
@@ -125,11 +125,11 @@
                     <i class="fas fa-arrow-left"></i>
                     <span>Back to Payments</span>
                 </a>
-                <button onclick="window.print()" 
-                        class="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg transition">
+                <a href="{{ route('payments.receipt', ['payment' => $payment, 'print' => 1]) }}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 bg-[#141418] hover:bg-black text-amber-400 px-5 py-2.5 rounded-lg transition">
                     <i class="fas fa-print"></i>
                     <span>Print Receipt</span>
-                </button>
+                </a>
             </div>
             
         </div>

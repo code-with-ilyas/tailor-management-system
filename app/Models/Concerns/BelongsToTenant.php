@@ -5,8 +5,8 @@ namespace App\Models\Concerns;
 use App\Models\Branch;
 use App\Models\Scopes\TenantScope;
 use App\Services\BranchContext;
+use App\Support\SchemaCache;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Applies TenantScope and stamps tenant_id / branch_id on creation so new
@@ -30,7 +30,7 @@ trait BelongsToTenant
             try {
             $user = auth()->user();
 
-            if (Schema::hasColumn($model->getTable(), 'branch_id') && empty($model->branch_id)) {
+            if (SchemaCache::hasColumn($model->getTable(), 'branch_id') && empty($model->branch_id)) {
                 $model->branch_id = $user?->branch_id ?? BranchContext::active()?->id;
             }
 

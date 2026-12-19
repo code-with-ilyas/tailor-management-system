@@ -58,6 +58,9 @@
                 <a href="{{ route('admin.plans.index') }}" class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm {{ request()->routeIs('admin.plans.*') ? 'bg-amber-500/15 text-amber-400' : 'text-gray-300 hover:bg-white/5' }}">
                     <i class="fas fa-layer-group w-5 text-center"></i><span class="sidebar-text">SaaS Plans</span>
                 </a>
+                <a href="{{ route('branches.index') }}" class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-lg text-sm {{ request()->routeIs('branches.*') ? 'bg-amber-500/15 text-amber-400' : 'text-gray-300 hover:bg-white/5' }}">
+                    <i class="fas fa-code-branch w-5 text-center"></i><span class="sidebar-text">All Branches</span>
+                </a>
             </div>
         @else
             <!-- Shop Staff & Tailor Navigation -->
@@ -116,7 +119,7 @@
                     <span class="sidebar-text text-sm">Main Tracking (A–F)</span>
                 </a>
                 @endif
-                @if($user && $user->canAccessModule('bookings'))
+                @if($user && $user->canAccessModule('bookings') && ($activeTenant?->hasFeature('bookings') ?? true))
                 <a href="{{ route('bookings.index') }}"
                     class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('bookings*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
                     <i class="fas fa-calendar-check w-5 text-center"></i>
@@ -142,7 +145,7 @@
                     <span class="sidebar-text text-sm">Payments</span>
                 </a>
                 @endif
-                @if($user && $user->canAccessModule('expenses'))
+                @if($user && $user->canAccessModule('expenses') && ($activeTenant?->hasFeature('expenses') ?? true))
                 <a href="{{ route('expenses.index') }}"
                     class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('expenses*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
                     <i class="fas fa-wallet w-5 text-center"></i>
@@ -154,7 +157,7 @@
                     <span class="sidebar-text text-sm">Cash Closing</span>
                 </a>
                 @endif
-                @if($user && $user->canAccessModule('inventory'))
+                @if($user && $user->canAccessModule('inventory') && ($activeTenant?->hasFeature('inventory') ?? true))
                 <a href="{{ route('inventory.index') }}"
                     class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('inventory*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
                     <i class="fas fa-boxes w-5 text-center"></i>
@@ -166,7 +169,7 @@
                     <span class="sidebar-text text-sm">Suppliers</span>
                 </a>
                 @endif
-                @if($user && $user->canAccessModule('staff'))
+                @if($user && $user->canAccessModule('staff') && ($activeTenant?->hasFeature('staff') ?? true))
                 <a href="{{ route('staff.index') }}"
                     class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('staff.index') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
                     <i class="fas fa-user-clock w-5 text-center"></i>
@@ -209,6 +212,11 @@
                     class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('settings.shop*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
                     <i class="fas fa-store w-5 text-center"></i>
                     <span class="sidebar-text text-sm">Shop Settings</span>
+                </a>
+                <a href="{{ route('branches.index') }}"
+                    class="sidebar-link flex items-center gap-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('branches*') ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-semibold shadow-md' : 'text-gray-300 hover:bg-white/5 hover:text-amber-300' }}">
+                    <i class="fas fa-code-branch w-5 text-center"></i>
+                    <span class="sidebar-text text-sm">My Branches</span>
                 </a>
             </div>
             @endif

@@ -4,21 +4,34 @@ namespace App\Services;
 
 use App\Models\Branch;
 use App\Models\ShopSetting;
+use App\Support\SchemaCache;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 class BranchContext
 {
     protected static ?Branch $cachedActiveBranch = null;
+
+    /** PDO object id defaults were last ensured for (test DBs swap PDOs). */
+    protected static ?int $defaultsEnsuredForPdo = null;
+
+    /** Last validated active-branch signature (pdo:branch:user) to skip exists() re-checks. */
+    protected static ?string $validatedBranchSignature = null;
 
     /**
      * Ensure at least one default main branch and default home settings exist.
      */
     public static function ensureDefaults(): void
     {
-        if (!Schema::hasTable('branches')) {
+        if (!SchemaCache::hasTable('branches')) {
             return;
         }
+
+        $pdoId = spl_object_id(DB::connection()->getPdo());
+        if (static::$defaultsEnsuredForPdo === $pdoId) {
+            return;
+        }
+        static::$defaultsEnsuredForPdo = $pdoId;
 
         if (Branch::withoutGlobalScopes()->count() === 0) {
             Branch::create([
@@ -42,7 +55,7 @@ class BranchContext
             ]);
         }
 
-        if (Schema::hasTable('shop_settings') && ShopSetting::withoutGlobalScopes()->count() === 0) {
+        if (SchemaCache::hasTable('shop_settings') && ShopSetting::withoutGlobalScopes()->count() === 0) {
             $defaults = [
                 ['key' => 'hero_badge', 'value' => 'Bespoke Tailoring & Stitching Studio', 'group' => 'hero', 'type' => 'text'],
                 ['key' => 'hero_title', 'value' => 'Tailored to Perfection, Crafted for You', 'group' => 'hero', 'type' => 'text'],
@@ -62,9 +75,19 @@ class BranchContext
                 ['key' => 'footer_about', 'value' => 'Luxury bespoke tailoring combining traditional craftsmanship with modern precision and multi-branch convenience.', 'group' => 'general', 'type' => 'textarea'],
             ];
 
-            foreach ($defaults as $item) {
-                ShopSetting::setValue($item['key'], $item['value'], null, $item['group'], $item['type']);
-            }
+            // One bulk insert instead of an updateOrCreate per default key.
+            $now = now();
+            ShopSetting::withoutGlobalScopes()->insert(collect($defaults)->map(fn ($item) => [
+                'tenant_id' => null,
+                'branch_id' => null,
+                'key' => $item['key'],
+                'value' => $item['value'],
+                'group' => $item['group'],
+                'type' => $item['type'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all());
+            ShopSetting::forgetCache();
         }
     }
 
@@ -73,7 +96,7 @@ class BranchContext
      */
     public static function allActive(): Collection
     {
-        if (!Schema::hasTable('branches')) {
+        if (!SchemaCache::hasTable('branches')) {
             return collect();
         }
 
@@ -90,17 +113,24 @@ class BranchContext
         if (static::$cachedActiveBranch !== null) {
             // Never trust a stale cache (long-running workers / tests):
             // the branch must still exist and belong to the current tenant.
+            // The exists() check runs once per (connection, branch, user).
             $user = auth()->user();
             $cached = static::$cachedActiveBranch;
+            $signature = spl_object_id(DB::connection()->getPdo()) . ':' . $cached->id . ':' . ($user?->id ?? 'guest') . ':' . ($user?->tenant_id ?? 'none');
+            if (static::$validatedBranchSignature === $signature) {
+                return $cached;
+            }
             $valid = Branch::withoutGlobalScopes()->whereKey($cached->id)->exists()
                 && (!$user?->tenant_id || (int) $cached->tenant_id === (int) $user->tenant_id || $user->isMasterAdmin());
             if ($valid) {
+                static::$validatedBranchSignature = $signature;
                 return $cached;
             }
             static::$cachedActiveBranch = null;
+            static::$validatedBranchSignature = null;
         }
 
-        if (!Schema::hasTable('branches')) {
+        if (!SchemaCache::hasTable('branches')) {
             return null;
         }
 
@@ -137,11 +167,13 @@ class BranchContext
     {
         session(['active_branch_id' => $branch->id]);
         static::$cachedActiveBranch = $branch;
+        static::$validatedBranchSignature = null;
     }
 
     public static function setResolvedBranch(?Branch $branch): void
     {
         static::$cachedActiveBranch = $branch;
+        static::$validatedBranchSignature = null;
         if ($branch) {
             session(['active_branch_id' => $branch->id]);
         }
@@ -150,6 +182,7 @@ class BranchContext
     public static function resetCache(): void
     {
         static::$cachedActiveBranch = null;
+        static::$validatedBranchSignature = null;
     }
 
     /**
@@ -157,7 +190,7 @@ class BranchContext
      */
     public static function setting(string $key, $default = null)
     {
-        if (!Schema::hasTable('shop_settings')) {
+        if (!SchemaCache::hasTable('shop_settings')) {
             return $default;
         }
 
