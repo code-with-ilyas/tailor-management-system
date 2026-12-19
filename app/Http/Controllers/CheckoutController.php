@@ -253,8 +253,13 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function success(Order $order)
+    public function success(Request $request)
     {
+        // Resolve by route-parameter name: on /shop/{tenantSlug}/... routes
+        // implicit binding does not reach this argument (the tenant slug
+        // string is passed positionally), which 500s the confirmation page.
+        $order = Order::withoutGlobalScopes()->findOrFail($request->route('order'));
+
         $tenant = StorefrontContext::tenant();
         if ($tenant && (int) $order->tenant_id !== (int) $tenant->id) {
             abort(404);

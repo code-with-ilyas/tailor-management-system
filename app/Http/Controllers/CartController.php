@@ -89,10 +89,12 @@ class CartController extends Controller
         ]);
     }
 
-    public function remove($designId)
+    public function remove(Request $request)
     {
+        // Read by route-parameter name: on /shop/{tenantSlug}/... routes a
+        // positional $designId argument receives the tenant slug instead.
         $cart = StorefrontContext::cart();
-        unset($cart[$designId]);
+        unset($cart[$request->route('designId')]);
         StorefrontContext::putCart($cart);
 
         return redirect()->to(storefront_route('cart'))
