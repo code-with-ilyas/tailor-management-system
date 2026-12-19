@@ -2,217 +2,195 @@
 <html>
 <head>
     <meta charset="utf-8">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <title>A4 Half-Page Tailor Slip - {{ $measurement->customer->name ?? 'Customer' }}</title>
+    <title>Measurement Card Slip - {{ $measurement->customer->name ?? 'Customer' }}</title>
     <style>
-        @page { size: A4 portrait; margin: 8mm; }
+        @page { size: A5 landscape; margin: 6mm; }
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; font-size: 10px; color: #0f172a; background: #e5e7eb; padding: 10px; }
-        .no-print { width: 100%; max-width: 190mm; margin: 0 auto 8px; text-align: right; }
-        .btn { padding: 7px 14px; background: #0f172a; color: #fbbf24; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
-
-        /* Printer-Safe A4 Half-Page Container */
-        .half-a4 {
-            width: 100%;
-            max-width: 190mm;
-            min-height: 132mm;
-            margin: 0 auto;
-            background: #ffffff;
-            border: 1.5px solid #0f172a;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .top-banner {
-            background: linear-gradient(90deg, #0b1630 0%, #162447 70%, #d97706 100%);
-            color: #fff;
-            padding: 6px 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px solid #f59e0b;
-        }
-        .brand-title { font-size: 17px; font-weight: 800; color: #fde68a; letter-spacing: 0.5px; }
-        .slip-badge { background: #fbbf24; color: #0f172a; padding: 3px 10px; border-radius: 4px; font-weight: 800; font-size: 11px; }
-
-        .body-grid { padding: 6px 10px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; flex: 1; }
-        .pill { display: inline-block; background: #0f172a; color: #fbbf24; padding: 2px 8px; border-radius: 10px; font-size: 9px; font-weight: bold; margin-bottom: 4px; }
-        .box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 7px; margin-bottom: 5px; }
-
-        .info-line { display: flex; justify-content: space-between; border-bottom: 1px dotted #94a3b8; padding: 2px 0; font-size: 9.5px; }
-        .size-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; }
-        .size-row { display: flex; justify-content: space-between; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px 5px; font-size: 9px; }
-
-        .opt-row { display: flex; flex-wrap: wrap; gap: 4px; }
-        .opt-chip { border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px 5px; font-size: 8.5px; display: inline-flex; align-items: center; gap: 3px; }
-        .opt-chip.active { border-color: #d97706; background: #fef3c7; font-weight: bold; color: #0f172a; }
-
-        .bottom-bar { padding: 5px 10px; display: grid; grid-template-columns: 1.2fr 0.9fr 1fr; gap: 8px; border-top: 1px solid #e2e8f0; align-items: center; }
-        .thank-you { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #0f172a; text-align: center; padding: 5px; border-radius: 6px; font-weight: 800; font-size: 11px; }
-        .sig-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 7px; font-size: 8.5px; }
-
+        body { font-family: Arial, sans-serif; background: #e8e6e0; padding: 16px; color: #141418; }
+        .no-print { width: 100%; max-width: 820px; margin: 0 auto 10px; display: flex; justify-content: space-between; align-items: center; }
+        .btn { padding: 8px 16px; background: #141418; color: #f0b429; border: none; border-radius: 999px; font-weight: bold; cursor: pointer; font-size: 12px; text-decoration: none; }
+        .btn-light { background: #fff; color: #141418; border: 1.5px solid #141418; }
+        .slip { width: 100%; max-width: 820px; margin: 0 auto; background: #fff; border: 1.5px solid #d8d2bf; border-radius: 10px; padding: 16px 20px 13px; }
+        .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #d4a017; padding-bottom: 8px; }
+        .shop h1 { font-size: 21px; font-weight: 800; }
+        .shop h1 span { color: #b8860b; }
+        .shop p { font-size: 10.5px; color: #8a8a96; margin-top: 2px; }
+        .cno { text-align: right; font-size: 10.5px; color: #8a8a96; text-transform: uppercase; letter-spacing: .7px; }
+        .cno b { display: block; font-size: 21px; color: #141418; letter-spacing: 0; }
+        .meta { display: flex; gap: 22px; font-size: 12.5px; padding: 10px 0 2px; flex-wrap: wrap; }
+        .meta span { color: #8a8a96; font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; display: block; }
+        .meta b { font-size: 14px; }
+        .main { display: grid; grid-template-columns: 1fr 300px; gap: 16px; padding-top: 12px; align-items: start; }
+        h4.sec { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: #b8860b; margin-bottom: 8px; }
+        .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .tile { border: 1.8px solid #141418; border-radius: 9px; text-align: center; padding: 7px 4px 5px; }
+        .tile .v { font-size: 24px; font-weight: 800; line-height: 1.05; }
+        .tile .l { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; margin-top: 3px; }
+        .tile .l small { display: block; color: #b8860b; font-weight: 400; text-transform: none; font-size: 9.5px; }
+        .more-line { font-size: 10.5px; color: #44444e; margin-top: 8px; }
+        .more-line b { color: #141418; }
+        .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .opt { border: 1.3px solid #d8d2bf; border-radius: 999px; padding: 4px 11px; font-size: 10.5px; color: #777; }
+        .opt.on { background: #141418; border-color: #141418; color: #f0b429; font-weight: 700; }
+        .panel { border: 1.5px solid #eee9da; border-radius: 10px; padding: 10px 12px; }
+        .grp { margin-bottom: 9px; }
+        .grp:last-child { margin-bottom: 0; }
+        .grp h5 { font-size: 9.5px; text-transform: uppercase; letter-spacing: .6px; color: #6b5d33; margin-bottom: 5px; }
+        .chips { display: flex; gap: 6px; }
+        .chip { flex: 1; border: 1.3px solid #e6e2d6; border-radius: 8px; padding: 5px 2px 4px; text-align: center; }
+        .chip svg { width: 26px; height: 22px; }
+        .chip span { display: block; font-size: 8.5px; color: #555; }
+        .chip.sel { background: #141418; border-color: #141418; }
+        .chip.sel svg path, .chip.sel svg rect, .chip.sel svg line { stroke: #f0b429; }
+        .chip.sel svg circle { fill: #f0b429; }
+        .chip.sel span { color: #f0b429; font-weight: 700; }
+        .notes-line { font-size: 10.5px; color: #44444e; margin-top: 10px; border-top: 1px dashed #ddd6c2; padding-top: 7px; }
+        .foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #ccc; margin-top: 12px; padding-top: 9px; font-size: 10.5px; color: #666; gap: 12px; flex-wrap: wrap; }
+        .foot .trk { font-size: 12px; color: #141418; }
+        .foot .trk b { font-size: 14px; letter-spacing: 1px; }
         @media print {
             body { background: #fff !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .no-print { display: none !important; }
-            .half-a4 { border: 1.5px solid #0f172a; page-break-inside: avoid; }
+            .slip { border: 1.5px solid #d8d2bf; max-width: none; page-break-inside: avoid; }
         }
     </style>
 </head>
 <body>
-@php $sel = $measurement->style_options ?? []; @endphp
-<div class="no-print" style="display:flex; justify-content:space-between; align-items:center;">
-    <a href="{{ request('return_to') === 'create' ? route('measurements.create') : route('measurements.index') }}" class="btn" style="text-decoration:none; background:#fff; color:#0f172a; border:1px solid #cbd5e1;">
-        <i class="fas fa-arrow-left"></i> {{ request('return_to') === 'create' ? 'Back to Create Measurement' : 'Back to Measurements' }}
+@php
+    $svgs = [
+        'collar_style' => [
+            'gol' => '<path d="M6 4 Q20 26 34 4 L34 10 Q20 30 6 10 Z" fill="none" stroke="#141418" stroke-width="2.4"/>',
+            'choras' => '<path d="M7 5 L33 5 L33 15 L7 15 Z" fill="none" stroke="#141418" stroke-width="2.4"/>',
+            'ban' => '<path d="M8 8 L32 8 L30 20 Q20 24 10 20 Z" fill="none" stroke="#141418" stroke-width="2.4"/>',
+        ],
+        'cuff_style' => [
+            'gol' => '<rect x="6" y="9" width="28" height="15" rx="7" fill="none" stroke="#141418" stroke-width="2.4"/>',
+            'choras' => '<rect x="6" y="9" width="28" height="15" fill="none" stroke="#141418" stroke-width="2.4"/>',
+            'button' => '<rect x="6" y="9" width="28" height="15" fill="none" stroke="#141418" stroke-width="2.4"/><circle cx="20" cy="16.5" r="2.6" fill="#141418"/>',
+        ],
+        'pocket_style' => [
+            'side' => '<path d="M10 6 L30 6 L30 22 L10 22 Z M10 22 L20 30 L30 22" fill="none" stroke="#141418" stroke-width="2.4"/>',
+            'chest' => '<rect x="10" y="7" width="20" height="20" fill="none" stroke="#141418" stroke-width="2.4"/><line x1="10" y1="12" x2="30" y2="12" stroke="#141418" stroke-width="2"/>',
+            'round' => '<path d="M10 6 L30 6 L30 20 Q30 29 20 29 Q10 29 10 20 Z" fill="none" stroke="#141418" stroke-width="2.4"/>',
+        ],
+        'daman_style' => [
+            'gol' => '<path d="M8 5 L32 5 L32 20 Q20 31 8 20 Z" fill="none" stroke="#141418" stroke-width="2.4"/>',
+            'choras' => '<path d="M8 5 L32 5 L32 27 L8 27 Z" fill="none" stroke="#141418" stroke-width="2.4"/>',
+        ],
+        'placket_style' => [
+            'buttons' => '<line x1="20" y1="4" x2="20" y2="30" stroke="#141418" stroke-width="2.4"/><circle cx="20" cy="10" r="2.4" fill="#141418"/><circle cx="20" cy="17" r="2.4" fill="#141418"/><circle cx="20" cy="24" r="2.4" fill="#141418"/>',
+            'hidden' => '<rect x="16" y="4" width="8" height="26" fill="none" stroke="#141418" stroke-width="2.4"/>',
+            'design' => '<path d="M20 4 L26 12 L20 20 L14 12 Z" fill="none" stroke="#141418" stroke-width="2.4"/><circle cx="20" cy="25" r="2.4" fill="#141418"/>',
+        ],
+    ];
+    $moreValues = collect(\App\Models\Measurement::MORE_FIELDS)->filter(fn ($lbl, $f) => $measurement->cardValue($f) !== null);
+    $legacyBits = collect(\App\Models\Measurement::LEGACY_STYLE_GROUPS)
+        ->map(fn ($allowed, $g) => array_values(array_intersect((array) (($measurement->style_options ?? [])[$g] ?? []), $allowed)))
+        ->filter(fn ($v) => !empty($v));
+@endphp
+
+<div class="no-print">
+    <a href="{{ request('return_to') === 'create' ? route('measurements.create') : route('measurements.index') }}" class="btn btn-light">
+        ← {{ request('return_to') === 'create' ? 'Back to Create Measurement' : 'Back to Measurements' }}
     </a>
-    <button type="button" class="btn" onclick="window.print()"><i class="fas fa-print"></i> Print A4 Half-Page Slip</button>
+    <button type="button" class="btn" onclick="window.print()">Print Card Slip</button>
 </div>
 
-<div class="half-a4">
-    <!-- Top Banner -->
-    <div class="top-banner">
-        <div>
-            <div class="brand-title"><i class="fas fa-cut"></i> {{ $branch->name ?? 'Bespoke Tailor' }}</div>
-            <div style="font-size:8.5px; color:#e2e8f0;">{{ $branch->tagline ?? 'Stitching with Perfection' }} • {{ $branch->phone ?? '' }}</div>
+<div class="slip">
+    <div class="top">
+        <div class="shop">
+            <h1>BESPOKE <span>TAILOR</span></h1>
+            <p>Measurement Card · ناپ کارڈ · {{ $branch->name ?? 'Main Branch' }}@if(!empty($branch?->phone)) · {{ $branch->phone }}@endif</p>
         </div>
-        <div class="slip-badge">ORDER / TAILOR SLIP</div>
+        <div class="cno">Card No.<b>{{ $measurement->id }}</b>{{ $measurement->created_at?->format('d M Y') }}</div>
     </div>
 
-    <!-- Main 2-Column Body -->
-    <div class="body-grid">
-        <!-- Left Column: Customer Info + Diagram + Sizes -->
+    <div class="meta">
+        <div><span>Customer · نام</span><b>{{ $measurement->customer->name ?? 'N/A' }}</b></div>
+        <div><span>Phone · فون</span><b>{{ $measurement->customer->phone ?? $measurement->customer->whatsapp_number ?? '—' }}</b></div>
+        <div><span>Suit · قسم</span><b>{{ $measurement->name ?? 'Standard Measurements' }}</b></div>
+        @if($order)
+            <div><span>Order</span><b>{{ $order->order_number }}</b></div>
+        @endif
+    </div>
+
+    <div class="main">
         <div>
-            <div class="box">
-                <span class="pill"><i class="fas fa-user"></i> Customer Information</span>
-                <div class="info-line"><span>Customer Name:</span><strong>{{ $measurement->customer->name ?? 'N/A' }}</strong></div>
-                <div class="info-line"><span>Phone Number:</span><strong>{{ $measurement->customer->phone ?? '-' }}</strong></div>
-                <div class="info-line"><span>Profile / Date:</span><strong>{{ $measurement->name ?? 'Standard' }} ({{ now()->format('d M Y') }})</strong></div>
+            <h4 class="sec">Measurements (inches) · ناپ</h4>
+            <div class="tiles">
+                @foreach(\App\Models\Measurement::CORE_FIELDS as $field => [$roman, $urdu, $english])
+                    <div class="tile">
+                        <div class="v">{{ $measurement->cardValue($field) ?? '—' }}</div>
+                        <div class="l">{{ $roman }}<small>{{ $urdu }}</small></div>
+                    </div>
+                @endforeach
             </div>
 
-            <div class="box">
-                <span class="pill"><i class="fas fa-ruler-combined"></i> Measurement Details (Inches)</span>
-                <div style="display:flex; gap:6px; align-items:center;">
-                    <svg viewBox="0 0 90 105" style="width:66px; height:78px; flex-shrink:0;" fill="none">
-                        <path d="M30 10 L12 22 L17 44 L26 38 L26 94 L64 94 L64 38 L73 44 L78 22 L60 10 L50 16 L40 16 Z" fill="#dbeafe" stroke="#1e3a8a" stroke-width="1.8"/>
-                        <line x1="26" y1="42" x2="64" y2="42" stroke="#b45309" stroke-dasharray="2 2"/>
-                        <line x1="26" y1="68" x2="64" y2="68" stroke="#b45309" stroke-dasharray="2 2"/>
-                    </svg>
-                    <div class="size-grid" style="flex:1;">
-                        @foreach([
-                            'Chest' => $measurement->chest,
-                            'Waist' => $measurement->waist,
-                            'Shoulder' => $measurement->shoulders,
-                            'Sleeve' => $measurement->sleeves,
-                            'Length' => $measurement->length,
-                            'Neck/Col' => $measurement->collar ?? $measurement->neck,
-                            'Shalwar' => $measurement->shalwar_length,
-                            'Bottom' => $measurement->bottom,
-                        ] as $lbl => $val)
-                            <div class="size-row"><span>{{ $lbl }}:</span><strong>{{ $val ?? '-' }}"</strong></div>
+            @if($moreValues->isNotEmpty())
+                <div class="more-line">
+                    @foreach($moreValues as $field => $label)
+                        <b>{{ $label }}:</b> {{ $measurement->cardValue($field) }}"@if(!$loop->last) · @endif
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="opts">
+                @foreach(\App\Models\Measurement::EXTRA_OPTIONS as $key => [$en, $ur])
+                    <span class="opt {{ in_array($key, $measurement->extraOptions()) ? 'on' : '' }}">{{ $en }} {{ $ur }}</span>
+                @endforeach
+            </div>
+
+            @if($legacyBits->isNotEmpty() || $measurement->fabric_preference)
+                <div class="more-line">
+                    @foreach($legacyBits as $group => $values)
+                        <b>{{ ucfirst(str_replace('_', ' ', $group)) }}:</b> {{ implode(', ', $values) }}@if(!$loop->last || $measurement->fabric_preference) · @endif
+                    @endforeach
+                    @if($measurement->fabric_preference)<b>Fabric:</b> {{ $measurement->fabric_preference }}@endif
+                </div>
+            @endif
+
+            @if($measurement->notes)
+                <div class="notes-line"><b>Notes:</b> {{ $measurement->notes }}</div>
+            @endif
+        </div>
+
+        <div class="panel">
+            <h4 class="sec">Style · انداز</h4>
+            @foreach(\App\Models\Measurement::STYLES as $group => $def)
+                <div class="grp">
+                    <h5>{{ $def['label'] }} · {{ $def['label_ur'] }}</h5>
+                    <div class="chips">
+                        @foreach($def['options'] as $value => [$en, $ur])
+                            <div class="chip {{ $measurement->{$group} === $value ? 'sel' : '' }}">
+                                <svg viewBox="0 0 40 34">{!! $svgs[$group][$value] !!}</svg>
+                                <span>{{ $en }} {{ $ur }}</span>
+                            </div>
                         @endforeach
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- Right Column: Garment, Style, Color, Collar, Cuff, Pocket, Buttons, Fabric -->
-        <div>
-            <div class="box">
-                <span class="pill"><i class="fas fa-tshirt"></i> Garment &amp; Style / Color</span>
-                <div class="opt-row" style="margin-bottom:3px;">
-                    @foreach(['Shirt', 'Trouser', 'Waistcoat', 'Shalwar Kameez', 'Other'] as $g)
-                        @php $isOn = in_array($g, (array)($sel['garment'] ?? [])); @endphp
-                        <span class="opt-chip {{ $isOn ? 'active' : '' }}">
-                            <i class="far {{ $isOn ? 'fa-check-square' : 'fa-square' }}"></i> {{ $g }}
-                        </span>
-                    @endforeach
-                </div>
-                <div class="opt-row">
-                    @foreach(['Classic Fit', 'Slim Fit', 'Regular Fit'] as $f)
-                        @php $isOn = in_array($f, (array)($sel['fit'] ?? [])); @endphp
-                        <span class="opt-chip {{ $isOn ? 'active' : '' }}">
-                            <i class="far {{ $isOn ? 'fa-check-square' : 'fa-square' }}"></i> {{ $f }}
-                        </span>
-                    @endforeach
-                    @if(!empty($sel['color']))
-                        <span class="opt-chip active">Color: {{ is_array($sel['color']) ? implode(', ', $sel['color']) : $sel['color'] }}</span>
-                    @endif
-                </div>
-            </div>
-
-            <div class="box">
-                <span class="pill"><i class="fas fa-user-tie"></i> Collar &amp; Cuff Style</span>
-                <div class="opt-row" style="margin-bottom:3px;">
-                    @foreach(['Classic', 'Spread', 'Button Down', 'Mandarin'] as $col)
-                        @php $isOn = in_array($col, (array)($sel['collar_style'] ?? [])); @endphp
-                        <span class="opt-chip {{ $isOn ? 'active' : '' }}">
-                            <i class="far {{ $isOn ? 'fa-check-square' : 'fa-square' }}"></i> {{ $col }}
-                        </span>
-                    @endforeach
-                </div>
-                <div class="opt-row">
-                    @foreach(['Button', 'French', 'Dual'] as $cuff)
-                        @php $isOn = in_array($cuff, (array)($sel['cuff_style'] ?? [])); @endphp
-                        <span class="opt-chip {{ $isOn ? 'active' : '' }}">
-                            <i class="far {{ $isOn ? 'fa-check-square' : 'fa-square' }}"></i> {{ $cuff }} Cuff
-                        </span>
-                    @endforeach
-                </div>
-            </div>
-
-            <div class="box">
-                <span class="pill"><i class="fas fa-columns"></i> Pocket, Buttons &amp; Fabric</span>
-                <div class="opt-row" style="margin-bottom:3px;">
-                    @foreach(['No Pocket', 'With Flap', 'With Logo'] as $pkt)
-                        @php $isOn = in_array($pkt, (array)($sel['pocket_style'] ?? [])); @endphp
-                        <span class="opt-chip {{ $isOn ? 'active' : '' }}">
-                            <i class="far {{ $isOn ? 'fa-check-square' : 'fa-square' }}"></i> {{ $pkt }}
-                        </span>
-                    @endforeach
-                </div>
-                <div class="opt-row">
-                    @foreach(['White', 'Black', 'Pearl Button', 'Metal Button'] as $btn)
-                        @php $isOn = in_array($btn, (array)($sel['button_style'] ?? [])); @endphp
-                        <span class="opt-chip {{ $isOn ? 'active' : '' }}">{{ $btn }}</span>
-                    @endforeach
-                    @foreach(['Cotton', 'Linen', 'Wash n Wear', 'Oxford'] as $fab)
-                        @php $isOn = in_array($fab, (array)($sel['fabric_type'] ?? [])); @endphp
-                        <span class="opt-chip {{ $isOn ? 'active' : '' }}">{{ $fab }}</span>
-                    @endforeach
-                </div>
-            </div>
+            @endforeach
         </div>
     </div>
 
-    <!-- Bottom Row: Special Instructions + Thank You + Signatures -->
-    <div class="bottom-bar">
-        <div class="sig-box" style="min-height:36px;">
-            <strong>Special Instructions:</strong> {{ $measurement->notes ?: '_____________________________' }}
-        </div>
-        <div class="thank-you">
-            <i class="fas fa-crown"></i> Thank You!<br>
-            <span style="font-size:8px; font-weight:normal;">Your Satisfaction is Our Priority</span>
-        </div>
-        <div class="sig-box">
-            <div>Customer Signature: ____________</div>
-            <div style="margin-top:4px;">Tailor Signature: ______________</div>
-        </div>
+    <div class="foot">
+        @if($trackingDisplay)
+            <div class="trk">Tracking ID: <b>{{ $trackingDisplay }}</b> · track anytime, no phone needed</div>
+        @else
+            <div class="trk">Card No. <b>{{ $measurement->id }}</b></div>
+        @endif
+        <div>Cutting Master: __________ &nbsp; Tailor: __________</div>
     </div>
 </div>
+
 @if(request()->boolean('autoprint'))
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        setTimeout(function() {
-            window.print();
-        }, 150);
+        setTimeout(function() { window.print(); }, 150);
     });
     @if(request('return_to') === 'create')
-    window.onafterprint = function() {
-        window.location.href = "{{ route('measurements.create') }}";
-    };
+    window.onafterprint = function() { window.location.href = "{{ route('measurements.create') }}"; };
     @elseif(request('return_to') === 'index')
-    window.onafterprint = function() {
-        window.location.href = "{{ route('measurements.index') }}";
-    };
+    window.onafterprint = function() { window.location.href = "{{ route('measurements.index') }}"; };
     @endif
 </script>
 @endif

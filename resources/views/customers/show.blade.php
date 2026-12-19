@@ -197,57 +197,45 @@
             </div>
         </div>
         
-        <div class="overflow-x-auto">
-            <table class="w-full">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Name</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Chest</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Waist</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Length</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Shoulders</th>
-                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500">Sleeves</th>
-                        <th class="px-6 py-3 text-center text-xs font-semibold text-gray-500">Default</th>
-                        <th class="px-6 py-3 text-center text-xs font-semibold text-gray-500">Action</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-200">
-                    @forelse($customer->measurements as $measurement)
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-6 py-3 font-medium">{{ $measurement->name ?? 'Standard' }}</td>
-                        <td class="px-6 py-3">{{ $measurement->chest ?? '-' }}\"</td>
-                        <td class="px-6 py-3">{{ $measurement->waist ?? '-' }}\"</td>
-                        <td class="px-6 py-3">{{ $measurement->length ?? '-' }}\"</td>
-                        <td class="px-6 py-3">{{ $measurement->shoulders ?? '-' }}\"</td>
-                        <td class="px-6 py-3">{{ $measurement->sleeves ?? '-' }}\"</td>
-                        <td class="px-6 py-3 text-center">
-                            @if($measurement->is_default)
-                                <i class="fas fa-star text-yellow-500"></i>
-                            @else
-                                <i class="fas fa-star text-gray-300"></i>
-                            @endif
-                        </td>
-                        <td class="px-6 py-3 text-center">
-                            <a href="{{ route('measurements.show', $measurement) }}" class="text-blue-600 hover:text-blue-800 mx-1">
-                                <i class="fas fa-eye"></i>
-                            </a>
-                            <a href="{{ route('orders.create', ['customer_id' => $customer->id, 'measurement_id' => $measurement->id]) }}" class="text-emerald-600 hover:text-emerald-800 mx-1" title="Copy to New Order">
-                                <i class="fas fa-copy"></i>
-                            </a>
-                            <a href="{{ route('measurements.edit', $measurement) }}" class="text-yellow-600 hover:text-yellow-800 mx-1">
-                                <i class="fas fa-edit"></i>
-                            </a>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="8" class="px-6 py-8 text-center text-gray-500">
-                            No measurements saved for this customer
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="p-5">
+            @forelse($customer->measurements as $measurement)
+                <div class="inline-block align-top w-full sm:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] mr-2 mb-3 bg-[#faf9f6] border border-[#eee9da] rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="font-bold text-gray-900 text-sm">{{ $measurement->name ?? 'Standard' }}</p>
+                            <p class="text-[11px] text-gray-400">Card No. {{ $measurement->id }} · {{ $measurement->created_at?->format('d M Y') }}</p>
+                        </div>
+                        @if($measurement->is_default)
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold"><i class="fas fa-star"></i> Default</span>
+                        @endif
+                    </div>
+                    <div class="flex gap-4 mt-3 text-center">
+                        <div><p class="text-[10px] uppercase tracking-wide text-gray-400">Lambai</p><p class="text-lg font-extrabold text-gray-900">{{ $measurement->cardValue('length') ?? '—' }}</p></div>
+                        <div><p class="text-[10px] uppercase tracking-wide text-gray-400">Chaati</p><p class="text-lg font-extrabold text-gray-900">{{ $measurement->cardValue('chest') ?? '—' }}</p></div>
+                        <div><p class="text-[10px] uppercase tracking-wide text-gray-400">Teera</p><p class="text-lg font-extrabold text-gray-900">{{ $measurement->cardValue('shoulders') ?? '—' }}</p></div>
+                    </div>
+                    @if($measurement->hasCardStyles())
+                        <div class="flex flex-wrap gap-1 mt-3">
+                            @foreach(\App\Models\Measurement::STYLES as $group => $def)
+                                @if($measurement->styleLabel($group))
+                                    <span class="inline-block px-2 py-0.5 rounded-full bg-[#141418] text-amber-400 text-[10px] font-semibold">{{ $def['label'] }}: {{ $measurement->styleLabel($group) }}</span>
+                                @endif
+                            @endforeach
+                            @foreach($measurement->extraOptionLabels() as $lbl)
+                                <span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">{{ $lbl }}</span>
+                            @endforeach
+                        </div>
+                    @endif
+                    <div class="flex gap-2 mt-3 pt-3 border-t border-[#eee9da]">
+                        <a href="{{ route('measurements.show', $measurement) }}" class="text-xs font-bold text-blue-600 hover:text-blue-800"><i class="fas fa-eye mr-1"></i>View</a>
+                        <a href="{{ route('measurements.print', $measurement) }}" class="text-xs font-bold text-amber-600 hover:text-amber-800"><i class="fas fa-print mr-1"></i>Print</a>
+                        <a href="{{ route('orders.create', ['customer_id' => $customer->id, 'measurement_id' => $measurement->id]) }}" class="text-xs font-bold text-emerald-600 hover:text-emerald-800"><i class="fas fa-copy mr-1"></i>New Order</a>
+                        <a href="{{ route('measurements.edit', $measurement) }}" class="text-xs font-bold text-yellow-600 hover:text-yellow-800 ml-auto"><i class="fas fa-edit mr-1"></i>Edit</a>
+                    </div>
+                </div>
+            @empty
+                <p class="text-center text-gray-500 py-6">No measurements saved for this customer</p>
+            @endforelse
         </div>
     </div>
     

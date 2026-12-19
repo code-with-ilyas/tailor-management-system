@@ -100,13 +100,18 @@ class OrderController extends Controller
                 ->orderByDesc('is_default')->latest()->get();
         }
 
-        $selectedStyles = is_array($selectedMeasurement?->style_options) ? $selectedMeasurement->style_options : [];
+        $legacyStyles = is_array($selectedMeasurement?->style_options) ? $selectedMeasurement->style_options : [];
+        $selectedStyles = array_merge(
+            array_filter($legacyStyles, fn ($v) => is_string($v)),
+            $selectedMeasurement?->orderStylePrefill() ?? []
+        );
+        $measurementStyleSummary = $selectedMeasurement?->styleSummary() ?? '';
         $prefillNotes = collect([
             $selectedMeasurement?->fabric_preference ? 'Fabric preference: ' . $selectedMeasurement->fabric_preference : null,
             $selectedMeasurement?->notes,
         ])->filter()->implode("\n");
 
-        return view('orders.create', compact('customers', 'designs', 'inventoryItems', 'selectedCustomer', 'selectedMeasurement', 'customerMeasurements', 'selectedStyles', 'prefillNotes'));
+        return view('orders.create', compact('customers', 'designs', 'inventoryItems', 'selectedCustomer', 'selectedMeasurement', 'customerMeasurements', 'selectedStyles', 'prefillNotes', 'measurementStyleSummary'));
     }
 
     public function store(Request $request)
@@ -121,6 +126,17 @@ class OrderController extends Controller
             $measurement = Measurement::find($validated['measurement_id']);
             if (!$measurement || (int) $measurement->customer_id !== (int) $validated['customer_id']) {
                 throw ValidationException::withMessages(['measurement_id' => 'Selected measurement does not belong to this customer.']);
+            }
+
+            // Carry the measurement-card style summary onto the first item.
+            $summary = $measurement->styleSummary();
+            if ($summary !== '' && !empty($validated['items'][0])) {
+                $existingNotes = trim((string) ($validated['items'][0]['customization_notes'] ?? ''));
+                if (!str_contains($existingNotes, $summary)) {
+                    $validated['items'][0]['customization_notes'] = $existingNotes === ''
+                        ? $summary
+                        : $summary . "\n" . $existingNotes;
+                }
             }
         }
         $totals = $this->computeTotals($validated, $request);
@@ -301,7 +317,7 @@ class OrderController extends Controller
             'items.*.design_id' => 'required|integer',
             'items.*.quantity' => 'required|integer|min:1|max:1000',
             'items.*.unit_price' => 'required|numeric|min:0',
-            'items.*.customization_notes' => 'nullable|string|max:500',
+            'items.*.customization_notes' => 'nullable|string|max:1000',
             'items.*.inventory_item_id' => 'nullable|integer',
             'items.*.fabric_quantity' => 'nullable|numeric|min:0|max:10000',
             'discount' => 'nullable|numeric|min:0',

@@ -141,7 +141,7 @@
             </div>
             
             <!-- Visual Suit Style Selections & Assigned Staff -->
-            @if(!empty($order->style_options) || $order->cuttingMaster || $order->tailor)
+            @if(!empty($order->style_options) || $order->cuttingMaster || $order->tailor || ($order->measurement && $order->measurement->hasCardStyles()))
             <div class="mb-6 p-5 rounded-2xl bg-[#141418] text-white border border-amber-500/20 space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-3">
                     <h4 class="font-bold text-amber-400 text-sm uppercase tracking-wider">Tailoring Specifications &amp; Staff</h4>
@@ -164,6 +164,23 @@
                         </span>
                         @endif
                     @endforeach
+                </div>
+                @endif
+                @if($order->measurement && $order->measurement->hasCardStyles())
+                <div class="flex flex-wrap gap-2 items-center">
+                    <span class="text-[11px] uppercase tracking-wider text-gray-400">Measurement Card:</span>
+                    @foreach(\App\Models\Measurement::STYLES as $group => $def)
+                        @if($order->measurement->styleLabel($group))
+                            <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/15 text-xs">
+                                <span class="text-gray-400">{{ $def['label'] }}:</span>
+                                <strong class="text-amber-300 ml-1">{{ $order->measurement->styleLabel($group) }}</strong>
+                            </span>
+                        @endif
+                    @endforeach
+                    @foreach($order->measurement->extraOptionLabels() as $lbl)
+                        <span class="px-3 py-1.5 rounded-full bg-amber-500 text-[#141418] text-xs font-bold">{{ $lbl }}</span>
+                    @endforeach
+                    <a href="{{ route('measurements.print', $order->measurement) }}" class="text-xs text-amber-400 hover:underline"><i class="fas fa-print mr-1"></i>Card Slip</a>
                 </div>
                 @endif
             </div>

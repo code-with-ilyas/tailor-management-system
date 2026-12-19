@@ -48,13 +48,63 @@ class MeasurementController extends Controller
 
     private function validateMeasurement(Request $request): array
     {
+        $styleRules = [];
+        foreach (Measurement::STYLES as $group => $def) {
+            $styleRules[$group] = 'nullable|in:' . implode(',', array_keys($def['options']));
+        }
+
         return $request->validate(array_merge([
             'customer_id' => 'required|integer',
             'name' => 'nullable|string|max:255',
             'fabric_preference' => 'nullable|string|max:255',
             'notes' => 'nullable|string|max:1000',
             'style_options' => 'nullable|array',
-        ], self::measurementRules()), [], collect(self::RANGES)->mapWithKeys(fn ($r, $f) => [$f => ucfirst(str_replace('_', ' ', $f)) . ' (inches)'])->all());
+            'style_options.extra_options' => 'nullable|array',
+            'style_options.extra_options.*' => 'in:' . implode(',', array_keys(Measurement::EXTRA_OPTIONS)),
+        ], $styleRules, self::measurementRules()), [], collect(self::RANGES)->mapWithKeys(fn ($r, $f) => [$f => ucfirst(str_replace('_', ' ', $f)) . ' (inches)'])->all());
+    }
+
+    /**
+     * Build the style_options payload: whitelisted extra-option pills plus
+     * legacy garment/fit/color/button/fabric groups (older records keep them).
+     */
+    private function buildStyleOptions(Request $request, ?Measurement $existing = null): array
+    {
+        $incoming = (array) $request->input('style_options', []);
+        $options = [];
+
+        $extras = array_values(array_intersect((array) ($incoming['extra_options'] ?? []), array_keys(Measurement::EXTRA_OPTIONS)));
+        if ($extras) {
+            $options['extra_options'] = $extras;
+        }
+
+        foreach (Measurement::LEGACY_STYLE_GROUPS as $group => $allowed) {
+            $values = array_values(array_intersect((array) ($incoming[$group] ?? []), $allowed));
+            if ($values) {
+                $options[$group] = $values;
+            }
+        }
+
+        // Preserve any other legacy keys already stored on the record.
+        if ($existing) {
+            foreach ((array) $existing->style_options as $key => $value) {
+                if (!array_key_exists($key, $options) && $key !== 'extra_options') {
+                    $options[$key] = $value;
+                }
+            }
+        }
+
+        return $options;
+    }
+
+    private function styleColumns(Request $request): array
+    {
+        $columns = [];
+        foreach (array_keys(Measurement::STYLES) as $group) {
+            $columns[$group] = $request->input($group) ?: null;
+        }
+
+        return $columns;
     }
 
     public function index(Request $request)
@@ -93,13 +143,14 @@ class MeasurementController extends Controller
 
         $measurement = Measurement::create(array_merge(
             collect($validated)->only(array_keys(self::RANGES))->all(),
+            $this->styleColumns($request),
             [
                 'branch_id' => BranchContext::active()?->id,
                 'customer_id' => $request->customer_id,
                 'name' => $request->name ?? 'Standard Measurements',
                 'is_default' => $request->has('is_default'),
                 'fabric_preference' => $request->fabric_preference,
-                'style_options' => $request->input('style_options', []),
+                'style_options' => $this->buildStyleOptions($request),
                 'notes' => $request->notes,
             ]
         ));
@@ -123,7 +174,16 @@ class MeasurementController extends Controller
         $measurement->load(['customer', 'branch']);
         $branch = $measurement->branch ?? BranchContext::active();
 
-        return view('measurements.print', compact('measurement', 'branch'));
+        // Latest linked order (if any) supplies the order number / tracking ID.
+        $order = $measurement->orders()->latest('id')->first();
+        $trackingDisplay = null;
+        if ($order) {
+            $trackingDisplay = (\Illuminate\Support\Facades\Schema::hasColumn('orders', 'tracking_code') && !empty($order->tracking_code))
+                ? $order->tracking_code
+                : $order->order_number;
+        }
+
+        return view('measurements.print', compact('measurement', 'branch', 'order', 'trackingDisplay'));
     }
 
     public function edit(Measurement $measurement)
@@ -145,12 +205,13 @@ class MeasurementController extends Controller
 
         $measurement->update(array_merge(
             collect($validated)->only(array_keys(self::RANGES))->all(),
+            $this->styleColumns($request),
             [
                 'customer_id' => $request->customer_id,
                 'name' => $request->name ?? 'Standard Measurements',
                 'is_default' => $request->has('is_default'),
                 'fabric_preference' => $request->fabric_preference,
-                'style_options' => $request->input('style_options', []),
+                'style_options' => $this->buildStyleOptions($request, $measurement),
                 'notes' => $request->notes,
             ]
         ));

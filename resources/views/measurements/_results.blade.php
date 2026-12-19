@@ -33,6 +33,18 @@
                         <td class="px-6 py-4 text-sm text-gray-600">
                             <i class="fas fa-tag text-gray-400 mr-1 text-xs"></i>
                             {{ $measurement->name ?? 'Standard' }}
+                            @if($measurement->hasCardStyles())
+                                <div class="flex flex-wrap gap-1 mt-1">
+                                    @foreach(\App\Models\Measurement::STYLES as $group => $def)
+                                        @if($measurement->styleLabel($group))
+                                            <span class="inline-block px-2 py-0.5 rounded-full bg-[#141418] text-amber-400 text-[10px] font-semibold">{{ $def['label'] }}: {{ $measurement->styleLabel($group) }}</span>
+                                        @endif
+                                    @endforeach
+                                    @foreach($measurement->extraOptionLabels() as $lbl)
+                                        <span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">{{ $lbl }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $measurement->chest ?? '-' }}\"</td>
                         <td class="px-6 py-4 text-sm text-gray-600">{{ $measurement->waist ?? '-' }}\"</td>
@@ -50,7 +62,7 @@
                             <div class="flex justify-center gap-2">
                                 <a href="{{ route('measurements.print', ['measurement' => $measurement->id, 'autoprint' => 1, 'return_to' => 'index']) }}"
                                    class="text-amber-600 hover:text-amber-800 transition-colors"
-                                   title="Print A4 Half-Page Slip">
+                                   title="Print Card Slip">
                                     <i class="fas fa-print"></i>
                                 </a>
                                 <a href="{{ route('measurements.show', $measurement) }}" 

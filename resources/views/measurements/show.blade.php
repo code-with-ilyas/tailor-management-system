@@ -1,108 +1,113 @@
 @extends('layouts.master')
 
-@section('title', 'Measurement & Tailor Slip - ' . ($measurement->customer->name ?? 'Customer'))
-@section('page_title', 'Measurement & Style Profile')
-@section('page_subtitle', 'View sizes, visual suit icons & print Tailor Work Slip')
+@section('title', 'Measurement Card - ' . ($measurement->customer->name ?? 'Customer'))
+@section('page_title', 'Measurement Card')
+@section('page_subtitle', 'Sizes, style & print slip')
+
+@push('styles')
+    @include('measurements.partials.card-css')
+@endpush
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-6">
-
-    <div class="bg-[#141418] text-white rounded-2xl p-6 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-            <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">{{ $measurement->is_default ? 'Default Profile' : 'Measurement Profile' }}</span>
-            <h2 class="text-2xl font-bold mt-0.5">{{ $measurement->name ?? 'Standard Measurements' }}</h2>
-            <p class="text-sm text-gray-300 mt-1">Customer: <strong class="text-amber-300">{{ $measurement->customer->name ?? 'N/A' }}</strong> ({{ $measurement->customer->phone ?? '' }})</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('measurements.print', $measurement) }}" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-[#141418] font-bold text-xs shadow">
-                <i class="fas fa-print mr-1.5"></i> Print Tailor Slip (Sizes &amp; Icons)
-            </a>
-            <a href="{{ route('orders.create', ['customer_id' => $measurement->customer_id, 'measurement_id' => $measurement->id]) }}" class="px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600">
-                <i class="fas fa-copy mr-1"></i> Copy to New Order
-            </a>
-            <a href="{{ route('measurements.edit', $measurement) }}" class="px-4 py-2.5 rounded-xl bg-white/10 text-amber-300 text-xs font-semibold hover:bg-white/20">
-                <i class="fas fa-edit mr-1"></i> Edit
-            </a>
-        </div>
-    </div>
-
-    <!-- Visual Suit Style Icons -->
-    @if(!empty($measurement->style_options))
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <h3 class="text-sm font-bold uppercase tracking-wider text-gray-800 mb-4 flex items-center gap-2">
-            <i class="fas fa-vest text-amber-600"></i> Selected Visual Suit Style
-        </h3>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            @foreach($measurement->style_options as $k => $v)
-                @if($v)
-                <div class="p-4 rounded-xl bg-[#141418] text-white border border-amber-500/30 flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                        <i class="fas fa-cut"></i>
-                    </div>
-                    <div>
-                        <p class="text-[10px] uppercase tracking-wider text-gray-400">{{ str_replace('_', ' ', $k) }}</p>
-                        <p class="font-bold text-amber-300 text-sm">{{ is_array($v) ? implode(', ', $v) : $v }}</p>
-                    </div>
+<div class="max-w-6xl mx-auto">
+    <div class="bg-[#faf9f6] rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div class="mcard">
+            <div class="mhead">
+                <div>
+                    <h2>BESPOKE <span>TAILOR</span></h2>
+                    <div class="sub">{{ $activeBranch->name ?? 'Measurement Card' }} · Measurement Card · ناپ کارڈ @if($measurement->is_default)· <strong>Default Profile</strong>@endif</div>
                 </div>
-                @endif
-            @endforeach
-        </div>
-    </div>
-    @endif
+                <div class="cno">Card No.<b>{{ $measurement->id }}</b></div>
+            </div>
 
-    <!-- Measurements Grid -->
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-6">
-        <div>
-            <h3 class="text-sm font-bold uppercase tracking-wider text-gray-800 mb-3"><i class="fas fa-shirt text-amber-600 mr-1.5"></i> Upper Body (Inches)</h3>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                @foreach([
-                    'Length' => $measurement->length,
-                    'Chest' => $measurement->chest,
-                    'Waist' => $measurement->waist,
-                    'Shoulder' => $measurement->shoulders,
-                    'Sleeve' => $measurement->sleeves,
-                    'Collar' => $measurement->collar,
-                    'Neck' => $measurement->neck,
-                    'Armhole' => $measurement->armhole,
-                    'Bicep' => $measurement->bicep,
-                    'Wrist' => $measurement->wrist,
-                ] as $lbl => $val)
-                <div class="p-3 rounded-xl bg-[#f8f8fa] text-center border border-gray-100">
-                    <p class="text-xs text-gray-500">{{ $lbl }}</p>
-                    <p class="text-lg font-bold text-gray-900">{{ $val ?? '-' }}"</p>
+            <div class="mmeta">
+                <div>
+                    <label>Customer Name · نام</label>
+                    <div class="ro">{{ $measurement->customer->name ?? 'N/A' }}</div>
                 </div>
-                @endforeach
+                <div>
+                    <label>Phone / WhatsApp · فون</label>
+                    <div class="ro">{{ $measurement->customer->phone ?? $measurement->customer->whatsapp_number ?? '—' }}</div>
+                </div>
+                <div>
+                    <label>Date · تاریخ</label>
+                    <div class="ro">{{ $measurement->created_at?->format('d M Y') }}</div>
+                </div>
+                <div>
+                    <label>Suit / Profile · قسم</label>
+                    <div class="ro">{{ $measurement->name ?? 'Standard Measurements' }}</div>
+                </div>
+            </div>
+
+            <div class="mmain">
+                <div>
+                    <h3 class="sec">Measurements (inches) <span>· ناپ</span></h3>
+                    <div class="mtiles">
+                        @foreach(\App\Models\Measurement::CORE_FIELDS as $field => [$roman, $urdu, $english])
+                            <div class="mtile {{ $loop->first ? 'hot' : '' }}">
+                                <div class="lbl">{{ $roman }}<small>{{ $urdu }} · {{ $english }}</small></div>
+                                <div class="num"><span class="bignum">{{ $measurement->cardValue($field) ?? '—' }}</span></div>
+                                <div class="unit">inches</div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    @if($measurement->extraOptionLabels())
+                        <h3 class="sec" style="margin-top:26px">Extra Options <span>· اضافی انتخاب</span></h3>
+                        <div class="mpills">
+                            @foreach(\App\Models\Measurement::EXTRA_OPTIONS as $key => [$en, $ur])
+                                <span class="mpill {{ in_array($key, $measurement->extraOptions()) ? 'on' : '' }}">{{ $en }}<small>{{ $ur }}</small></span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @php
+                        $moreValues = collect(\App\Models\Measurement::MORE_FIELDS)->filter(fn ($lbl, $f) => $measurement->cardValue($f) !== null);
+                        $legacyBits = collect(\App\Models\Measurement::LEGACY_STYLE_GROUPS)
+                            ->map(fn ($allowed, $g) => array_values(array_intersect((array) (($measurement->style_options ?? [])[$g] ?? []), $allowed)))
+                            ->filter(fn ($v) => !empty($v));
+                    @endphp
+
+                    @if($moreValues->isNotEmpty())
+                        <h3 class="sec" style="margin-top:26px">More Measurements <span>· مزید ناپ</span></h3>
+                        <div class="mtiles-more">
+                            @foreach($moreValues as $field => $label)
+                                <div class="mtile-sm">
+                                    <div class="lbl">{{ $label }}</div>
+                                    <div class="bignum">{{ $measurement->cardValue($field) }}</div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    @if($legacyBits->isNotEmpty() || $measurement->fabric_preference || $measurement->notes)
+                        <div style="margin-top:18px;" class="p-4 rounded-xl bg-amber-50 border border-amber-200/70 text-sm text-amber-900 space-y-1">
+                            @foreach($legacyBits as $group => $values)
+                                <p><strong>{{ ucfirst(str_replace('_', ' ', $group)) }}:</strong> {{ implode(', ', $values) }}</p>
+                            @endforeach
+                            @if($measurement->fabric_preference)<p><strong>Fabric Preference:</strong> {{ $measurement->fabric_preference }}</p>@endif
+                            @if($measurement->notes)<p><strong>Notes:</strong> {{ $measurement->notes }}</p>@endif
+                        </div>
+                    @endif
+                </div>
+
+                <div class="mpanel">
+                    <h3 class="sec">Style <span>· انداز</span></h3>
+                    @include('measurements.partials.style-chips', [
+                        'selected' => collect(array_keys(\App\Models\Measurement::STYLES))->mapWithKeys(fn ($g) => [$g => $measurement->{$g}])->all(),
+                        'mode' => 'readonly',
+                    ])
+                </div>
+            </div>
+
+            <div class="mfoot">
+                <a href="{{ route('measurements.index') }}" class="mbtn mbtn-order">Back to List</a>
+                <span style="flex:1"></span>
+                <a href="{{ route('orders.create', ['customer_id' => $measurement->customer_id, 'measurement_id' => $measurement->id]) }}" class="mbtn mbtn-order">Copy to New Order</a>
+                <a href="{{ route('measurements.edit', $measurement) }}" class="mbtn mbtn-order">Edit</a>
+                <a href="{{ route('measurements.print', $measurement) }}" class="mbtn mbtn-print">Print Card Slip</a>
             </div>
         </div>
-
-        <div>
-            <h3 class="text-sm font-bold uppercase tracking-wider text-gray-800 mb-3"><i class="fas fa-socks text-amber-600 mr-1.5"></i> Lower Body (Inches)</h3>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                @foreach([
-                    'Shalwar Length' => $measurement->shalwar_length,
-                    'Bottom' => $measurement->bottom,
-                    'Pant Length' => $measurement->pant_length,
-                    'Hip' => $measurement->hip,
-                    'Inseam' => $measurement->inseam,
-                    'Outseam' => $measurement->outseam,
-                    'Thigh' => $measurement->thigh,
-                    'Knee' => $measurement->knee,
-                ] as $lbl => $val)
-                <div class="p-3 rounded-xl bg-[#f8f8fa] text-center border border-gray-100">
-                    <p class="text-xs text-gray-500">{{ $lbl }}</p>
-                    <p class="text-lg font-bold text-gray-900">{{ $val ?? '-' }}"</p>
-                </div>
-                @endforeach
-            </div>
-        </div>
-
-        @if($measurement->fabric_preference || $measurement->notes)
-        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200/70 text-sm text-amber-900 space-y-1">
-            @if($measurement->fabric_preference)<p><strong>Fabric Preference:</strong> {{ $measurement->fabric_preference }}</p>@endif
-            @if($measurement->notes)<p><strong>Notes:</strong> {{ $measurement->notes }}</p>@endif
-        </div>
-        @endif
     </div>
-
 </div>
 @endsection
