@@ -205,7 +205,7 @@
             @if($customer->measurements->isNotEmpty())
                 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                     @foreach($customer->measurements as $measurement)
-                        <article class="bg-[#faf9f6] border border-[#eee9da] rounded-3xl p-5 shadow-sm flex flex-col">
+                        <article id="measurement-{{ $measurement->id }}" class="bg-[#faf9f6] border border-[#eee9da] rounded-3xl p-5 shadow-sm flex flex-col {{ ($highlightMeasurementId ?? null) === $measurement->id ? 'search-highlight ring-4 ring-amber-400 border-amber-400' : '' }}">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <h4 class="font-extrabold text-gray-900 truncate">{{ $measurement->name ?? 'Standard Measurements' }}</h4>
@@ -279,7 +279,7 @@
                         @php
                             $itemsSummary = $order->items->map(fn ($item) => ($item->design_name ?: 'Custom Suit') . ' × ' . $item->quantity)->implode(', ');
                         @endphp
-                        <article class="border border-gray-100 rounded-3xl p-5 shadow-sm bg-white flex flex-col">
+                        <article id="order-{{ $order->id }}" class="border border-gray-100 rounded-3xl p-5 shadow-sm bg-white flex flex-col {{ ($highlightOrderId ?? null) === $order->id ? 'search-highlight ring-4 ring-amber-400 border-amber-400' : '' }}">
                             <div class="flex items-start justify-between gap-3">
                                 <div>
                                     <p class="font-mono font-extrabold text-gray-900">{{ $order->order_number }}</p>
@@ -353,6 +353,17 @@
             form?.reset();
             setEditMode(false);
         });
+
+        // Global Search landing: scroll to the highlighted order/measurement.
+        var highlighted = document.querySelector('.search-highlight');
+        if (highlighted) {
+            window.setTimeout(function () {
+                highlighted.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 150);
+            window.setTimeout(function () {
+                highlighted.classList.remove('ring-4', 'ring-amber-400', 'border-amber-400');
+            }, 6000);
+        }
     })();
 </script>
 @endsection

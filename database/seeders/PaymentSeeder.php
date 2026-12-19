@@ -9,6 +9,11 @@ class PaymentSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo data must never seed in production.
+        if (app()->environment('production')) {
+            return;
+        }
+
         Payment::create([
             'order_id' => 1,
             'customer_id' => 1,

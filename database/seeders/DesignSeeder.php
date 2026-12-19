@@ -9,6 +9,11 @@ class DesignSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo data must never seed in production.
+        if (app()->environment('production')) {
+            return;
+        }
+
         $designs = [
             // Men's Designs
             [

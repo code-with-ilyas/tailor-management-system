@@ -94,13 +94,29 @@ class CustomerController extends Controller
     /**
      * Full-width editable Customer Page: details, measurements and orders.
      */
-    public function workspace(Customer $customer)
+    public function workspace(Request $request, Customer $customer)
     {
+        $highlightOrderId = $request->integer('highlight_order') ?: null;
+        $highlightMeasurementId = $request->integer('highlight_measurement') ?: null;
+
         $customer->load([
             'branch',
             'measurements' => fn ($q) => $q->orderByDesc('is_default')->latest(),
             'orders' => fn ($q) => $q->with('items')->latest('order_date')->latest('id')->limit(10),
         ]);
+
+        // A highlighted order outside the recent 10 must still be shown.
+        if ($highlightOrderId && !$customer->orders->contains('id', $highlightOrderId)) {
+            $highlighted = $customer->orders()->with('items')->whereKey($highlightOrderId)->first();
+            if ($highlighted) {
+                $customer->setRelation('orders', collect([$highlighted])->concat($customer->orders));
+            } else {
+                $highlightOrderId = null;
+            }
+        }
+        if ($highlightMeasurementId && !$customer->measurements->contains('id', $highlightMeasurementId)) {
+            $highlightMeasurementId = null;
+        }
 
         $ledger = app(CustomerLedgerService::class)->row($customer);
         $stats = [
@@ -118,7 +134,7 @@ class CustomerController extends Controller
         $backUrl = route('customers.index');
         $backLabel = 'Back to Customers';
 
-        return view('customers.workspace', compact('customer', 'ledger', 'stats', 'branches', 'hideSidebar', 'backUrl', 'backLabel'));
+        return view('customers.workspace', compact('customer', 'ledger', 'stats', 'branches', 'hideSidebar', 'backUrl', 'backLabel', 'highlightOrderId', 'highlightMeasurementId'));
     }
 
     public function ledger(Customer $customer)

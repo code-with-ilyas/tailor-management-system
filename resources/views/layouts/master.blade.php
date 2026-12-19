@@ -182,12 +182,13 @@
                         </div>
                         @endif
 
-                        <!-- Global Search: jumps to Orders live search -->
-                        <form method="GET" action="{{ route('orders.index') }}" class="hidden md:block relative">
-                            <input type="text" name="search" placeholder="Search order, customer, phone…"
-                                class="pl-8 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-amber-500 w-48 lg:w-56">
-                            <i class="fas fa-search absolute left-2.5 top-2.5 text-gray-400 text-xs"></i>
-                        </form>
+                        <!-- Global Search: name / phone / Tracking ID -> Customer Page -->
+                        <div class="hidden md:block w-56 lg:w-72">
+                            @include('layouts.partials.global-search')
+                        </div>
+                        <button id="mobile-search-btn" type="button" title="Search" class="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-amber-600 transition">
+                            <i class="fas fa-search"></i>
+                        </button>
 
                         <!-- Light/Dark Mode Toggle -->
                         <button id="theme-toggle-btn" type="button" title="Toggle Dark/Light Mode" class="p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-amber-600 transition">
@@ -255,6 +256,10 @@
                             </div>
                         </div>
                     </div>
+                </div>
+                <!-- Mobile Global Search row -->
+                <div id="mobile-search-row" class="hidden md:hidden px-4 pb-3">
+                    @include('layouts.partials.global-search')
                 </div>
             </header>
 
@@ -368,6 +373,152 @@
             };
             toggleDropdown('user-menu-btn', 'user-menu-dropdown');
             toggleDropdown('branch-menu-btn', 'branch-menu-dropdown');
+
+            // Global Search: name / phone / Tracking ID -> Customer Page.
+            (function() {
+                const mobileBtn = document.getElementById('mobile-search-btn');
+                const mobileRow = document.getElementById('mobile-search-row');
+                mobileBtn?.addEventListener('click', function() {
+                    mobileRow?.classList.toggle('hidden');
+                    mobileRow?.querySelector('.global-search-input')?.focus();
+                });
+
+                const icons = { customer: 'fa-user', order: 'fa-shopping-bag', measurement: 'fa-ruler-combined' };
+                const escapeHtml = function(text) {
+                    const div = document.createElement('div');
+                    div.textContent = text ?? '';
+                    return div.innerHTML;
+                };
+
+                document.querySelectorAll('.global-search').forEach(function(box) {
+                    const input = box.querySelector('.global-search-input');
+                    const dropdown = box.querySelector('.global-search-dropdown');
+                    const body = box.querySelector('.global-search-body');
+                    const clearBtn = box.querySelector('.global-search-clear');
+                    const allLink = box.querySelector('.global-search-all');
+                    const form = box.querySelector('form');
+                    if (!input || !dropdown || !body) return;
+
+                    let timer = null;
+                    let seq = 0;
+                    let items = [];
+                    let activeIndex = -1;
+
+                    const close = function() {
+                        dropdown.classList.add('hidden');
+                        activeIndex = -1;
+                    };
+                    const open = function() { dropdown.classList.remove('hidden'); };
+
+                    const setActive = function(index) {
+                        activeIndex = index;
+                        items.forEach(function(item, i) {
+                            item.classList.toggle('bg-amber-50', i === index);
+                            item.classList.toggle('ring-1', i === index);
+                            item.classList.toggle('ring-amber-300', i === index);
+                        });
+                        if (index >= 0 && items[index]) items[index].scrollIntoView({ block: 'nearest' });
+                    };
+
+                    const render = function(data, q) {
+                        items = [];
+                        activeIndex = -1;
+                        if (allLink) allLink.href = box.dataset.resultsUrl + '?q=' + encodeURIComponent(q);
+
+                        if (!data.total) {
+                            body.innerHTML = '<div class="px-5 py-6 text-center">'
+                                + '<i class="fas fa-user-slash text-2xl text-gray-300"></i>'
+                                + '<p class="text-sm font-bold text-gray-700 mt-2">No results for "' + escapeHtml(q) + '"</p>'
+                                + '<p class="text-xs text-gray-500 mt-1">Naam, number ke digits ya Tracking ID check karen.</p>'
+                                + '<div class="flex flex-wrap justify-center gap-2 mt-4">'
+                                + '<a href="{{ route('customers.create') }}" class="px-3 py-2 rounded-lg bg-[#141418] text-amber-400 text-[11px] font-extrabold">New Customer</a>'
+                                + '<a href="{{ route('orders.create') }}" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold">New Order</a>'
+                                + '</div></div>';
+                            open();
+                            return;
+                        }
+
+                        let html = '';
+                        data.groups.forEach(function(group) {
+                            if (!group.items.length) return;
+                            html += '<div class="px-4 pt-3 pb-1 text-[10px] uppercase tracking-wider text-gray-400 font-extrabold">' + escapeHtml(group.label) + '</div>';
+                            group.items.forEach(function(item) {
+                                const meta = item.status_badge
+                                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ' + escapeHtml(item.status_badge) + '">' + escapeHtml(item.meta) + '</span>'
+                                    : (item.meta ? '<span class="text-[11px] font-bold text-gray-500 whitespace-nowrap">' + escapeHtml(item.meta) + '</span>' : '');
+                                html += '<a href="' + escapeHtml(item.url) + '" class="global-search-item flex items-center gap-3 px-4 py-2.5 hover:bg-amber-50 transition">'
+                                    + '<span class="w-9 h-9 rounded-xl bg-[#141418] text-amber-400 flex items-center justify-center shrink-0"><i class="fas ' + (icons[item.type] || 'fa-search') + ' text-xs"></i></span>'
+                                    + '<span class="min-w-0 flex-1"><span class="block text-sm font-extrabold text-gray-900 truncate">' + escapeHtml(item.title) + '</span>'
+                                    + '<span class="block text-[11px] text-gray-500 truncate">' + escapeHtml(item.subtitle) + '</span></span>'
+                                    + meta + '</a>';
+                            });
+                        });
+                        body.innerHTML = html;
+                        items = Array.from(body.querySelectorAll('.global-search-item'));
+                        items.forEach(function(item, i) {
+                            item.addEventListener('mouseenter', function() { setActive(i); });
+                        });
+                        setActive(0);
+                        open();
+                    };
+
+                    const search = function() {
+                        const q = input.value.trim();
+                        clearBtn?.classList.toggle('hidden', q === '');
+                        if (q.length < 2) { close(); return; }
+                        const mySeq = ++seq;
+                        body.innerHTML = '<div class="px-5 py-5 text-center text-sm text-gray-500"><i class="fas fa-circle-notch fa-spin mr-2 text-amber-600"></i>Searching…</div>';
+                        open();
+                        fetch(box.dataset.suggestUrl + '?q=' + encodeURIComponent(q), {
+                            credentials: 'same-origin',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                        })
+                            .then(function(r) { if (!r.ok) throw new Error('search failed'); return r.json(); })
+                            .then(function(data) { if (mySeq === seq) render(data, q); })
+                            .catch(function() { if (mySeq === seq) close(); });
+                    };
+
+                    input.addEventListener('input', function() {
+                        window.clearTimeout(timer);
+                        timer = window.setTimeout(search, 250);
+                    });
+                    input.addEventListener('focus', function() {
+                        if (input.value.trim().length >= 2 && body.innerHTML !== '') open();
+                    });
+                    input.addEventListener('keydown', function(event) {
+                        if (event.key === 'ArrowDown') {
+                            event.preventDefault();
+                            if (items.length) setActive(Math.min(activeIndex + 1, items.length - 1));
+                        } else if (event.key === 'ArrowUp') {
+                            event.preventDefault();
+                            if (items.length) setActive(Math.max(activeIndex - 1, 0));
+                        } else if (event.key === 'Escape') {
+                            close();
+                            input.blur();
+                        } else if (event.key === 'Enter') {
+                            if (activeIndex >= 0 && items[activeIndex]) {
+                                event.preventDefault();
+                                window.location.href = items[activeIndex].href;
+                            }
+                        }
+                    });
+                    form?.addEventListener('submit', function(event) {
+                        if (activeIndex >= 0 && items[activeIndex]) {
+                            event.preventDefault();
+                            window.location.href = items[activeIndex].href;
+                        }
+                    });
+                    clearBtn?.addEventListener('click', function() {
+                        input.value = '';
+                        clearBtn.classList.add('hidden');
+                        close();
+                        input.focus();
+                    });
+                    document.addEventListener('click', function(event) {
+                        if (!box.contains(event.target)) close();
+                    });
+                });
+            })();
 
             // Shared live search: type-and-filter with AJAX partial swap.
             // Forms opt in with data-live-search + data-live-target="#id".

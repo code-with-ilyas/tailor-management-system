@@ -9,6 +9,11 @@ class MeasurementSeeder extends Seeder
 {
     public function run(): void
     {
+        // Demo data must never seed in production.
+        if (app()->environment('production')) {
+            return;
+        }
+
         // Measurements for customer ID 1 (Ahmed Khan)
         Measurement::create([
             'customer_id' => 1,
