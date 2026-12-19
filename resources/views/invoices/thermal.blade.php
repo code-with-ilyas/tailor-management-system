@@ -38,6 +38,7 @@
     </div>
     <div class="divider"></div>
     <div class="row"><span>Order #:</span><strong>{{ $order->order_number }}</strong></div>
+    <div class="row"><span>Tracking ID:</span><strong>{{ $order->tracking_code }}</strong></div>
     <div class="row"><span>Date:</span><span>{{ $order->order_date?->format('d M Y') }}</span></div>
     <div class="row"><span>Delivery:</span><span>{{ $order->delivery_date?->format('d M Y') ?? 'TBD' }}</span></div>
     <div class="row"><span>Customer:</span><strong>{{ $order->customer->name ?? 'N/A' }}</strong></div>

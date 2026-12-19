@@ -22,7 +22,9 @@
             <div class="bg-[#f8f8fa] border border-gray-200/70 rounded-2xl p-5 mb-6">
                 <p class="text-xs uppercase tracking-wider text-gray-500">Order Number</p>
                 <p class="text-2xl font-bold text-amber-600 mt-1">{{ $order->order_number }}</p>
-                <p class="text-xs text-gray-500 mt-2">Save this order number to track cutting &amp; stitching progress anytime.</p>
+                <p class="text-xs uppercase tracking-wider text-gray-500 mt-4">Tracking ID</p>
+                <p class="text-2xl font-bold text-gray-900 mt-1">{{ $order->tracking_code }}</p>
+                <p class="text-xs text-gray-500 mt-2">Save this tracking ID to track cutting &amp; stitching progress anytime — no phone number needed.</p>
             </div>
 
             <div class="grid grid-cols-2 gap-4 mb-6">
@@ -37,7 +39,7 @@
             </div>
 
             <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                <a href="{{ storefront_route('track-order', ['order_number' => $order->order_number]) }}"
+                <a href="{{ storefront_route('track-order', ['tracking_code' => $order->tracking_code]) }}"
                    class="bg-[#141418] hover:bg-gray-900 text-amber-400 px-6 py-3 rounded-xl font-bold text-sm transition">
                     <i class="fas fa-truck mr-2"></i> Track Order
                 </a>

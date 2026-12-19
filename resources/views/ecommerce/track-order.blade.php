@@ -25,17 +25,14 @@
             <form method="POST" action="{{ storefront_route('track-order.submit') }}" class="mb-6">
                 @csrf
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" name="order_number" value="{{ old('order_number', request('order_number')) }}" required
-                           placeholder="Order number (e.g., ORD-00001)"
-                           class="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-amber-500 text-sm">
-                    <input type="tel" name="phone" value="{{ old('phone') }}" required
-                           placeholder="Your phone number"
-                           class="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-amber-500 text-sm">
+                    <input type="text" name="tracking_code" value="{{ old('tracking_code', request('tracking_code')) }}" required
+                           placeholder="Tracking ID (e.g., TRK-7K9X2P4M)"
+                           class="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-amber-500 text-sm uppercase">
                     <button type="submit" class="bg-[#141418] hover:bg-gray-900 text-amber-400 font-semibold px-6 py-3 rounded-xl transition text-sm">
                         <i class="fas fa-search mr-2"></i> Track Order
                     </button>
                 </div>
-                <p class="text-[11px] text-gray-400 mt-2">For your privacy, order details are shown only when the phone number matches the order.</p>
+                <p class="text-[11px] text-gray-400 mt-2">Your tracking ID is printed on your invoice and sent with your order messages. No phone number needed.</p>
             </form>
 
             @if(isset($order))
@@ -44,7 +41,7 @@
                     <div>
                         <span class="text-xs uppercase tracking-wider text-gray-400">Order Number</span>
                         <h3 class="text-2xl font-bold text-gray-900">{{ $order->order_number }}</h3>
-                        <p class="text-xs text-gray-500 mt-1">Placed on {{ $order->created_at->format('d M Y') }}</p>
+                        <p class="text-xs text-gray-500 mt-1">Tracking ID: <span class="font-semibold text-gray-700">{{ $order->tracking_code }}</span> · Placed on {{ $order->created_at->format('d M Y') }}</p>
                     </div>
                     <span class="px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#141418] text-amber-400">
                         {{ ucfirst(str_replace('_', ' ', $order->status)) }}

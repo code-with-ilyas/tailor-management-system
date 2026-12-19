@@ -16,6 +16,7 @@ class Order extends Model
         'tenant_id',
         'branch_id',
         'order_number',
+        'tracking_code',
         'customer_id',
         'measurement_id',
         'cutting_master_id',
@@ -82,6 +83,46 @@ class Order extends Model
     const STATUS_READY = 'ready';
     const STATUS_DELIVERED = 'delivered';
     const STATUS_CANCELLED = 'cancelled';
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order) {
+            if (empty($order->tracking_code)) {
+                $order->tracking_code = static::generateTrackingCode();
+            }
+        });
+    }
+
+    /**
+     * Unguessable public tracking code, e.g. TRK-7K9X2P4M. The alphabet
+     * avoids look-alike characters (0/O, 1/I/L) so customers can type it
+     * from a printed invoice without mistakes.
+     */
+    public static function generateTrackingCode(): string
+    {
+        $alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+        do {
+            $code = 'TRK-';
+            for ($i = 0; $i < 8; $i++) {
+                $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+        } while (static::withoutGlobalScopes()->where('tracking_code', $code)->exists());
+
+        return $code;
+    }
+
+    /** Accept "TRK-7K9X2P4M", "7k9x2p4m", " TRK 7K9X2P4M " etc. */
+    public static function normalizeTrackingCode(?string $input): ?string
+    {
+        $clean = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $input));
+
+        if (str_starts_with($clean, 'TRK')) {
+            $clean = substr($clean, 3);
+        }
+
+        return $clean === '' ? null : 'TRK-' . $clean;
+    }
 
     // Generate guaranteed unique order number
     public static function generateUniqueOrderNumber(): string

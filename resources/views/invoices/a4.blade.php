@@ -41,6 +41,7 @@
         </div>
         <div style="text-align:right;">
             <strong style="color:#fbbf24; font-size:16px;">{{ $order->order_number }}</strong>
+            <div style="font-size:11px; color:#d1d5db;">Tracking ID: <strong style="color:#fff;">{{ $order->tracking_code }}</strong></div>
             <div style="font-size:11px; color:#d1d5db;">Status: {{ ucfirst(str_replace('_', ' ', $order->status)) }}</div>
         </div>
     </div>

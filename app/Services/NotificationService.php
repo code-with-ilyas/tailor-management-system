@@ -80,7 +80,8 @@ class NotificationService
         $order->loadMissing('customer');
         $remaining = \App\Support\Money::format($order->remaining_amount);
         $message = "Assalam-o-Alaikum {$order->customer?->name}, your order {$order->order_number} is READY for pickup at "
-            . self::shopName($order->branch_id) . ". Remaining amount: {$remaining}. Thank you!";
+            . self::shopName($order->branch_id) . ". Remaining amount: {$remaining}. "
+            . "Track anytime with your Tracking ID: {$order->tracking_code}. Thank you!";
 
         self::dispatch($order, 'order_ready', $message);
     }

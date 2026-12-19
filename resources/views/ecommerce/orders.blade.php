@@ -41,7 +41,7 @@
                                 </span>
                             </td>
                             <td class="px-6 py-3 text-center">
-                                <a href="{{ storefront_route('track-order', ['order_number' => $order->order_number]) }}" 
+                                <a href="{{ storefront_route('track-order', ['tracking_code' => $order->tracking_code]) }}" 
                                    class="text-blue-600 hover:text-blue-800">
                                     <i class="fas fa-eye"></i>
                                 </a>
